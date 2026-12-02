@@ -73,3 +73,46 @@ jobs:
           # DNSE có thể vừa đẩy file lên trong lúc workflow chạy -> rebase rồi mới push
           git pull --rebase
           git push
+
+  # ── Deploy GitHub Pages (thay cho workflow tự động "pages build and deployment") ──
+  # Push bằng GITHUB_TOKEN ở job trên không kích hoạt được workflow/Pages build khác,
+  # nên deploy được gộp luôn vào workflow này: cập nhật xong là site tự lên bản mới.
+  # Yêu cầu: Settings -> Pages -> Build and deployment -> Source = "GitHub Actions".
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Lấy đúng nhánh (không phải commit kích hoạt) để có commit dữ liệu mới nhất của job update
+      - name: Checkout latest data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      # Chỉ đưa lên site những file dashboard cần. KHÔNG đưa data/dnse/ (lịch sử giao dịch),
+      # data/archive/, file .py, .xlsx... lên Pages vì site Pages là công khai.
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp data/data.json _site/data/
+          [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
