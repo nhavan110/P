@@ -21,7 +21,7 @@ data/price_history.csv ─────────┴─► update_portfolio.py 
 P **không còn nhập tay**: mọi thứ về danh mục (mã, số lượng, nạp/rút) lấy từ DNSE; P chỉ lấy giá từ API.
 
 | File | Vai trò | Được sửa tay? |
-|---|---|---|
+| --- | --- | --- |
 | `data/dnse/holdings_history.csv` | **Nguồn tính toán chính**: số lượng từng mã + D/W theo ngày (DNSE đẩy lên) | ❌ Không (ghi đè mỗi lần DNSE chạy) |
 | `data/dnse/positions.csv` | Vị thế hiện tại của DNSE, chỉ để đối chiếu dòng mới nhất (✅ khớp / ⚠️ lệch) | ❌ Không |
 | `data/dnse/event_manual.csv` | Sổ sự kiện DNSE, chỉ để tra cứu, P không dùng để tính | ❌ Không |
@@ -39,40 +39,46 @@ date,HPG,TCB,FPT,D,W
 ```
 
 - Ngày `dd/mm/yyyy`. Chỉ có các ngày số lượng đổi hoặc có D/W, cộng dòng hôm nay; P tự điền các ngày giữa
-  (lấy dòng gần nhất không muộn hơn ngày đó).
-- Cột mã động: mọi cột trừ `date`, `D`, `W` là mã CK, không giới hạn số mã. Mã chưa có ngành trong `SECTOR_MAP` hiện "Khác".
+(lấy dòng gần nhất không muộn hơn ngày đó).
+- Cột mã động: mọi cột trừ `date`, `D`, `W` là mã CK, không giới hạn số mã. Mã chưa có ngành trong `SECTOR_MAP` hiện “Khác”.
 - `D`/`W` = dòng tiền ròng của ngày (tiền mua − tiền bán đã gồm phí/thuế + phí lưu ký − cổ tức nhận).
-  D/W rơi vào ngày nghỉ được dồn sang phiên giao dịch kế tiếp.
+D/W rơi vào ngày nghỉ được dồn sang phiên giao dịch kế tiếp.
 - Lịch sử và so sánh VNINDEX bắt đầu từ ngày đầu tiên của file này; lợi nhuận, Sharpe, XIRR tính lại từ đó.
 - Nếu ngày đầu đã có sẵn cổ phiếu mà không có lệnh mua (mua trước `DNSE_FROM_DATE`), giá trị thị trường của số cổ phiếu đó
-  được coi là vốn nạp ban đầu (D) của ngày đầu.
+được coi là vốn nạp ban đầu (D) của ngày đầu.
 - Đổi số lượng mà không có tiền (D = W = 0) được coi là cổ phiếu thưởng/chia tách trên biểu đồ.
 - E1 = Σ giá × số lượng (không còn margin).
 
 ## Các flow thường dùng
 
 ### 1. Giao dịch mới
+
 Không làm gì ở P. Chạy DNSE ở máy local (`run.bat`); nó tự đẩy `data/dnse/*` rồi `manifest.json`,
 workflow của P tự chạy và cập nhật dashboard.
 
 ### 2. Sửa 1 giá đóng cửa bị sai
+
 Sửa trực tiếp `data/price_history.csv`, tìm đúng dòng theo ngày, sửa số trong đúng cột mã CK (hoặc VNINDEX).
 Script chỉ fetch giá cho những ngày **sau** ngày mới nhất đang có trong file, nên giá bạn sửa không bị ghi đè lại.
 
 ## Vận hành GitHub Actions
 
 - Workflow `.github/workflows/update.yml` chạy khi `data/dnse/manifest.json` đổi (DNSE vừa đẩy dữ liệu),
-  và **1 lần/ngày lúc 18:00 giờ VN** (`0 11 * * *` UTC) để cập nhật giá; hoặc bấm **Run workflow** trên tab
-  Actions để chạy tay bất cứ lúc nào.
+và **1 lần/ngày lúc 18:00 giờ VN** (`0 11 * * *` UTC) để cập nhật giá; hoặc bấm **Run workflow** trên tab
+Actions để chạy tay bất cứ lúc nào.
 - Thứ tự các bước: `update_portfolio.py` (tính toán + ghi các file trong
-  `data/`) → `upload_to_drive.py` (đẩy `MyPortfolio.xlsx` lên Google Drive)
-  → commit + push toàn bộ thay đổi trong `data/` về repo.
+`data/`) → `upload_to_drive.py` (đẩy `MyPortfolio.xlsx` lên Google Drive)
+→ commit + push toàn bộ thay đổi trong `data/` về repo.
+- Job `deploy` (cùng file `update.yml`, chạy sau job `update`) đưa `index.html`, `data/data.json`,
+`data/companies.json` lên GitHub Pages, thay cho workflow tự động “pages build and deployment”.
+**Cài đặt 1 lần:** Settings → Pages → Build and deployment → Source = **GitHub Actions**.
+Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lên site.
 - Cần 2 secret trong repo Settings → Secrets → Actions:
-  - `GOOGLE_SERVICE_ACCOUNT_JSON`: toàn bộ nội dung file JSON service
+    - `GOOGLE_SERVICE_ACCOUNT_JSON`: toàn bộ nội dung file JSON service
     account (copy nguyên khối, kể cả dấu `{ }`)
-  - `GOOGLE_DRIVE_FOLDER_ID`: chỉ phần ID trong URL folder Drive, không phải
+    - `GOOGLE_DRIVE_FOLDER_ID`: chỉ phần ID trong URL folder Drive, không phải
     cả link
-  - Folder Drive đích phải được **share quyền Editor** cho email của service
+    - Folder Drive đích phải được **share quyền Editor** cho email của service
     account (`xxx@xxx.iam.gserviceaccount.com`, xem trong file JSON), và
     **Google Drive API phải được enable** trong Google Cloud Console cho
     project chứa service account đó.
@@ -83,5 +89,5 @@ Script chỉ fetch giá cho những ngày **sau** ngày mới nhất đang có t
 - Nếu `holdings_history.csv` chưa có mã nào (DNSE chưa có vị thế/giao dịch), script thoát sớm, không ghi output.
 - Dòng cuối của `holdings_history.csv` lệch `positions.csv` sẽ in cảnh báo ⚠️ trong log Actions.
 - Lỗi Google Drive 403 thường do: (1) chưa share quyền Editor folder cho
-  service account, hoặc (2) chưa enable Google Drive API cho project đó
-  trong Google Cloud Console.
+service account, hoặc (2) chưa enable Google Drive API cho project đó
+trong Google Cloud Console.
