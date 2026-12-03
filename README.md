@@ -1,6 +1,6 @@
 # Portfolio Tracker
 
-Tự động cập nhật giá trị danh mục đầu tư mỗi ngày qua GitHub Actions, xuất ra
+Tự động cập nhật giá trị danh mục đầu tư qua GitHub Actions (chạy mỗi khi DNSE đẩy dữ liệu mới), xuất ra
 Excel (`MyPortfolio.xlsx`), JSON cho dashboard web (`data.json`), và backup
 lên Google Drive.
 
@@ -63,9 +63,9 @@ Script chỉ fetch giá cho những ngày **sau** ngày mới nhất đang có t
 
 ## Vận hành GitHub Actions
 
-- Workflow `.github/workflows/update.yml` chạy khi `data/dnse/manifest.json` đổi (DNSE vừa đẩy dữ liệu),
-và **1 lần/ngày lúc 18:00 giờ VN** (`0 11 * * *` UTC) để cập nhật giá; hoặc bấm **Run workflow** trên tab
-Actions để chạy tay bất cứ lúc nào.
+- Workflow `.github/workflows/update.yml` **chỉ** chạy khi `data/dnse/manifest.json` đổi (DNSE vừa đẩy dữ liệu,
+khoảng 19:00 giờ VN hằng ngày) — không còn lịch cron riêng. Nếu máy chạy DNSE tắt thì P không chạy; khi đó
+bấm **Run workflow** trên tab Actions để chạy tay bất cứ lúc nào.
 - Thứ tự các bước: `update_portfolio.py` (tính toán + ghi các file trong
 `data/`) → `upload_to_drive.py` (đẩy `MyPortfolio.xlsx` lên Google Drive)
 → commit + push toàn bộ thay đổi trong `data/` về repo.
