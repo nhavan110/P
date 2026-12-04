@@ -6,7 +6,7 @@
 <title>Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
   if (typeof LightweightCharts === 'undefined') {
@@ -29,11 +29,12 @@
   body{
     background:var(--bg);
     color:var(--text);
-    font-family:'JetBrains Mono', monospace;
+    font-family:'Be Vietnam Pro', system-ui, sans-serif;
+    font-variant-numeric:tabular-nums;
     min-height:100vh;
     padding:20px 16px 60px;
   }
-  .wrap{max-width:760px; margin:0 auto;}
+  .wrap{max-width:1120px; margin:0 auto;}
 
   header{margin-bottom:28px;}
   .eyebrow{
@@ -41,7 +42,7 @@
     color:var(--muted); margin-bottom:6px;
   }
   h1{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Be Vietnam Pro', sans-serif;
     font-size:22px; font-weight:700; letter-spacing:-0.01em;
   }
   .updated{font-size:11px; color:var(--muted); margin-top:4px;}
@@ -54,7 +55,7 @@
     margin-bottom:16px;
   }
   .hero-value{
-    font-family:'Space Grotesk', sans-serif;
+    font-family:'Be Vietnam Pro', sans-serif;
     font-size:38px; font-weight:700; letter-spacing:-0.01em;
     line-height:1.1;
   }
@@ -83,7 +84,7 @@
     padding:14px 16px;
   }
   .stat .lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;}
-  .stat .val{font-size:19px; font-weight:700; font-family:'Space Grotesk', sans-serif;}
+  .stat .val{font-size:19px; font-weight:700; font-family:'Be Vietnam Pro', sans-serif;}
 
   .chart-panel{
     background:var(--panel);
@@ -184,7 +185,7 @@
   table.dtable th{
     position:sticky; top:0; z-index:2;
     background:#161d25; color:var(--text); font-weight:700; text-align:right;
-    font-family:'Space Grotesk', sans-serif; font-size:clamp(8.5px, 0.75vw, 11px);
+    font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(8.5px, 0.75vw, 11px);
   }
   table.dtable td.dt-date, table.dtable th.dt-date{
     text-align:left; position:sticky; left:0; z-index:1;
@@ -214,7 +215,7 @@
   }
   table.postable th{
     color:var(--muted); font-weight:700; text-align:right;
-    font-family:'Space Grotesk', sans-serif; font-size:10px;
+    font-family:'Be Vietnam Pro', sans-serif; font-size:10px;
     text-transform:uppercase; letter-spacing:0.04em;
   }
   table.postable td.pt-sym, table.postable th.pt-sym{ text-align:left; color:var(--text); font-weight:700; }
@@ -226,7 +227,7 @@
     text-align:center; margin-top:24px; font-size:10px; color:var(--muted);
   }
 
-  /* ── Tab 03 · Phân tích doanh nghiệp ── */
+  /* ── Tab Doanh nghiệp ── */
   #page-company{
     max-width:1600px; width:100%;
     margin:0 auto;
@@ -265,7 +266,7 @@
   table.ftable th{
     position:sticky; top:0; z-index:2;
     background:#161d25; color:var(--text); font-weight:700;
-    font-family:'Space Grotesk', sans-serif; font-size:clamp(8.5px, 0.72vw, 11px);
+    font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(8.5px, 0.72vw, 11px);
   }
   table.ftable td.ft-label, table.ftable th.ft-label{
     text-align:left; position:sticky; left:0; z-index:1;
@@ -298,6 +299,46 @@
   nav.tabs button:hover:not(.active){ color:var(--text); }
   .page{ display:none; }
   .page.active{ display:block; }
+
+  /* ── Giao diện v2: bố cục 2 cột, vòng phân bổ, mini-bar, mũi tên lãi/lỗ ── */
+  nav.tabs button,.chip,.year-select,.co-crumb button{font-family:inherit;}
+  table.dtable,table.ftable{font-family:'JetBrains Mono',monospace;}
+  .eyebrow,.pill .lbl,.stat .lbl,.chart-title,.table-title,.chart-tooltip .tt-date,table.postable th{
+    text-transform:none; letter-spacing:0;
+  }
+  .eyebrow{font-size:12px;} .stat .lbl,.pill .lbl{font-size:12px;} .chart-title,.table-title{font-size:13px; font-weight:600; color:var(--text);}
+  .hero-value{font-size:clamp(32px,6vw,48px);}
+  .hero-profit{font-size:15px;}
+  .pill{padding:6px 12px; border-radius:999px; background:#161d25; border:1px solid var(--panel-border);}
+  .pill.edge-pos{border-color:rgba(61,220,151,.4);} .pill.edge-neg{border-color:rgba(248,97,90,.4);}
+  .ov{display:grid; gap:16px; grid-template-columns:1fr;}
+  .ov > *{margin-bottom:0;}
+  .alloc{display:flex; flex-direction:column; align-items:center; gap:18px;}
+  .donut{width:168px; height:168px; border-radius:50%; position:relative; flex:none;}
+  .donut::after{content:''; position:absolute; inset:28px; background:var(--panel); border-radius:50%;}
+  .donut-c{position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; color:var(--muted);}
+  .donut-c b{font-size:22px; color:var(--text); font-weight:700;}
+  .alloc-list{width:100%; display:grid; gap:8px; font-size:13px;}
+  .alloc-row{display:grid; grid-template-columns:10px 1fr auto auto; gap:8px; align-items:center;}
+  .alloc-row .dot{width:10px; height:10px; border-radius:3px;}
+  .alloc-row .v{color:var(--muted); font-size:12px;}
+  .spark{display:block; margin-left:auto;}
+  .minibar{
+    position:fixed; top:0; left:0; right:0; z-index:20; display:none;
+    justify-content:space-between; align-items:center; gap:12px;
+    padding:10px 16px; background:rgba(10,14,18,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--panel-border); font-size:14px; font-weight:600;
+  }
+  .minibar.show{display:flex;}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--mint); outline-offset:2px;}
+  @media (min-width:960px){
+    .ov{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);}
+    .ov .span2{grid-column:1 / -1;}
+    #chartContainer{height:380px;}
+    #riskGrid.grid{grid-template-columns:repeat(4,1fr);}
+  }
+  @media (max-width:520px){ nav.tabs button{font-size:11.5px; padding:9px 4px;} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
 </style>
 </head>
 <body>
@@ -309,8 +350,8 @@
     </header>
 
     <nav class="tabs" id="pageTabs">
-      <button type="button" data-page="overview" class="active">01 · Tổng quan</button>
-      <button type="button" data-page="table">02 · Bảng dữ liệu</button>
+      <button type="button" data-page="overview" class="active">Tổng quan</button>
+      <button type="button" data-page="table">Bảng dữ liệu</button>
       <button type="button" data-page="company">03 · Phân tích doanh nghiệp</button>
     </nav>
 
@@ -366,31 +407,26 @@ function render(json) {
     'Cập nhật lúc ' + (s.last_updated || '—');
 
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
+  const edge = (s.cumulative_return ?? 0) - (s.cumulative_return_vni ?? 0);
+  const arr = n => n > 0 ? '▲' : n < 0 ? '▼' : '–';
 
   document.getElementById('page-overview').innerHTML = `
-    <div class="hero">
+    <div class="ov">
+    <div class="hero span2" id="heroCard">
       <div class="hero-value">${fmtVND(s.portfolio_value ?? 0)}</div>
       <div class="hero-profit ${(s.profit_total ?? 0) >= 0 ? 'pos' : 'neg'}">
-        ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)} lãi/lỗ
+        ${arr(s.profit_total ?? 0)} ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)} lãi/lỗ
       </div>
       <div class="hero-sub">
         <div class="pill ${crClass}">
-          <span class="lbl">Hiệu suất tích luỹ</span> ${fmtPct(s.cumulative_return ?? 0)}
+          <span class="lbl">Tích luỹ</span> ${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}
         </div>
         <div class="pill">
-          <span class="lbl">VNINDEX</span> ${fmtPct(s.cumulative_return_vni ?? 0)}
+          <span class="lbl">VNINDEX</span> ${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}
         </div>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="stat">
-        <div class="lbl">Sharpe ratio (tổng)</div>
-        <div class="val">${s.sharpe_total != null ? s.sharpe_total.toFixed(2) : '—'}</div>
-      </div>
-      <div class="stat">
-        <div class="lbl">Max drawdown (tổng)</div>
-        <div class="val neg">${s.max_drawdown_total != null ? fmtPct(s.max_drawdown_total) : '—'}</div>
+        <div class="pill ${edge >= 0 ? 'pos edge-pos' : 'neg edge-neg'}">
+          <span class="lbl">${edge >= 0 ? 'Hơn' : 'Kém'} VNINDEX</span> ${arr(edge)} ${(Math.abs(edge) * 100).toFixed(2)} điểm %
+        </div>
       </div>
     </div>
 
@@ -426,7 +462,12 @@ function render(json) {
       </div>
     </div>
 
-    <div class="chart-panel">
+    <div class="chart-panel" id="allocPanel">
+      <div class="chart-title"><span>Phân bổ danh mục</span></div>
+      <div class="alloc" id="allocWrap"></div>
+    </div>
+
+    <div class="chart-panel span2">
       <div class="chart-title">
         <span>Rủi ro &amp; hiệu suất</span>
         <select class="year-select" id="riskPeriodSelect"></select>
@@ -434,13 +475,13 @@ function render(json) {
       <div class="grid" style="margin-bottom:0;" id="riskGrid"></div>
     </div>
 
-    <div class="table-panel" id="positionsPanel">
+    <div class="table-panel span2" id="positionsPanel">
       <div class="table-title">
         <span>Phân bổ danh mục${pos.as_of_date ? ' · ' + fmtDate(pos.as_of_date) : ''}</span>
       </div>
       <div id="positionsTableWrap"></div>
     </div>
-
+    </div>
   `;
 
   document.getElementById('page-table').innerHTML = `
@@ -455,7 +496,9 @@ function render(json) {
 
   buildTable(hist);
   initPageTabs();
-  buildPositionsTable(pos.items ?? []);
+  buildPositionsTable(pos.items ?? [], hist);
+  buildAllocation(pos.items ?? []);
+  initMiniBar(s, arr);
   wireRiskPanel(s, hist);
 
   try {
@@ -579,7 +622,7 @@ function buildTable(hist) {
 }
 
 // ── PHÂN BỔ DANH MỤC (bảng gọn trên tab Tổng quan) ──────────────────────────
-function buildPositionsTable(items) {
+function buildPositionsTable(items, hist = []) {
   const wrap = document.getElementById('positionsTableWrap');
   if (!wrap) return;
   if (!items.length) {
@@ -594,15 +637,70 @@ function buildPositionsTable(items) {
       <td>${fmtNum(p.price, 0)}</td>
       <td>${p.value != null ? fmtVND(p.value) : '—'}</td>
       <td>${fmtPctPlain(p.weight)}</td>
+      <td>${sparkline(p.symbol, hist)}</td>
     </tr>`).join('');
 
   wrap.innerHTML = `<table class="postable">
     <thead><tr>
       <th class="pt-sym">Mã</th><th class="pt-sector">Ngành</th><th>KL</th><th>Thị giá</th>
-      <th>Giá trị</th><th>Tỷ trọng</th>
+      <th>Giá trị</th><th>Tỷ trọng</th><th>30 phiên</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
+}
+
+// ── VÒNG PHÂN BỔ, SPARKLINE, MINI-BAR ───────────────────────────────────────
+const ALLOC_COLORS = ['#3ddc97','#5aa9ff','#f0b64c','#c08bff','#ff8f6b','#4fd1d9','#e86aa6','#9aa7b4'];
+
+function buildAllocation(items) {
+  const wrap = document.getElementById('allocWrap');
+  if (!wrap) return;
+  const rows = [...items].filter(p => (p.weight ?? 0) > 0).sort((a, b) => b.weight - a.weight);
+  if (!rows.length) {
+    wrap.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:24px 0;">Chưa có vị thế nào đang nắm giữ.</div>';
+    return;
+  }
+  let acc = 0;
+  const stops = rows.map((p, i) => {
+    const from = acc * 100; acc += p.weight;
+    return `${ALLOC_COLORS[i % ALLOC_COLORS.length]} ${from.toFixed(2)}% ${(acc * 100).toFixed(2)}%`;
+  });
+  if (acc < 0.999) stops.push(`#1e2630 ${(acc * 100).toFixed(2)}% 100%`);
+  wrap.innerHTML = `
+    <div class="donut" style="background:conic-gradient(${stops.join(',')})">
+      <div class="donut-c"><b>${rows.length}</b>mã</div>
+    </div>
+    <div class="alloc-list">${rows.map((p, i) => `
+      <div class="alloc-row">
+        <span class="dot" style="background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></span>
+        <span><b>${p.symbol}</b></span>
+        <span class="v">${p.value != null ? fmtVND(p.value) : ''}</span>
+        <span>${fmtPctPlain(p.weight)}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+function sparkline(sym, hist) {
+  const pts = hist.slice(-30).map(r => r[sym]).filter(v => typeof v === 'number' && v > 0);
+  if (pts.length < 2) return '<span style="color:var(--muted)">—</span>';
+  const w = 72, h = 22, min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
+  const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
+  const up = pts[pts.length - 1] >= pts[0];
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#3ddc97' : '#f8615a'}" stroke-width="1.6" points="${d}"/></svg>`;
+}
+
+// Thanh tóm tắt dính trên cùng: hiện khi thẻ giá trị ở Tổng quan cuộn khỏi màn hình.
+function initMiniBar(s, arr) {
+  const hero = document.getElementById('heroCard');
+  if (!hero || !('IntersectionObserver' in window)) return;
+  let bar = document.getElementById('miniBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'miniBar'; bar.className = 'minibar'; document.body.appendChild(bar); }
+  const cr = s.cumulative_return ?? 0;
+  bar.innerHTML = `<span>${fmtVND(s.portfolio_value ?? 0)}</span><span class="${cr >= 0 ? 'pos' : 'neg'}">${arr(cr)} ${fmtPct(cr)}</span>`;
+  new IntersectionObserver(([e]) => {
+    const onOverview = document.getElementById('page-overview').classList.contains('active');
+    bar.classList.toggle('show', !e.isIntersecting && onOverview);
+  }).observe(hero);
 }
 
 // ── RỦI RO & HIỆU SUẤT (dropdown chọn Tất cả / theo từng năm) ──────────────
