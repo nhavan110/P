@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-04 18:00",
+  "updated_at": "2026-12-04 19:10",
   "files": {
-    "event_manual.csv": "a299e64a83cf56233293d53d7c2ae5654c8550e28e515a44f77ee3d8360e9122",
-    "positions.csv": "41d887ee6df4dfffa0d82f4096a29a98d49d895181e15f42b53cbf493b551e78",
-    "holdings_history.csv": "2682f7661ee591e0cf557c058341ef9c31555ae1aa0c2404bccccd1253c51daa"
+    "event_manual.csv": "26e5bab4869c8a090f6304c96e307941757a7abdd0634027754fb08515be20ed",
+    "positions.csv": "da5aa246a5f49e75d376b4b7a4eadbe23edf4fc6f9b6f76114ba624380940a44",
+    "holdings_history.csv": "24a2314563e38905f54e3a23ec7d0d949b848beb5a44a7f9049da997e19dacd5"
   }
 }
