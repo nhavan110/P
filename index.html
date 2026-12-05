@@ -15,356 +15,308 @@
 </script>
 <style>
   :root{
-    --bg:#0a0e12;
-    --panel:#11161c;
-    --panel-border:#1e2630;
-    --text:#e7ecf1;
-    --muted:#7c8b9a;
-    --mint:#3ddc97;
-    --coral:#f8615a;
-    --amber:#f0b64c;
-    --line-vni:#7a8ea3;
+    --bg:#f3f5fa;
+    --bg-soft:#f6f7fb;
+    --panel:#ffffff;
+    --panel-border:#e7ebf3;
+    --text:#0e1730;
+    --muted:#6b778c;
+    --primary:#3b4cca;
+    --primary-soft:#eef0ff;
+    --navy:#141c3f;
+    --mint:#0b8f63;      /* tăng / lãi */
+    --coral:#e5484d;     /* giảm / lỗ */
+    --amber:#c77d0a;
+    --line-vni:#9aa7bd;
+    --side-w:244px;
+    --shadow:0 1px 2px rgba(20,28,63,.04), 0 10px 28px -14px rgba(20,28,63,.12);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
   body{
     background:var(--bg);
     color:var(--text);
     font-family:'Be Vietnam Pro', system-ui, sans-serif;
     font-variant-numeric:tabular-nums;
     min-height:100vh;
-    padding:20px 16px 60px;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:1120px; margin:0 auto;}
+  button,select{font-family:inherit;}
 
-  header{margin-bottom:28px;}
-  .eyebrow{
-    font-size:11px; letter-spacing:0.16em; text-transform:uppercase;
-    color:var(--muted); margin-bottom:6px;
+  /* ── Khung ứng dụng: thanh bên + nội dung ── */
+  .app{display:flex; min-height:100vh;}
+  .side{
+    position:fixed; top:0; left:0; bottom:0; width:var(--side-w);
+    background:var(--panel); border-right:1px solid var(--panel-border);
+    padding:22px 16px; display:flex; flex-direction:column; gap:28px; z-index:30;
   }
-  h1{
-    font-family:'Be Vietnam Pro', sans-serif;
-    font-size:22px; font-weight:700; letter-spacing:-0.01em;
+  .brand{display:flex; align-items:center; gap:12px; padding:0 8px;}
+  .logo{
+    width:38px; height:38px; border-radius:12px; background:var(--navy); color:#fff;
+    display:grid; place-items:center; font-weight:700; font-size:18px; flex:none;
   }
-  .updated{font-size:11px; color:var(--muted); margin-top:4px;}
+  .brand b{display:block; font-size:15px; font-weight:700; letter-spacing:-0.01em;}
+  .brand small{display:block; font-size:12px; color:var(--muted); margin-top:1px;}
 
+  nav.tabs{display:flex; flex-direction:column; gap:4px;}
+  nav.tabs button{
+    display:flex; align-items:center; gap:12px; width:100%;
+    background:transparent; border:none; border-radius:12px;
+    color:var(--muted); font-size:14px; font-weight:500; text-align:left;
+    padding:11px 12px; cursor:pointer; position:relative;
+    transition:background .15s, color .15s;
+  }
+  nav.tabs button svg{width:20px; height:20px; flex:none;}
+  nav.tabs button:hover:not(.active){background:var(--bg-soft); color:var(--text);}
+  nav.tabs button.active{background:var(--primary-soft); color:var(--primary); font-weight:600;}
+  nav.tabs button.active::before{
+    content:''; position:absolute; left:-16px; top:9px; bottom:9px; width:4px;
+    border-radius:0 4px 4px 0; background:var(--primary);
+  }
+  .side-foot{
+    margin-top:auto; padding:14px; border-radius:14px; background:var(--bg-soft);
+    font-size:12px; color:var(--muted); line-height:1.5;
+  }
+  .side-foot b{display:block; color:var(--text); font-weight:600; margin-bottom:2px; font-size:12.5px;}
+
+  .main{flex:1; min-width:0; margin-left:var(--side-w); padding:28px 32px 56px;}
+  .topbar{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:22px; flex-wrap:wrap;}
+  h1{font-size:26px; font-weight:700; letter-spacing:-0.02em; line-height:1.2;}
+  .updated{font-size:13px; color:var(--muted); margin-top:4px;}
+  .live{
+    display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:999px; padding:7px 14px;
+  }
+  .live i{width:8px; height:8px; border-radius:50%; background:var(--mint); box-shadow:0 0 0 3px rgba(11,143,99,.15);}
+
+  .page{display:none;}
+  .page.active{display:block;}
+  #page-table,#page-company{max-width:none; width:100%; margin:0; padding:0;}
+
+  /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
-    background:var(--panel);
-    border:1px solid var(--panel-border);
-    border-radius:14px;
-    padding:24px 20px;
-    margin-bottom:16px;
+    background:var(--navy); color:#fff; border-radius:24px; padding:28px 30px;
+    display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
+    position:relative; overflow:hidden;
   }
-  .hero-value{
-    font-family:'Be Vietnam Pro', sans-serif;
-    font-size:38px; font-weight:700; letter-spacing:-0.01em;
-    line-height:1.1;
+  .hero::after{
+    content:''; position:absolute; right:-70px; top:-90px; width:300px; height:300px; border-radius:50%;
+    border:56px solid rgba(255,255,255,.045); pointer-events:none;
   }
-  .hero-profit{
-    font-size:14px; font-weight:600; margin-top:4px;
-  }
-  .hero-sub{
-    display:flex; gap:18px; margin-top:14px; flex-wrap:wrap;
-  }
+  .hero-lbl{font-size:13px; color:rgba(255,255,255,.62); margin-bottom:8px;}
+  .hero-value{font-size:clamp(32px,5vw,46px); font-weight:700; letter-spacing:-0.025em; line-height:1.1;}
+  .hero-profit{font-size:15px; font-weight:600; margin-top:8px;}
+  .hero .pos{color:#4be3a8;} .hero .neg{color:#ff8b8f;}
+  .hero-sub{display:flex; gap:10px; flex-wrap:wrap; position:relative; z-index:1;}
   .pill{
-    font-size:13px; font-weight:500;
-    display:flex; align-items:center; gap:6px;
+    font-size:14px; font-weight:600; display:flex; flex-direction:column; gap:3px;
+    padding:12px 16px; border-radius:16px; min-width:132px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1);
   }
-  .pill .lbl{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.08em;}
+  .pill .lbl{color:rgba(255,255,255,.6); font-size:12px; font-weight:500;}
+
   .pos{color:var(--mint);}
   .neg{color:var(--coral);}
 
-  .grid{
-    display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;
-    margin-bottom:16px;
+  /* ── Thẻ nội dung ── */
+  .chart-panel,.table-panel{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+    padding:22px 22px 18px; box-shadow:var(--shadow);
   }
-  .stat{
-    background:var(--panel);
-    border:1px solid var(--panel-border);
-    border-radius:12px;
-    padding:14px 16px;
+  .chart-title,.table-title{
+    font-size:16px; font-weight:600; color:var(--text);
+    margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
   }
-  .stat .lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;}
-  .stat .val{font-size:19px; font-weight:700; font-family:'Be Vietnam Pro', sans-serif;}
+  .table-hint{font-size:12px; font-weight:400; color:var(--muted);}
+  .legend{display:flex; gap:16px; font-size:12.5px; font-weight:500; color:var(--muted);}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
 
-  .chart-panel{
-    background:var(--panel);
-    border:1px solid var(--panel-border);
-    border-radius:14px;
-    padding:18px 14px 14px;
-    margin-bottom:16px;
-  }
-  .chart-title{
-    font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em;
-    margin-bottom:12px; padding:0 4px;
-    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
-  }
-  .legend{display:flex; gap:14px; font-size:11px; text-transform:none; letter-spacing:0;}
-  .legend span{display:flex; align-items:center; gap:5px;}
-  .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+  .ov{display:grid; gap:18px; grid-template-columns:1fr; margin-top:0;}
+  .ov > *{margin-bottom:0;}
 
-  .chart-controls{
-    display:flex; flex-wrap:wrap; gap:8px;
-    margin-bottom:12px; padding:0 4px;
-  }
-  /* .year-select dùng chung cho mọi dropdown lựa chọn trong trang (khung
-     thời gian biểu đồ, loại biểu đồ, kỳ xem rủi ro...) để đồng nhất giao
-     diện. */
+  .chart-controls{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
   .year-select{
-    background:var(--bg); border:1px solid var(--panel-border); color:var(--text);
-    font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:500;
-    padding:6px 10px; border-radius:8px; cursor:pointer; outline:none;
-    appearance:auto;
+    background:var(--bg-soft); border:1px solid transparent; color:var(--text);
+    font-size:13px; font-weight:500; padding:8px 12px; border-radius:10px; cursor:pointer; outline:none;
+    transition:border-color .15s, background .15s;
   }
-  .year-select:hover{ border-color:var(--mint); }
-
+  .year-select:hover{border-color:var(--primary); background:#fff;}
   .chart-wrap{position:relative;}
-  #chartContainer{width:100%; height:280px;}
-
+  #chartContainer{width:100%; height:300px;}
   .chart-tooltip{
-    position:absolute; top:6px; left:6px; pointer-events:none;
-    background:rgba(10,14,18,0.92); border:1px solid var(--panel-border);
-    border-radius:8px; padding:8px 10px; font-size:11px; line-height:1.6;
-    color:var(--text); display:none; z-index:5; white-space:nowrap;
+    position:absolute; top:6px; left:6px; pointer-events:none; z-index:5; white-space:nowrap;
+    background:#fff; border:1px solid var(--panel-border); border-radius:12px; padding:10px 12px;
+    font-size:12px; line-height:1.7; color:var(--text); display:none;
+    box-shadow:0 10px 30px -10px rgba(20,28,63,.25);
   }
-  .chart-tooltip .tt-date{color:var(--muted); margin-bottom:3px; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;}
-  .chart-tooltip .tt-row{display:flex; gap:8px; justify-content:space-between;}
+  .chart-tooltip .tt-date{color:var(--muted); margin-bottom:3px; font-size:11.5px;}
+  .chart-tooltip .tt-row{display:flex; gap:14px; justify-content:space-between;}
   .chart-tooltip .tt-row .tt-lbl{color:var(--muted);}
-  .chart-tooltip .tt-up{color:var(--mint);}
-  .chart-tooltip .tt-down{color:var(--coral);}
-  .chart-tooltip .tt-amber{color:var(--amber);}
+  .chart-tooltip .tt-up{color:var(--mint); font-weight:600;}
+  .chart-tooltip .tt-down{color:var(--coral); font-weight:600;}
+  .chart-tooltip .tt-amber{color:var(--amber); font-weight:600;}
 
-  .empty{
-    text-align:center; padding:60px 20px; color:var(--muted); font-size:13px; line-height:1.6;
-  }
-  .empty code{
-    background:var(--panel); padding:2px 6px; border-radius:4px; color:var(--amber);
-  }
+  .empty{text-align:center; padding:70px 20px; color:var(--muted); font-size:14px; line-height:1.7;}
+  .empty code{background:var(--bg-soft); padding:2px 8px; border-radius:6px; color:var(--primary);}
 
-  /* ── Bảng dữ liệu ── */
-  .table-panel{
-    background:var(--panel);
-    border:1px solid var(--panel-border);
-    border-radius:14px;
-    padding:18px 14px 16px;
-    margin-bottom:16px;
-  }
-  /* #page-table nằm ngoài .wrap (là con trực tiếp của <body>, xem cấu trúc
-     HTML) nên containing block của nó là body/viewport, không phải .wrap bị
-     giới hạn max-width:760px — margin:0 auto vì vậy canh giữa đúng, không
-     cần trộn đơn vị %/vw dễ lỗi như trước. */
-  #page-table{
-    max-width:1600px; width:100%;
-    margin:0 auto;
-    padding:0 16px;
-  }
-  .table-title{
-    font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em;
-    margin-bottom:12px; padding:0 4px;
-    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
-  }
-  .table-hint{font-size:10px; color:var(--muted); text-transform:none; letter-spacing:0;}
-  /* table-layout:fixed + colgroup theo % trọng số (xem TABLE_COLS/buildTable)
-     để bảng LUÔN khớp đúng 100% chiều rộng khung chứa — không bao giờ tràn
-     ra ngoài nên không cần cuộn ngang trên desktop. Cỡ chữ co giãn nhẹ theo
-     bề rộng màn hình để chữ vẫn đọc được khi khung hẹp lại; text-overflow
-     ellipsis chỉ là lưới an toàn cho màn rất hẹp (điện thoại), gần như không
-     xảy ra ở màn hình máy tính. */
+  /* ── Chỉ số rủi ro ── */
+  .grid{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;}
+  .stat{background:var(--bg-soft); border-radius:14px; padding:14px 16px;}
+  .stat .lbl{font-size:12.5px; color:var(--muted); margin-bottom:6px;}
+  .stat .val{font-size:19px; font-weight:700; letter-spacing:-0.01em;}
+
+  /* ── Phân bổ ── */
+  .alloc{display:flex; flex-direction:column; align-items:center; gap:22px;}
+  .donut{width:176px; height:176px; border-radius:50%; position:relative; flex:none;}
+  .donut::after{content:''; position:absolute; inset:26px; background:var(--panel); border-radius:50%;}
+  .donut-c{position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12.5px; color:var(--muted);}
+  .donut-c b{font-size:26px; color:var(--text); font-weight:700; line-height:1.1;}
+  .alloc-list{width:100%; display:grid; gap:4px; font-size:13.5px;}
+  .alloc-row{display:grid; grid-template-columns:10px 1fr auto auto; gap:10px; align-items:center; padding:7px 8px; border-radius:10px;}
+  .alloc-row:hover{background:var(--bg-soft);}
+  .alloc-row .dot{width:10px; height:10px; border-radius:3px;}
+  .alloc-row .v{color:var(--muted); font-size:12.5px;}
+  .alloc-row > span:last-child{font-weight:600; min-width:52px; text-align:right;}
+  .spark{display:block; margin-left:auto;}
+
+  /* ── Bảng ── */
   .table-scroll{
-    overflow-y:auto; overflow-x:hidden; max-height:560px;
-    border:1px solid var(--panel-border); border-radius:10px;
+    overflow:auto; max-height:620px;
+    border:1px solid var(--panel-border); border-radius:14px;
   }
   table.dtable{
-    table-layout:fixed; border-collapse:collapse; width:100%;
-    font-size:clamp(9.5px, 0.82vw, 12px);
+    table-layout:fixed; border-collapse:collapse; width:100%; min-width:1500px;
+    font-family:'JetBrains Mono',monospace; font-size:12px;
   }
   table.dtable th, table.dtable td{
-    padding:7px 6px; text-align:right; border-bottom:1px solid var(--panel-border);
-    border-right:1px solid var(--panel-border);
+    padding:9px 6px; text-align:right; border-bottom:1px solid var(--panel-border);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;
   }
   table.dtable th{
-    position:sticky; top:0; z-index:2;
-    background:#161d25; color:var(--text); font-weight:700; text-align:right;
-    font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(8.5px, 0.75vw, 11px);
+    position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600;
+    font-family:'Be Vietnam Pro', sans-serif; font-size:11.5px;
   }
-  table.dtable td.dt-date, table.dtable th.dt-date{
-    text-align:left; position:sticky; left:0; z-index:1;
-    background:#0d1218;
-  }
-  table.dtable th.dt-date{ z-index:3; }
-  table.dtable td.dt-date{ color:var(--text); font-weight:500; }
-  table.dtable tbody tr:hover td{ background:#161d25; }
-  table.dtable tbody tr:hover td.dt-date{ background:#1a222c; }
-  table.dtable td.g-price{ background:rgba(61,220,151,0.06); }
-  table.dtable td.g-cyan{ background:rgba(122,208,230,0.06); }
-  table.dtable td.g-vni{ background:rgba(240,182,76,0.07); }
-  table.dtable td.g-cash{ background:rgba(90,140,230,0.08); }
-  table.dtable td.g-stat{ background:rgba(158,122,222,0.09); font-weight:500; }
-  table.dtable th.g-price{ color:var(--mint); }
-  table.dtable th.g-cyan{ color:#7ad0e6; }
-  table.dtable th.g-vni{ color:var(--amber); }
-  table.dtable th.g-cash{ color:#9db8f0; }
-  table.dtable th.g-stat{ color:#c3aef2; }
+  table.dtable td.dt-date, table.dtable th.dt-date{text-align:left; position:sticky; left:0; z-index:1; background:#fff; padding-left:12px;}
+  table.dtable th.dt-date{z-index:3; background:var(--bg-soft);}
+  table.dtable td.dt-date{color:var(--text); font-weight:500;}
+  table.dtable tbody tr:hover td{background:var(--bg-soft);}
+  table.dtable tbody tr:hover td.dt-date{background:#eef0f8;}
+  table.dtable td.g-price{background:rgba(11,143,99,.05);}
+  table.dtable td.g-cyan{background:rgba(14,138,166,.05);}
+  table.dtable td.g-vni{background:rgba(199,125,10,.06);}
+  table.dtable td.g-cash{background:rgba(59,76,202,.05);}
+  table.dtable td.g-stat{background:rgba(124,77,204,.05); font-weight:500;}
+  table.dtable th.g-price{color:#0b8f63;}
+  table.dtable th.g-cyan{color:#0e8aa6;}
+  table.dtable th.g-vni{color:#b7791f;}
+  table.dtable th.g-cash{color:var(--primary);}
+  table.dtable th.g-stat{color:#7c4dcc;}
 
-  /* ── Bảng phân bổ danh mục (gọn, không sticky/scroll) ── */
-  table.postable{
-    border-collapse:collapse; width:100%; font-size:11.5px;
-  }
-  table.postable th, table.postable td{
-    padding:7px 8px; text-align:right; border-bottom:1px solid var(--panel-border);
-  }
-  table.postable th{
-    color:var(--muted); font-weight:700; text-align:right;
-    font-family:'Be Vietnam Pro', sans-serif; font-size:10px;
-    text-transform:uppercase; letter-spacing:0.04em;
-  }
-  table.postable td.pt-sym, table.postable th.pt-sym{ text-align:left; color:var(--text); font-weight:700; }
-  table.postable td.pt-sector, table.postable th.pt-sector{ text-align:left; color:var(--muted); font-size:10.5px; }
-  table.postable tbody tr:last-child td{ border-bottom:none; }
-  table.postable tbody tr:hover td{ background:#161d25; }
+  #positionsTableWrap{overflow-x:auto;}
+  table.postable{border-collapse:collapse; width:100%; min-width:560px; font-size:13.5px;}
+  table.postable td, table.postable th{white-space:nowrap;}
+  table.postable th, table.postable td{padding:12px 10px; text-align:right; border-bottom:1px solid var(--panel-border);}
+  table.postable th{color:var(--muted); font-weight:500; font-size:12.5px; background:transparent;}
+  table.postable td.pt-sym, table.postable th.pt-sym{text-align:left; color:var(--text); font-weight:700;}
+  table.postable td.pt-sector, table.postable th.pt-sector{text-align:left; color:var(--muted); font-size:13px;}
+  table.postable tbody tr:last-child td{border-bottom:none;}
+  table.postable tbody tr:hover td{background:var(--bg-soft);}
 
-  footer{
-    text-align:center; margin-top:24px; font-size:10px; color:var(--muted);
-  }
+  footer{text-align:left; margin-top:28px; font-size:12px; color:var(--muted);}
 
   /* ── Tab Doanh nghiệp ── */
-  #page-company{
-    max-width:1600px; width:100%;
-    margin:0 auto;
-    padding:0 16px;
-  }
-  .co-crumb{
-    display:flex; align-items:center; flex-wrap:wrap; gap:6px;
-    font-size:11px; color:var(--muted); margin-bottom:12px; padding:0 4px;
-  }
-  .co-crumb button{
-    background:none; border:none; color:var(--mint); cursor:pointer;
-    font-family:'JetBrains Mono', monospace; font-size:11px; padding:0;
-  }
-  .co-crumb button:hover{ text-decoration:underline; }
-  .co-crumb .sep{ color:var(--panel-border); }
-  .chip-grid{
-    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:4px;
-  }
+  .co-crumb{display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--muted); margin-bottom:14px;}
+  .co-crumb button{background:none; border:none; color:var(--primary); cursor:pointer; font-size:13px; font-weight:500; padding:0;}
+  .co-crumb button:hover{text-decoration:underline;}
+  .co-crumb .sep{color:#c5cddb;}
+  .chip-grid{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:4px;}
   .chip{
-    background:var(--panel); border:1px solid var(--panel-border); color:var(--text);
-    font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:600;
-    padding:10px 16px; border-radius:10px; cursor:pointer;
-    transition:border-color .15s, color .15s;
+    background:var(--bg-soft); border:1px solid transparent; color:var(--text);
+    font-size:13.5px; font-weight:600; padding:10px 18px; border-radius:12px; cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
   }
-  .chip:hover{ border-color:var(--mint); color:var(--mint); }
-  .chip.sheet-chip{ font-weight:500; text-transform:none; }
-  table.ftable{
-    border-collapse:collapse; width:max-content; min-width:100%;
-    font-size:clamp(9.5px, 0.8vw, 12px);
-  }
-  table.ftable th, table.ftable td{
-    padding:7px 10px; text-align:right; border-bottom:1px solid var(--panel-border);
-    border-right:1px solid var(--panel-border);
-    white-space:nowrap; line-height:1.3;
-  }
-  table.ftable th{
-    position:sticky; top:0; z-index:2;
-    background:#161d25; color:var(--text); font-weight:700;
-    font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(8.5px, 0.72vw, 11px);
-  }
-  table.ftable td.ft-label, table.ftable th.ft-label{
-    text-align:left; position:sticky; left:0; z-index:1;
-    background:#0d1218; min-width:220px; max-width:340px;
-    white-space:normal;
-  }
-  table.ftable th.ft-label{ z-index:3; }
-  table.ftable tbody tr:hover td{ background:#161d25; }
-  table.ftable tbody tr:hover td.ft-label{ background:#1a222c; }
-  table.ftable td.ft-good{ color:var(--mint); font-weight:600; }
-  table.ftable td.ft-bad{ color:var(--coral); font-weight:600; }
-  table.ftable td.ft-warn{ color:var(--amber); font-weight:600; }
-  .co-table-scroll{
-    overflow:auto; max-height:640px;
-    border:1px solid var(--panel-border); border-radius:10px;
-  }
+  .chip:hover{background:var(--primary-soft); color:var(--primary); border-color:var(--primary);}
+  .chip.sheet-chip{font-weight:500;}
+  table.ftable{border-collapse:collapse; width:max-content; min-width:100%; font-family:'JetBrains Mono',monospace; font-size:clamp(9.5px, 0.8vw, 12px);}
+  table.ftable th, table.ftable td{padding:9px 12px; text-align:right; border-bottom:1px solid var(--panel-border); white-space:nowrap; line-height:1.3;}
+  table.ftable th{position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600; font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(9px, 0.75vw, 11.5px);}
+  table.ftable td.ft-label, table.ftable th.ft-label{text-align:left; position:sticky; left:0; z-index:1; background:#fff; min-width:220px; max-width:340px; white-space:normal;}
+  table.ftable th.ft-label{z-index:3; background:var(--bg-soft);}
+  table.ftable tbody tr:hover td{background:var(--bg-soft);}
+  table.ftable tbody tr:hover td.ft-label{background:#eef0f8;}
+  table.ftable td.ft-good{color:var(--mint); font-weight:600;}
+  table.ftable td.ft-bad{color:var(--coral); font-weight:600;}
+  table.ftable td.ft-warn{color:var(--amber); font-weight:600;}
+  .co-table-scroll{overflow:auto; max-height:640px; border:1px solid var(--panel-border); border-radius:14px;}
 
-  /* ── Điều hướng trang ── */
-  nav.tabs{
-    display:flex; gap:6px; background:var(--panel); border:1px solid var(--panel-border);
-    border-radius:12px; padding:5px; margin-bottom:16px;
-  }
-  nav.tabs button{
-    flex:1; background:transparent; border:none; border-radius:8px;
-    color:var(--muted); font-family:'JetBrains Mono', monospace;
-    font-size:12px; font-weight:500; padding:9px 10px; cursor:pointer;
-    transition:background .15s, color .15s;
-  }
-  nav.tabs button.active{ background:var(--mint); color:#04231a; font-weight:700; }
-  nav.tabs button:hover:not(.active){ color:var(--text); }
-  .page{ display:none; }
-  .page.active{ display:block; }
-
-  /* ── Giao diện v2: bố cục 2 cột, vòng phân bổ, mini-bar, mũi tên lãi/lỗ ── */
-  nav.tabs button,.chip,.year-select,.co-crumb button{font-family:inherit;}
-  table.dtable,table.ftable{font-family:'JetBrains Mono',monospace;}
-  .eyebrow,.pill .lbl,.stat .lbl,.chart-title,.table-title,.chart-tooltip .tt-date,table.postable th{
-    text-transform:none; letter-spacing:0;
-  }
-  .eyebrow{font-size:12px;} .stat .lbl,.pill .lbl{font-size:12px;} .chart-title,.table-title{font-size:13px; font-weight:600; color:var(--text);}
-  .hero-value{font-size:clamp(32px,6vw,48px);}
-  .hero-profit{font-size:15px;}
-  .pill{padding:6px 12px; border-radius:999px; background:#161d25; border:1px solid var(--panel-border);}
-  .pill.edge-pos{border-color:rgba(61,220,151,.4);} .pill.edge-neg{border-color:rgba(248,97,90,.4);}
-  .ov{display:grid; gap:16px; grid-template-columns:1fr;}
-  .ov > *{margin-bottom:0;}
-  .alloc{display:flex; flex-direction:column; align-items:center; gap:18px;}
-  .donut{width:168px; height:168px; border-radius:50%; position:relative; flex:none;}
-  .donut::after{content:''; position:absolute; inset:28px; background:var(--panel); border-radius:50%;}
-  .donut-c{position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; color:var(--muted);}
-  .donut-c b{font-size:22px; color:var(--text); font-weight:700;}
-  .alloc-list{width:100%; display:grid; gap:8px; font-size:13px;}
-  .alloc-row{display:grid; grid-template-columns:10px 1fr auto auto; gap:8px; align-items:center;}
-  .alloc-row .dot{width:10px; height:10px; border-radius:3px;}
-  .alloc-row .v{color:var(--muted); font-size:12px;}
-  .spark{display:block; margin-left:auto;}
+  /* ── Thanh tóm tắt khi cuộn ── */
   .minibar{
-    position:fixed; top:0; left:0; right:0; z-index:20; display:none;
-    justify-content:space-between; align-items:center; gap:12px;
-    padding:10px 16px; background:rgba(10,14,18,.92); backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--panel-border); font-size:14px; font-weight:600;
+    position:fixed; top:0; left:var(--side-w); right:0; z-index:20; display:none;
+    justify-content:space-between; align-items:center; gap:12px; padding:12px 32px;
+    background:rgba(255,255,255,.88); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--panel-border); font-size:15px; font-weight:600;
   }
   .minibar.show{display:flex;}
-  button:focus-visible,select:focus-visible{outline:2px solid var(--mint); outline-offset:2px;}
-  @media (min-width:960px){
-    .ov{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
+
+  @media (min-width:1100px){
+    .ov{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);}
     .ov .span2{grid-column:1 / -1;}
-    #chartContainer{height:380px;}
-    #riskGrid.grid{grid-template-columns:repeat(4,1fr);}
+    #chartContainer{height:360px;}
+    #riskGrid.grid{grid-template-columns:repeat(5,1fr);}
   }
-  @media (max-width:520px){ nav.tabs button{font-size:11.5px; padding:9px 4px;} }
-  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+  @media (min-width:700px) and (max-width:1099px){ #riskGrid.grid{grid-template-columns:repeat(3,1fr);} }
+
+  /* Điện thoại / máy tính bảng: thanh điều hướng chuyển xuống đáy màn hình */
+  @media (max-width:899px){
+    .side{
+      top:auto; bottom:0; width:100%; height:auto; flex-direction:row; padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+      border-right:none; border-top:1px solid var(--panel-border); gap:0;
+    }
+    .brand,.side-foot{display:none;}
+    nav.tabs{flex-direction:row; width:100%; gap:4px;}
+    nav.tabs button{flex-direction:column; gap:3px; font-size:11px; padding:8px 4px; justify-content:center; text-align:center; flex:1;}
+    nav.tabs button.active::before{display:none;}
+    .main{margin-left:0; padding:20px 14px 96px;}
+    .minibar{left:0; padding:10px 16px;}
+    h1{font-size:22px;}
+    .hero{padding:22px 20px; border-radius:20px;}
+    .pill{min-width:0; flex:1;}
+    .chart-panel,.table-panel{padding:18px 14px 14px; border-radius:18px;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important; scroll-behavior:auto !important;} }
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="eyebrow">Danh mục cá nhân</div>
-      <h1>Portfolio Tracker</h1>
-      <div class="updated" id="updated">Đang tải…</div>
-    </header>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <span class="logo">P</span>
+        <div><b>Portfolio</b><small>Danh mục cá nhân</small></div>
+      </div>
+      <nav class="tabs" id="pageTabs">
+        <button type="button" data-page="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Tổng quan</span></button>
+        <button type="button" data-page="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Bảng dữ liệu</span></button>
+        <button type="button" data-page="company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Doanh nghiệp</span></button>
+      </nav>
+      <div class="side-foot"><b>Tự động cập nhật</b>Dữ liệu đồng bộ từ DNSE qua GitHub Actions.</div>
+    </aside>
 
-    <nav class="tabs" id="pageTabs">
-      <button type="button" data-page="overview" class="active">Tổng quan</button>
-      <button type="button" data-page="table">Bảng dữ liệu</button>
-      <button type="button" data-page="company">03 · Phân tích doanh nghiệp</button>
-    </nav>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Tổng quan danh mục</h1>
+          <div class="updated" id="updated">Đang tải…</div>
+        </div>
+      </header>
 
-    <div id="page-overview" class="page active"></div>
-  </div>
+      <div id="page-overview" class="page active"></div>
+      <div id="page-table" class="page"></div>
+      <div id="page-company" class="page"></div>
 
-  <!-- Nằm ngoài .wrap (chứ không phải bên trong) để có thể rộng hơn 760px và
-       canh giữa đúng theo toàn bộ viewport — xem CSS #page-table ở trên. -->
-  <div id="page-table" class="page"></div>
-  <div id="page-company" class="page"></div>
-
-  <div class="wrap">
-    <footer>Tự động cập nhật qua GitHub Actions · dữ liệu từ data/data.json</footer>
+      <footer>Dữ liệu từ data/data.json</footer>
+    </main>
   </div>
 
 <script>
@@ -413,19 +365,22 @@ function render(json) {
   document.getElementById('page-overview').innerHTML = `
     <div class="ov">
     <div class="hero span2" id="heroCard">
-      <div class="hero-value">${fmtVND(s.portfolio_value ?? 0)}</div>
+      <div>
+        <div class="hero-lbl">Tổng giá trị danh mục</div>
+        <div class="hero-value">${fmtVND(s.portfolio_value ?? 0)}</div>
       <div class="hero-profit ${(s.profit_total ?? 0) >= 0 ? 'pos' : 'neg'}">
         ${arr(s.profit_total ?? 0)} ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)} lãi/lỗ
       </div>
+      </div>
       <div class="hero-sub">
-        <div class="pill ${crClass}">
-          <span class="lbl">Tích luỹ</span> ${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}
+        <div class="pill">
+          <span class="lbl">Tích luỹ</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
         </div>
         <div class="pill">
-          <span class="lbl">VNINDEX</span> ${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}
+          <span class="lbl">VNINDEX</span><span>${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}</span>
         </div>
-        <div class="pill ${edge >= 0 ? 'pos edge-pos' : 'neg edge-neg'}">
-          <span class="lbl">${edge >= 0 ? 'Hơn' : 'Kém'} VNINDEX</span> ${arr(edge)} ${(Math.abs(edge) * 100).toFixed(2)} điểm %
+        <div class="pill">
+          <span class="lbl">${edge >= 0 ? 'Hơn' : 'Kém'} VNINDEX</span><span class="${edge >= 0 ? 'pos' : 'neg'}">${arr(edge)} ${(Math.abs(edge) * 100).toFixed(2)} điểm %</span>
         </div>
       </div>
     </div>
@@ -434,7 +389,7 @@ function render(json) {
       <div class="chart-title">
         <span>Biểu đồ hiệu suất</span>
         <span class="legend" id="chartLegend">
-          <span><span class="dot" style="background:var(--mint)"></span>Danh mục</span>
+          <span><span class="dot" style="background:var(--primary)"></span>Danh mục</span>
           <span id="vniLegendItem"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
         </span>
       </div>
@@ -650,7 +605,7 @@ function buildPositionsTable(items, hist = []) {
 }
 
 // ── VÒNG PHÂN BỔ, SPARKLINE, MINI-BAR ───────────────────────────────────────
-const ALLOC_COLORS = ['#3ddc97','#5aa9ff','#f0b64c','#c08bff','#ff8f6b','#4fd1d9','#e86aa6','#9aa7b4'];
+const ALLOC_COLORS = ['#3b4cca','#0b8f63','#f0a020','#0ea5c6','#e8559a','#8b5cf6','#f97316','#9aa7bd'];
 
 function buildAllocation(items) {
   const wrap = document.getElementById('allocWrap');
@@ -665,7 +620,7 @@ function buildAllocation(items) {
     const from = acc * 100; acc += p.weight;
     return `${ALLOC_COLORS[i % ALLOC_COLORS.length]} ${from.toFixed(2)}% ${(acc * 100).toFixed(2)}%`;
   });
-  if (acc < 0.999) stops.push(`#1e2630 ${(acc * 100).toFixed(2)}% 100%`);
+  if (acc < 0.999) stops.push(`#e7ebf3 ${(acc * 100).toFixed(2)}% 100%`);
   wrap.innerHTML = `
     <div class="donut" style="background:conic-gradient(${stops.join(',')})">
       <div class="donut-c"><b>${rows.length}</b>mã</div>
@@ -686,7 +641,7 @@ function sparkline(sym, hist) {
   const w = 72, h = 22, min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
   const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
   const up = pts[pts.length - 1] >= pts[0];
-  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#3ddc97' : '#f8615a'}" stroke-width="1.6" points="${d}"/></svg>`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#0b8f63' : '#e5484d'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
 }
 
 // Thanh tóm tắt dính trên cùng: hiện khi thẻ giá trị ở Tổng quan cuộn khỏi màn hình.
@@ -908,21 +863,21 @@ function initChart(hist, events) {
 
   const chart = LightweightCharts.createChart(container, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#7c8b9a', fontFamily: "'JetBrains Mono', monospace", fontSize: 10 },
-    grid: { vertLines: { color: '#1e2630' }, horzLines: { color: '#1e2630' } },
-    rightPriceScale: { borderColor: '#1e2630' },
-    timeScale: { borderColor: '#1e2630', timeVisible: false, rightOffset: 3 },
+    layout: { background: { color: 'transparent' }, textColor: '#6b778c', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
+    grid: { vertLines: { visible: false }, horzLines: { color: '#eef1f7' } },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false, timeVisible: false, rightOffset: 3 },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
     handleScroll: true,
     handleScale: true,
   });
 
   const candleSeries = chart.addCandlestickSeries({
-    upColor: '#3ddc97', downColor: '#f8615a', borderVisible: false,
-    wickUpColor: '#3ddc97', wickDownColor: '#f8615a',
+    upColor: '#0b8f63', downColor: '#e5484d', borderVisible: false,
+    wickUpColor: '#0b8f63', wickDownColor: '#e5484d',
   });
-  const lineSeries = chart.addLineSeries({ color: '#3ddc97', lineWidth: 2 });
-  const vniSeries = chart.addLineSeries({ color: '#7a8ea3', lineWidth: 1.5 });
+  const lineSeries = chart.addLineSeries({ color: '#3b4cca', lineWidth: 2 });
+  const vniSeries = chart.addLineSeries({ color: '#9aa7bd', lineWidth: 1.5 });
 
   // Khôi phục lựa chọn hiển thị (Giá trị/%, Nến/Đường, khung thời gian) từ
   // lần truy cập gần nhất; chỉ nhận giá trị hợp lệ, còn lại dùng mặc định.
@@ -1015,7 +970,7 @@ function initChart(hist, events) {
   //      (bán/arrowDown), như cũ.
   //    - Cổ phiếu thưởng / chia tách (ev.corp_stocks): ô vuông màu vàng
   //      (--amber), để phân biệt với mua/bán thật. ──
-  const AMBER = '#f0b64c';
+  const AMBER = '#c77d0a';
   function updateMarkers() {
     const activeSeries = state.type === 'candle' ? candleSeries : lineSeries;
     const otherSeries = state.type === 'candle' ? lineSeries : candleSeries;
@@ -1036,7 +991,7 @@ function initChart(hist, events) {
         markers.push({
           time: key,
           position: isBuy ? 'belowBar' : 'aboveBar',
-          color: isBuy ? '#3ddc97' : '#f8615a',
+          color: isBuy ? '#0b8f63' : '#e5484d',
           shape: isBuy ? 'arrowUp' : 'arrowDown',
           text: symbol || '',
         });
@@ -1389,6 +1344,8 @@ function initPageTabs() {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     const el = document.getElementById('page-' + name);
     if (el) el.classList.add('active');
+    const ttl = document.getElementById('pageTitle');
+    if (ttl) ttl.textContent = ({ overview: 'Tổng quan danh mục', table: 'Bảng dữ liệu chi tiết', company: 'Phân tích doanh nghiệp' })[name] || '';
     // Biểu đồ dùng canvas: cần resize lại khi panel vừa được hiện ra
     if (name === 'overview') window.dispatchEvent(new Event('resize'));
     if (name === 'company') ensureCompanyData();
