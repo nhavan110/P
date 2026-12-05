@@ -381,13 +381,22 @@ df_pr["MaxDrawdown"] = np.nan
 df_pr["Year_tmp"] = pd.to_datetime(df_pr["date"], format="%d/%m/%Y").dt.year
 df_pr["YR"] = df_pr.groupby("Year_tmp")["DR+1"].transform(lambda s: s.cumprod().iloc[-1] - 1)
 
-for _, idx in df_pr.groupby("YR").groups.items():
+def _annualized_sharpe(dr: pd.Series, cr1_end: float) -> float:
+    """Sharpe dùng chung cho cả bản theo năm và bản Tổng: lợi suất annualize bằng
+    CAGR trên đúng số phiên của lát cắt, trừ rf, chia cho độ biến động annualize."""
+    n = len(dr)
+    std = dr.std(ddof=0)
+    if not n or not std or not (cr1_end > 0):
+        return np.nan
+    cagr = cr1_end ** (TRADING_DAYS / n) - 1
+    return (cagr - RISK_FREE_RATE) / (std * np.sqrt(TRADING_DAYS))
+
+
+for _, idx in df_pr.groupby("Year_tmp").groups.items():
     idx = sorted(idx)
     dr_slice = df_pr.loc[idx, "DR"]
-    std = dr_slice.std(ddof=0)
-    if std:
-        sharpe = (df_pr.loc[idx[0], "YR"] - RISK_FREE_RATE) / (std * np.sqrt(TRADING_DAYS))
-        df_pr.loc[idx, "Sharpe"] = sharpe
+    cr1_end = (dr_slice + 1).prod()   # lợi suất tích luỹ riêng của kỳ (năm) này
+    df_pr.loc[idx, "Sharpe"] = _annualized_sharpe(dr_slice, cr1_end)
 
     cr1_slice = pd.to_numeric(df_pr.loc[idx, "CR+1"], errors="coerce")[::-1]
     peaks = cr1_slice.cummax()
@@ -398,19 +407,7 @@ for _, idx in df_pr.groupby("YR").groups.items():
 # ── 7c. SHARPE & MAX DRAWDOWN — BẢN TỔNG LỊCH SỬ (mục 3) ─────────────────────
 # Không group theo năm — chạy trên toàn bộ chuỗi DR/CR+1. Sharpe tổng dùng CAGR
 # (không dùng CR thô) vì CR trải nhiều năm sẽ méo tỷ lệ so với rf (lãi suất/năm).
-N_total   = len(df_pr)
-cr_latest = df_pr.loc[df_pr.index[0], "CR"]  # index 0 = ngày mới nhất (df_pr sort giảm dần)
-
-if N_total and (1 + cr_latest) > 0:
-    cagr_total = (1 + cr_latest) ** (TRADING_DAYS / N_total) - 1
-else:
-    cagr_total = np.nan  # (1+CR) <= 0 sẽ ra số phức với số mũ lẻ — coi như không xác định
-
-std_total = df_pr["DR"].std(ddof=0)
-sharpe_total = (
-    (cagr_total - RISK_FREE_RATE) / (std_total * np.sqrt(TRADING_DAYS))
-    if std_total and pd.notna(cagr_total) else np.nan
-)
+sharpe_total = _annualized_sharpe(df_pr["DR"], 1 + df_pr.loc[df_pr.index[0], "CR"])
 
 cr1_all   = pd.to_numeric(df_pr["CR+1"], errors="coerce")[::-1]  # đảo về thời gian tăng dần
 peaks_all = cr1_all.cummax()
