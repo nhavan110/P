@@ -15,22 +15,22 @@
 </script>
 <style>
   :root{
-    --bg:#0a0f1e;
-    --bg-soft:#161f3b;
-    --panel:#111830;
-    --panel-border:#202b4a;
-    --text:#e6ebf7;
-    --muted:#8b97b3;
-    --primary:#8b9bff;
-    --primary-soft:rgba(139,155,255,.14);
+    --bg:#0a0b0b;
+    --bg-soft:#181b1a;
+    --panel:#121514;
+    --panel-border:#1f2422;
+    --text:#eef2ef;
+    --muted:#88918c;
+    --primary:#22c58b;
+    --primary-soft:rgba(34,197,139,.13);
     color-scheme:dark;
-    --navy:#19235a;
-    --mint:#34d399;      /* tăng / lãi */
-    --coral:#f87171;     /* giảm / lỗ */
-    --amber:#fbbf24;
-    --line-vni:#7d8aa6;
+    --navy:#121514;
+    --mint:#22c58b;      /* tăng / lãi */
+    --coral:#f0564f;     /* giảm / lỗ */
+    --amber:#f5a524;
+    --line-vni:#6f7773;
     --side-w:244px;
-    --shadow:0 1px 2px rgba(0,0,0,.35), 0 14px 34px -18px rgba(0,0,0,.7);
+    --shadow:0 1px 0 rgba(255,255,255,.02) inset, 0 14px 34px -20px rgba(0,0,0,.8);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html{scroll-behavior:smooth;}
@@ -53,7 +53,7 @@
   }
   .brand{display:flex; align-items:center; gap:12px; padding:0 8px;}
   .logo{
-    width:38px; height:38px; border-radius:12px; background:#3a4bd0; color:#fff;
+    width:38px; height:38px; border-radius:12px; background:#22c58b; color:#04130c;
     display:grid; place-items:center; font-weight:700; font-size:18px; flex:none;
   }
   .brand b{display:block; font-size:15px; font-weight:700; letter-spacing:-0.01em;}
@@ -69,7 +69,7 @@
   }
   nav.tabs button svg{width:20px; height:20px; flex:none;}
   nav.tabs button:hover:not(.active){background:var(--bg-soft); color:var(--text);}
-  nav.tabs button.active{background:var(--primary-soft); color:#b4beff; font-weight:600;}
+  nav.tabs button.active{background:var(--primary-soft); color:#3ddc9b; font-weight:600;}
   nav.tabs button.active::before{
     content:''; position:absolute; left:-16px; top:9px; bottom:9px; width:4px;
     border-radius:0 4px 4px 0; background:var(--primary);
@@ -96,23 +96,23 @@
 
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
-    background:var(--navy); border:1px solid #2c3a86; color:#fff; border-radius:24px; padding:28px 30px;
+    background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:28px 30px;
     display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
     position:relative; overflow:hidden;
   }
   .hero::after{
     content:''; position:absolute; right:-70px; top:-90px; width:300px; height:300px; border-radius:50%;
-    border:56px solid rgba(255,255,255,.045); pointer-events:none;
+    border:56px solid rgba(34,197,139,.045); pointer-events:none;
   }
   .hero-lbl{font-size:13px; color:rgba(255,255,255,.62); margin-bottom:8px;}
   .hero-value{font-size:clamp(32px,5vw,46px); font-weight:700; letter-spacing:-0.025em; line-height:1.1;}
   .hero-profit{font-size:15px; font-weight:600; margin-top:8px;}
-  .hero .pos{color:#4be3a8;} .hero .neg{color:#ff8b8f;}
+  .hero .pos{color:#3ddc9b;} .hero .neg{color:#ff7a74;}
   .hero-sub{display:flex; gap:10px; flex-wrap:wrap; position:relative; z-index:1;}
   .pill{
     font-size:14px; font-weight:600; display:flex; flex-direction:column; gap:3px;
     padding:12px 16px; border-radius:16px; min-width:132px;
-    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
   }
   .pill .lbl{color:rgba(255,255,255,.6); font-size:12px; font-weight:500;}
 
@@ -147,7 +147,7 @@
   #chartContainer{width:100%; height:300px;}
   .chart-tooltip{
     position:absolute; top:6px; left:6px; pointer-events:none; z-index:5; white-space:nowrap;
-    background:#1a2447; border:1px solid #2b3a6b; border-radius:12px; padding:10px 12px;
+    background:#181b1a; border:1px solid #2a302d; border-radius:12px; padding:10px 12px;
     font-size:12px; line-height:1.7; color:var(--text); display:none;
     box-shadow:0 12px 32px -10px rgba(0,0,0,.7);
   }
@@ -202,16 +202,16 @@
   table.dtable th.dt-date{z-index:3; background:var(--bg-soft);}
   table.dtable td.dt-date{color:var(--text); font-weight:500;}
   table.dtable tbody tr:hover td{background:var(--bg-soft);}
-  table.dtable tbody tr:hover td.dt-date{background:#1c274b;}
-  table.dtable td.g-price{background:rgba(52,211,153,.07);}
+  table.dtable tbody tr:hover td.dt-date{background:#1c201e;}
+  table.dtable td.g-price{background:rgba(34,197,139,.07);}
   table.dtable td.g-cyan{background:rgba(34,211,238,.06);}
   table.dtable td.g-vni{background:rgba(251,191,36,.07);}
-  table.dtable td.g-cash{background:rgba(139,155,255,.09);}
+  table.dtable td.g-cash{background:rgba(96,165,250,.08);}
   table.dtable td.g-stat{background:rgba(183,156,255,.09); font-weight:500;}
-  table.dtable th.g-price{color:#34d399;}
+  table.dtable th.g-price{color:#22c58b;}
   table.dtable th.g-cyan{color:#22d3ee;}
   table.dtable th.g-vni{color:#fbbf24;}
-  table.dtable th.g-cash{color:var(--primary);}
+  table.dtable th.g-cash{color:#60a5fa;}
   table.dtable th.g-stat{color:#b79cff;}
 
   #positionsTableWrap{overflow-x:auto;}
@@ -230,7 +230,7 @@
   .co-crumb{display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--muted); margin-bottom:14px;}
   .co-crumb button{background:none; border:none; color:var(--primary); cursor:pointer; font-size:13px; font-weight:500; padding:0;}
   .co-crumb button:hover{text-decoration:underline;}
-  .co-crumb .sep{color:#46527a;}
+  .co-crumb .sep{color:#454d49;}
   .chip-grid{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:4px;}
   .chip{
     background:var(--bg-soft); border:1px solid transparent; color:var(--text);
@@ -245,7 +245,7 @@
   table.ftable td.ft-label, table.ftable th.ft-label{text-align:left; position:sticky; left:0; z-index:1; background:var(--panel); min-width:220px; max-width:340px; white-space:normal;}
   table.ftable th.ft-label{z-index:3; background:var(--bg-soft);}
   table.ftable tbody tr:hover td{background:var(--bg-soft);}
-  table.ftable tbody tr:hover td.ft-label{background:#1c274b;}
+  table.ftable tbody tr:hover td.ft-label{background:#1c201e;}
   table.ftable td.ft-good{color:var(--mint); font-weight:600;}
   table.ftable td.ft-bad{color:var(--coral); font-weight:600;}
   table.ftable td.ft-warn{color:var(--amber); font-weight:600;}
@@ -255,14 +255,14 @@
   .minibar{
     position:fixed; top:0; left:var(--side-w); right:0; z-index:20; display:none;
     justify-content:space-between; align-items:center; gap:12px; padding:12px 32px;
-    background:rgba(10,15,30,.88); backdrop-filter:blur(10px);
+    background:rgba(10,11,11,.88); backdrop-filter:blur(10px);
     border-bottom:1px solid var(--panel-border); font-size:15px; font-weight:600;
   }
   .minibar.show{display:flex;}
   button:focus-visible,select:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
 
   @media (min-width:1100px){
-    .ov{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);}
+    .ov{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}
     .ov .span2{grid-column:1 / -1;}
     #chartContainer{height:360px;}
     #riskGrid.grid{grid-template-columns:repeat(3,1fr);}
@@ -288,16 +288,26 @@
   }
 
   .stat.key .val{font-size:21px;}
+  .holds{display:grid; gap:18px;}
+  .hold-top{display:flex; align-items:center; gap:12px;}
+  .hold-id{flex:1; min-width:0;}
+  .hold-id b{display:block; font-size:14.5px; font-weight:600;}
+  .hold-id small,.hold-val small{display:block; font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hold-val{text-align:right; flex:none;}
+  .hold-val b{display:block; font-size:14.5px; font-weight:600;}
+  .hold .spark{margin:0; flex:none;}
+  .bar{height:6px; border-radius:99px; background:#1c201f; margin-top:10px; overflow:hidden;}
+  .bar i{display:block; height:100%; border-radius:99px;}
   .alloc-area{width:100%; position:relative;}
   .area-wrap{position:relative; width:100%;}
   .area-wrap svg{display:block; max-width:100%; height:auto; touch-action:pan-y;}
   .area-legend{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:12px; font-size:13px; font-weight:500; color:var(--text);}
   .area-legend span{display:flex; align-items:center; gap:7px;}
   .alloc-empty{padding:48px 12px; text-align:center; color:var(--muted); font-size:13.5px;}
-  .chart-tooltip .tt-total{border-top:1px solid #2b3a6b; margin-top:4px; padding-top:4px; font-weight:600;}
+  .chart-tooltip .tt-total{border-top:1px solid #2a302d; margin-top:4px; padding-top:4px; font-weight:600;}
   .chart-tooltip .dot{width:8px; height:8px; margin-right:2px;}
   .year-select:disabled{opacity:.45; cursor:not-allowed;}
-  .year-select option{background:#111830; color:#e6ebf7;}
+  .year-select option{background:#121514; color:#eef2ef;}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; scroll-behavior:auto !important;} }
 </style>
 </head>
@@ -387,12 +397,6 @@ function render(json) {
         <div class="pill">
           <span class="lbl">Tích luỹ</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
         </div>
-        <div class="pill">
-          <span class="lbl">VNINDEX</span><span>${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}</span>
-        </div>
-        <div class="pill">
-          <span class="lbl">${edge >= 0 ? 'Hơn' : 'Kém'} VNINDEX</span><span class="${edge >= 0 ? 'pos' : 'neg'}">${arr(edge)} ${(Math.abs(edge) * 100).toFixed(2)} điểm %</span>
-        </div>
       </div>
     </div>
 
@@ -455,7 +459,7 @@ function render(json) {
       <div class="alloc-area" id="allocArea" style="display:none"></div>
     </div>
 
-    <div class="chart-panel span2">
+    <div class="chart-panel">
       <div class="chart-title">
         <span>Rủi ro &amp; hiệu suất</span>
         <select class="year-select" id="riskPeriodSelect"></select>
@@ -463,9 +467,10 @@ function render(json) {
       <div class="grid" style="margin-bottom:0;" id="riskGrid"></div>
     </div>
 
-    <div class="table-panel span2" id="positionsPanel">
+    <div class="table-panel" id="positionsPanel">
       <div class="table-title">
-        <span>Phân bổ danh mục${pos.as_of_date ? ' · ' + fmtDate(pos.as_of_date) : ''}</span>
+        <span>Cổ phiếu đang nắm giữ</span>
+        <span class="table-hint">${pos.as_of_date ? 'Tính đến ' + fmtDate(pos.as_of_date) : ''}</span>
       </div>
       <div id="positionsTableWrap"></div>
     </div>
@@ -615,27 +620,19 @@ function buildPositionsTable(items, hist = []) {
   const wrap = document.getElementById('positionsTableWrap');
   if (!wrap) return;
   if (!items.length) {
-    wrap.innerHTML = '<div style="padding:12px 4px;color:var(--muted);font-size:12px;">Chưa có dữ liệu phân bổ.</div>';
+    wrap.innerHTML = '<div style="padding:12px 4px;color:var(--muted);font-size:13px;">Chưa có cổ phiếu nào đang nắm giữ.</div>';
     return;
   }
-
-  const rows = [...items].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).map(p => `<tr>
-      <td class="pt-sym">${p.symbol ?? '—'}</td>
-      <td class="pt-sector">${p.sector ?? '—'}</td>
-      <td>${fmtNum(p.qty, 0)}</td>
-      <td>${fmtNum(p.price, 0)}</td>
-      <td>${p.value != null ? fmtVND(p.value) : '—'}</td>
-      <td>${fmtPctPlain(p.weight)}</td>
-      <td>${sparkline(p.symbol, hist)}</td>
-    </tr>`).join('');
-
-  wrap.innerHTML = `<table class="postable">
-    <thead><tr>
-      <th class="pt-sym">Mã</th><th class="pt-sector">Ngành</th><th>KL</th><th>Thị giá</th>
-      <th>Giá trị</th><th>Tỷ trọng</th><th>30 phiên</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+  const rows = [...items].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).map((p, i) => `
+    <div class="hold">
+      <div class="hold-top">
+        <div class="hold-id"><b>${p.symbol ?? '—'}</b><small>${p.sector ?? '—'} · ${fmtNum(p.qty, 0)} × ${fmtNum(p.price, 0)}</small></div>
+        ${sparkline(p.symbol, hist)}
+        <div class="hold-val"><b>${fmtPctPlain(p.weight)}</b><small>${p.value != null ? fmtVND(p.value) : '—'}</small></div>
+      </div>
+      <div class="bar"><i style="width:${Math.min(100, (p.weight ?? 0) * 100).toFixed(1)}%;background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></i></div>
+    </div>`).join('');
+  wrap.innerHTML = `<div class="holds">${rows}</div>`;
 }
 
 
@@ -758,14 +755,14 @@ function initAllocPanel(json) {
     let grid = '';
     for (let t = 0; t <= 4; t++) {
       const v = ymax * t / 4, yy = y(v);
-      grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#1a2342"/>` +
-              `<text x="${W - m.r + 8}" y="${yy + 4}" fill="#8b97b3" font-size="11">${pct ? Math.round(v) + '%' : fmtCompactVND(v)}</text>`;
+      grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#1b1f1d"/>` +
+              `<text x="${W - m.r + 8}" y="${yy + 4}" fill="#88918c" font-size="11">${pct ? Math.round(v) + '%' : fmtCompactVND(v)}</text>`;
     }
     const nl = Math.min(n, W < 520 ? 4 : 7);
     let xl = '';
     for (let t = 0; t < nl; t++) {
       const i = nl === 1 ? 0 : Math.round(t * (n - 1) / (nl - 1));
-      xl += `<text x="${x(i)}" y="${H - 7}" fill="#8b97b3" font-size="11" text-anchor="${t === 0 ? 'start' : t === nl - 1 ? 'end' : 'middle'}">${allocLabel(rows[i].key, st.tf, false)}</text>`;
+      xl += `<text x="${x(i)}" y="${H - 7}" fill="#88918c" font-size="11" text-anchor="${t === 0 ? 'start' : t === nl - 1 ? 'end' : 'middle'}">${allocLabel(rows[i].key, st.tf, false)}</text>`;
     }
     const legend = syms.map((c, k) =>
       `<span><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i>${c}</span>`).join('');
@@ -774,7 +771,7 @@ function initAllocPanel(json) {
       <div class="area-wrap">
         <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Phân bổ danh mục theo thời gian">
           ${grid}${paths}${xl}
-          <line id="areaCursor" y1="${m.t}" y2="${H - m.b}" stroke="#e6ebf7" stroke-opacity=".5" stroke-dasharray="3 3" style="display:none"/>
+          <line id="areaCursor" y1="${m.t}" y2="${H - m.b}" stroke="#eef2ef" stroke-opacity=".5" stroke-dasharray="3 3" style="display:none"/>
           <rect id="areaHit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
         </svg>
         <div class="chart-tooltip" id="areaTip"></div>
@@ -809,9 +806,6 @@ function initAllocPanel(json) {
     donutBox.style.display = area ? 'none' : '';
     box.style.display = area ? 'block' : 'none';
     ctrls.style.display = area ? 'flex' : 'none';
-    // Dạng vùng cần chiều ngang: cho cả biểu đồ hiệu suất và phân bổ chiếm trọn hàng
-    panel.classList.toggle('span2', area);
-    if (perf) perf.classList.toggle('span2', area);
     if (area) draw();
     window.dispatchEvent(new Event('resize'));
   }
@@ -831,7 +825,7 @@ function initAllocPanel(json) {
 }
 
 // ── VÒNG PHÂN BỔ, SPARKLINE, MINI-BAR ───────────────────────────────────────
-const ALLOC_COLORS = ['#8b9bff','#34d399','#fbbf24','#22d3ee','#f472b6','#a78bfa','#fb923c','#7d8aa6'];
+const ALLOC_COLORS = ['#22c58b','#3b82f6','#8b5cf6','#f5a524','#facc15','#ec4899','#14b8a6','#9ca3af'];
 
 function buildAllocation(items) {
   const wrap = document.getElementById('allocWrap');
@@ -846,7 +840,7 @@ function buildAllocation(items) {
     const from = acc * 100; acc += p.weight;
     return `${ALLOC_COLORS[i % ALLOC_COLORS.length]} ${from.toFixed(2)}% ${(acc * 100).toFixed(2)}%`;
   });
-  if (acc < 0.999) stops.push(`#202b4a ${(acc * 100).toFixed(2)}% 100%`);
+  if (acc < 0.999) stops.push(`#1f2422 ${(acc * 100).toFixed(2)}% 100%`);
   wrap.innerHTML = `
     <div class="donut" style="background:conic-gradient(${stops.join(',')})">
       <div class="donut-c"><b>${rows.length}</b>mã</div>
@@ -867,7 +861,7 @@ function sparkline(sym, hist) {
   const w = 72, h = 22, min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
   const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
   const up = pts[pts.length - 1] >= pts[0];
-  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#34d399' : '#f87171'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#22c58b' : '#f0564f'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
 }
 
 // Thanh tóm tắt dính trên cùng: hiện khi thẻ giá trị ở Tổng quan cuộn khỏi màn hình.
@@ -1092,8 +1086,8 @@ function initChart(hist, events) {
 
   const chart = LightweightCharts.createChart(container, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#8b97b3', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
-    grid: { vertLines: { visible: false }, horzLines: { color: '#1a2342' } },
+    layout: { background: { color: 'transparent' }, textColor: '#88918c', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
+    grid: { vertLines: { visible: false }, horzLines: { color: '#1b1f1d' } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: false, rightOffset: 3 },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
@@ -1102,16 +1096,20 @@ function initChart(hist, events) {
   });
 
   const candleSeries = chart.addCandlestickSeries({
-    upColor: '#34d399', downColor: '#f87171', borderVisible: false,
-    wickUpColor: '#34d399', wickDownColor: '#f87171',
+    upColor: '#22c58b', downColor: '#f0564f', borderVisible: false,
+    wickUpColor: '#22c58b', wickDownColor: '#f0564f',
   });
-  const lineSeries = chart.addLineSeries({ color: '#8b9bff', lineWidth: 2 });
-  const vniSeries = chart.addLineSeries({ color: '#7d8aa6', lineWidth: 1.5 });
+  const lineSeries = chart.addAreaSeries({
+    lineColor: '#22c58b', lineWidth: 2,
+    topColor: 'rgba(34,197,139,.30)', bottomColor: 'rgba(34,197,139,0)',
+    crosshairMarkerBackgroundColor: '#22c58b',
+  });
+  const vniSeries = chart.addLineSeries({ color: '#6f7773', lineWidth: 1.5 });
   const ddSeries = chart.addBaselineSeries({
     baseValue: { type: 'price', price: 0 }, lineWidth: 2,
-    topLineColor: '#f87171', bottomLineColor: '#f87171',
+    topLineColor: '#f0564f', bottomLineColor: '#f0564f',
     topFillColor1: 'rgba(248,113,113,0)', topFillColor2: 'rgba(248,113,113,0)',
-    bottomFillColor1: 'rgba(248,113,113,0.04)', bottomFillColor2: 'rgba(248,113,113,0.38)',
+    bottomFillColor1: 'rgba(240,86,79,0.04)', bottomFillColor2: 'rgba(240,86,79,0.36)',
     priceFormat: { type: 'custom', formatter: v => v.toFixed(2) + '%' },
     visible: false,
   });
@@ -1216,7 +1214,7 @@ function initChart(hist, events) {
   //      (bán/arrowDown), như cũ.
   //    - Cổ phiếu thưởng / chia tách (ev.corp_stocks): ô vuông màu vàng
   //      (--amber), để phân biệt với mua/bán thật. ──
-  const AMBER = '#fbbf24';
+  const AMBER = '#f5a524';
   function updateMarkers() {
     if (state.metric === 'dd') {
       candleSeries.setMarkers([]); lineSeries.setMarkers([]); ddSeries.setMarkers([]);
@@ -1241,7 +1239,7 @@ function initChart(hist, events) {
         markers.push({
           time: key,
           position: isBuy ? 'belowBar' : 'aboveBar',
-          color: isBuy ? '#34d399' : '#f87171',
+          color: isBuy ? '#22c58b' : '#f0564f',
           shape: isBuy ? 'arrowUp' : 'arrowDown',
           text: symbol || '',
         });
