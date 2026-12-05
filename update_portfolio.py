@@ -849,7 +849,15 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
         "profit_total": safe_num(profit_total),
     }
 
-    payload = {"summary": summary, "stock_codes": stock_codes, "history": history}
+    # Số lượng nắm giữ theo ngày (cùng thứ tự với history) — dùng cho biểu đồ phân bổ theo thời gian
+    holdings_rows = []
+    for idx, row in records.iterrows():
+        rec = {"date": row["date"]}
+        for c in stock_codes:
+            rec[c] = safe_num(holdings.loc[idx, c]) if idx in holdings.index else 0.0
+        holdings_rows.append(rec)
+
+    payload = {"summary": summary, "stock_codes": stock_codes, "history": history, "holdings": holdings_rows}
     if events is not None:
         payload["events"] = events
     if positions is not None:

@@ -15,21 +15,22 @@
 </script>
 <style>
   :root{
-    --bg:#f3f5fa;
-    --bg-soft:#f6f7fb;
-    --panel:#ffffff;
-    --panel-border:#e7ebf3;
-    --text:#0e1730;
-    --muted:#6b778c;
-    --primary:#3b4cca;
-    --primary-soft:#eef0ff;
-    --navy:#141c3f;
-    --mint:#0b8f63;      /* tăng / lãi */
-    --coral:#e5484d;     /* giảm / lỗ */
-    --amber:#c77d0a;
-    --line-vni:#9aa7bd;
+    --bg:#0a0f1e;
+    --bg-soft:#161f3b;
+    --panel:#111830;
+    --panel-border:#202b4a;
+    --text:#e6ebf7;
+    --muted:#8b97b3;
+    --primary:#8b9bff;
+    --primary-soft:rgba(139,155,255,.14);
+    color-scheme:dark;
+    --navy:#19235a;
+    --mint:#34d399;      /* tăng / lãi */
+    --coral:#f87171;     /* giảm / lỗ */
+    --amber:#fbbf24;
+    --line-vni:#7d8aa6;
     --side-w:244px;
-    --shadow:0 1px 2px rgba(20,28,63,.04), 0 10px 28px -14px rgba(20,28,63,.12);
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 14px 34px -18px rgba(0,0,0,.7);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html{scroll-behavior:smooth;}
@@ -52,7 +53,7 @@
   }
   .brand{display:flex; align-items:center; gap:12px; padding:0 8px;}
   .logo{
-    width:38px; height:38px; border-radius:12px; background:var(--navy); color:#fff;
+    width:38px; height:38px; border-radius:12px; background:#3a4bd0; color:#fff;
     display:grid; place-items:center; font-weight:700; font-size:18px; flex:none;
   }
   .brand b{display:block; font-size:15px; font-weight:700; letter-spacing:-0.01em;}
@@ -68,7 +69,7 @@
   }
   nav.tabs button svg{width:20px; height:20px; flex:none;}
   nav.tabs button:hover:not(.active){background:var(--bg-soft); color:var(--text);}
-  nav.tabs button.active{background:var(--primary-soft); color:var(--primary); font-weight:600;}
+  nav.tabs button.active{background:var(--primary-soft); color:#b4beff; font-weight:600;}
   nav.tabs button.active::before{
     content:''; position:absolute; left:-16px; top:9px; bottom:9px; width:4px;
     border-radius:0 4px 4px 0; background:var(--primary);
@@ -95,7 +96,7 @@
 
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
-    background:var(--navy); color:#fff; border-radius:24px; padding:28px 30px;
+    background:var(--navy); border:1px solid #2c3a86; color:#fff; border-radius:24px; padding:28px 30px;
     display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
     position:relative; overflow:hidden;
   }
@@ -141,14 +142,14 @@
     font-size:13px; font-weight:500; padding:8px 12px; border-radius:10px; cursor:pointer; outline:none;
     transition:border-color .15s, background .15s;
   }
-  .year-select:hover{border-color:var(--primary); background:#fff;}
+  .year-select:hover{border-color:var(--primary); background:var(--panel);}
   .chart-wrap{position:relative;}
   #chartContainer{width:100%; height:300px;}
   .chart-tooltip{
     position:absolute; top:6px; left:6px; pointer-events:none; z-index:5; white-space:nowrap;
-    background:#fff; border:1px solid var(--panel-border); border-radius:12px; padding:10px 12px;
+    background:#1a2447; border:1px solid #2b3a6b; border-radius:12px; padding:10px 12px;
     font-size:12px; line-height:1.7; color:var(--text); display:none;
-    box-shadow:0 10px 30px -10px rgba(20,28,63,.25);
+    box-shadow:0 12px 32px -10px rgba(0,0,0,.7);
   }
   .chart-tooltip .tt-date{color:var(--muted); margin-bottom:3px; font-size:11.5px;}
   .chart-tooltip .tt-row{display:flex; gap:14px; justify-content:space-between;}
@@ -197,21 +198,21 @@
     position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600;
     font-family:'Be Vietnam Pro', sans-serif; font-size:11.5px;
   }
-  table.dtable td.dt-date, table.dtable th.dt-date{text-align:left; position:sticky; left:0; z-index:1; background:#fff; padding-left:12px;}
+  table.dtable td.dt-date, table.dtable th.dt-date{text-align:left; position:sticky; left:0; z-index:1; background:var(--panel); padding-left:12px;}
   table.dtable th.dt-date{z-index:3; background:var(--bg-soft);}
   table.dtable td.dt-date{color:var(--text); font-weight:500;}
   table.dtable tbody tr:hover td{background:var(--bg-soft);}
-  table.dtable tbody tr:hover td.dt-date{background:#eef0f8;}
-  table.dtable td.g-price{background:rgba(11,143,99,.05);}
-  table.dtable td.g-cyan{background:rgba(14,138,166,.05);}
-  table.dtable td.g-vni{background:rgba(199,125,10,.06);}
-  table.dtable td.g-cash{background:rgba(59,76,202,.05);}
-  table.dtable td.g-stat{background:rgba(124,77,204,.05); font-weight:500;}
-  table.dtable th.g-price{color:#0b8f63;}
-  table.dtable th.g-cyan{color:#0e8aa6;}
-  table.dtable th.g-vni{color:#b7791f;}
+  table.dtable tbody tr:hover td.dt-date{background:#1c274b;}
+  table.dtable td.g-price{background:rgba(52,211,153,.07);}
+  table.dtable td.g-cyan{background:rgba(34,211,238,.06);}
+  table.dtable td.g-vni{background:rgba(251,191,36,.07);}
+  table.dtable td.g-cash{background:rgba(139,155,255,.09);}
+  table.dtable td.g-stat{background:rgba(183,156,255,.09); font-weight:500;}
+  table.dtable th.g-price{color:#34d399;}
+  table.dtable th.g-cyan{color:#22d3ee;}
+  table.dtable th.g-vni{color:#fbbf24;}
   table.dtable th.g-cash{color:var(--primary);}
-  table.dtable th.g-stat{color:#7c4dcc;}
+  table.dtable th.g-stat{color:#b79cff;}
 
   #positionsTableWrap{overflow-x:auto;}
   table.postable{border-collapse:collapse; width:100%; min-width:560px; font-size:13.5px;}
@@ -229,7 +230,7 @@
   .co-crumb{display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--muted); margin-bottom:14px;}
   .co-crumb button{background:none; border:none; color:var(--primary); cursor:pointer; font-size:13px; font-weight:500; padding:0;}
   .co-crumb button:hover{text-decoration:underline;}
-  .co-crumb .sep{color:#c5cddb;}
+  .co-crumb .sep{color:#46527a;}
   .chip-grid{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:4px;}
   .chip{
     background:var(--bg-soft); border:1px solid transparent; color:var(--text);
@@ -241,10 +242,10 @@
   table.ftable{border-collapse:collapse; width:max-content; min-width:100%; font-family:'JetBrains Mono',monospace; font-size:clamp(9.5px, 0.8vw, 12px);}
   table.ftable th, table.ftable td{padding:9px 12px; text-align:right; border-bottom:1px solid var(--panel-border); white-space:nowrap; line-height:1.3;}
   table.ftable th{position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600; font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(9px, 0.75vw, 11.5px);}
-  table.ftable td.ft-label, table.ftable th.ft-label{text-align:left; position:sticky; left:0; z-index:1; background:#fff; min-width:220px; max-width:340px; white-space:normal;}
+  table.ftable td.ft-label, table.ftable th.ft-label{text-align:left; position:sticky; left:0; z-index:1; background:var(--panel); min-width:220px; max-width:340px; white-space:normal;}
   table.ftable th.ft-label{z-index:3; background:var(--bg-soft);}
   table.ftable tbody tr:hover td{background:var(--bg-soft);}
-  table.ftable tbody tr:hover td.ft-label{background:#eef0f8;}
+  table.ftable tbody tr:hover td.ft-label{background:#1c274b;}
   table.ftable td.ft-good{color:var(--mint); font-weight:600;}
   table.ftable td.ft-bad{color:var(--coral); font-weight:600;}
   table.ftable td.ft-warn{color:var(--amber); font-weight:600;}
@@ -254,7 +255,7 @@
   .minibar{
     position:fixed; top:0; left:var(--side-w); right:0; z-index:20; display:none;
     justify-content:space-between; align-items:center; gap:12px; padding:12px 32px;
-    background:rgba(255,255,255,.88); backdrop-filter:blur(10px);
+    background:rgba(10,15,30,.88); backdrop-filter:blur(10px);
     border-bottom:1px solid var(--panel-border); font-size:15px; font-weight:600;
   }
   .minibar.show{display:flex;}
@@ -264,7 +265,7 @@
     .ov{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);}
     .ov .span2{grid-column:1 / -1;}
     #chartContainer{height:360px;}
-    #riskGrid.grid{grid-template-columns:repeat(5,1fr);}
+    #riskGrid.grid{grid-template-columns:repeat(3,1fr);}
   }
   @media (min-width:700px) and (max-width:1099px){ #riskGrid.grid{grid-template-columns:repeat(3,1fr);} }
 
@@ -285,6 +286,18 @@
     .pill{min-width:0; flex:1;}
     .chart-panel,.table-panel{padding:18px 14px 14px; border-radius:18px;}
   }
+
+  .stat.key .val{font-size:21px;}
+  .alloc-area{width:100%; position:relative;}
+  .area-wrap{position:relative; width:100%;}
+  .area-wrap svg{display:block; max-width:100%; height:auto; touch-action:pan-y;}
+  .area-legend{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:12px; font-size:13px; font-weight:500; color:var(--text);}
+  .area-legend span{display:flex; align-items:center; gap:7px;}
+  .alloc-empty{padding:48px 12px; text-align:center; color:var(--muted); font-size:13.5px;}
+  .chart-tooltip .tt-total{border-top:1px solid #2b3a6b; margin-top:4px; padding-top:4px; font-weight:600;}
+  .chart-tooltip .dot{width:8px; height:8px; margin-right:2px;}
+  .year-select:disabled{opacity:.45; cursor:not-allowed;}
+  .year-select option{background:#111830; color:#e6ebf7;}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; scroll-behavior:auto !important;} }
 </style>
 </head>
@@ -300,7 +313,6 @@
         <button type="button" data-page="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Bảng dữ liệu</span></button>
         <button type="button" data-page="company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Doanh nghiệp</span></button>
       </nav>
-      <div class="side-foot"><b>Tự động cập nhật</b>Dữ liệu đồng bộ từ DNSE qua GitHub Actions.</div>
     </aside>
 
     <main class="main">
@@ -315,7 +327,6 @@
       <div id="page-table" class="page"></div>
       <div id="page-company" class="page"></div>
 
-      <footer>Dữ liệu từ data/data.json</footer>
     </main>
   </div>
 
@@ -385,11 +396,11 @@ function render(json) {
       </div>
     </div>
 
-    <div class="chart-panel">
+    <div class="chart-panel" id="perfPanel">
       <div class="chart-title">
         <span>Biểu đồ hiệu suất</span>
         <span class="legend" id="chartLegend">
-          <span><span class="dot" style="background:var(--primary)"></span>Danh mục</span>
+          <span><span class="dot" id="perfDot" style="background:var(--primary)"></span>Danh mục</span>
           <span id="vniLegendItem"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
         </span>
       </div>
@@ -397,6 +408,7 @@ function render(json) {
         <select class="year-select" id="metricSeg">
           <option value="value">Giá trị (đ)</option>
           <option value="pct">% Hiệu suất</option>
+          <option value="dd">Drawdown (%)</option>
         </select>
         <select class="year-select" id="typeSeg">
           <option value="candle">Nến</option>
@@ -418,8 +430,29 @@ function render(json) {
     </div>
 
     <div class="chart-panel" id="allocPanel">
-      <div class="chart-title"><span>Phân bổ danh mục</span></div>
+      <div class="chart-title">
+        <span>Phân bổ danh mục</span>
+        <select class="year-select" id="allocView">
+          <option value="donut">Hiện tại</option>
+          <option value="area">Theo thời gian</option>
+        </select>
+      </div>
+      <div class="chart-controls" id="allocControls" style="display:none">
+        <select class="year-select" id="allocMetric">
+          <option value="value">Giá trị (đ)</option>
+          <option value="pct">Tỷ trọng (%)</option>
+        </select>
+        <select class="year-select" id="allocTf">
+          <option value="D">Ngày</option>
+          <option value="W">Tuần</option>
+          <option value="M">Tháng</option>
+          <option value="Q">3 tháng</option>
+          <option value="H">6 tháng</option>
+          <option value="Y">Năm</option>
+        </select>
+      </div>
       <div class="alloc" id="allocWrap"></div>
+      <div class="alloc-area" id="allocArea" style="display:none"></div>
     </div>
 
     <div class="chart-panel span2">
@@ -453,6 +486,7 @@ function render(json) {
   initPageTabs();
   buildPositionsTable(pos.items ?? [], hist);
   buildAllocation(pos.items ?? []);
+  initAllocPanel(json);
   initMiniBar(s, arr);
   wireRiskPanel(s, hist);
 
@@ -604,8 +638,200 @@ function buildPositionsTable(items, hist = []) {
   </table>`;
 }
 
+
+// ── PHÂN BỔ THEO THỜI GIAN: biểu đồ vùng xếp chồng (SVG) ────────────────────
+function periodKeyOf(dateStr, tf) {
+  if (tf === 'D') return dateStr;
+  const d = new Date(dateStr + 'T00:00:00');
+  if (tf === 'M') return dateStr.slice(0, 7) + '-01';
+  if (tf === 'Q') return `${d.getFullYear()}-${String(Math.floor(d.getMonth() / 3) * 3 + 1).padStart(2, '0')}-01`;
+  if (tf === 'H') return `${d.getFullYear()}-${d.getMonth() < 6 ? '01' : '07'}-01`;
+  if (tf === 'Y') return `${d.getFullYear()}-01-01`;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+}
+function allocLabel(key, tf, full) {
+  const [y, m, d] = key.split('-');
+  if (tf === 'Y') return y;
+  if (tf === 'M' || tf === 'Q' || tf === 'H') return full ? `Tháng ${m}/${y}` : `${m}/${y}`;
+  return full ? `${d}/${m}/${y}` : `${d}/${m}`;
+}
+function fmtCompactVND(v) {
+  if (v >= 1e9) return (v / 1e9).toFixed(v >= 1e10 ? 0 : 1).replace('.', ',') + ' tỷ';
+  if (v >= 1e6) return (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace('.', ',') + ' tr';
+  if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+  return String(Math.round(v));
+}
+function niceMax(v) {
+  if (!(v > 0)) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(v))), f = v / mag;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+}
+// Số lượng nắm giữ theo ngày: ưu tiên json.holdings (backend), nếu chưa có thì cộng dồn từ events.
+function holdingsByDate(json) {
+  const hist = json.history || [], codes = json.stock_codes || [];
+  const map = new Map();
+  if (Array.isArray(json.holdings) && json.holdings.length) {
+    json.holdings.forEach(h => map.set(h.date, h));
+    return map;
+  }
+  const evs = [...(json.events || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const cur = {}; codes.forEach(c => cur[c] = 0);
+  let i = 0;
+  hist.forEach(r => {
+    while (i < evs.length && evs[i].date <= r.date) {
+      [evs[i].stocks, evs[i].corp_stocks].forEach(o => Object.entries(o || {}).forEach(([k, q]) => { cur[k] = (cur[k] || 0) + q; }));
+      i++;
+    }
+    map.set(r.date, { ...cur });
+  });
+  return map;
+}
+
+function initAllocPanel(json) {
+  const panel = document.getElementById('allocPanel');
+  if (!panel) return;
+  const perf = document.getElementById('perfPanel');
+  const viewSel = document.getElementById('allocView');
+  const metricSel = document.getElementById('allocMetric');
+  const tfSel = document.getElementById('allocTf');
+  const ctrls = document.getElementById('allocControls');
+  const donutBox = document.getElementById('allocWrap');
+  const box = document.getElementById('allocArea');
+  const hist = json.history || [], codes = json.stock_codes || [];
+  const hold = holdingsByDate(json);
+
+  const saved = loadPref(PREFS_KEY_ALLOC) || {};
+  const st = {
+    view:   ['donut', 'area'].includes(saved.view) ? saved.view : 'donut',
+    metric: ['value', 'pct'].includes(saved.metric) ? saved.metric : 'value',
+    tf:     ['D', 'W', 'M', 'Q', 'H', 'Y'].includes(saved.tf) ? saved.tf : 'D',
+  };
+  viewSel.value = st.view; metricSel.value = st.metric; tfSel.value = st.tf;
+
+  function series() {
+    const byKey = new Map();
+    hist.forEach(r => {
+      const h = hold.get(r.date) || {};
+      const vals = {}; let total = 0;
+      codes.forEach(c => { const v = (r[c] || 0) * (h[c] || 0); if (v > 0) { vals[c] = v; total += v; } });
+      const key = periodKeyOf(r.date, st.tf);
+      byKey.set(key, { key, vals, total });            // lấy giá trị cuối kỳ
+    });
+    const rows = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+    const last = rows.length ? rows[rows.length - 1].vals : {};
+    const peak = {};
+    rows.forEach(r => Object.entries(r.vals).forEach(([c, v]) => { peak[c] = Math.max(peak[c] || 0, v); }));
+    const syms = Object.keys(peak).sort((a, b) => ((last[b] || 0) - (last[a] || 0)) || (peak[b] - peak[a]));
+    return { rows, syms };
+  }
+
+  function draw() {
+    const { rows, syms } = series();
+    if (rows.length < 2 || !syms.length) {
+      box.innerHTML = '<div class="alloc-empty">Chưa đủ dữ liệu để vẽ biểu đồ theo thời gian.</div>';
+      return;
+    }
+    const W = Math.max(300, box.clientWidth || 600), H = W < 520 ? 250 : 340;
+    const m = { l: 6, r: 58, t: 10, b: 26 };
+    const n = rows.length, pct = st.metric === 'pct';
+    const x = i => m.l + i * (W - m.l - m.r) / (n - 1);
+    const maxTotal = Math.max(...rows.map(r => r.total));
+    const ymax = pct ? 100 : niceMax(maxTotal * 1.02);
+    const y = v => H - m.b - v / ymax * (H - m.t - m.b);
+    const val = (r, c) => pct ? (r.total ? (r.vals[c] || 0) / r.total * 100 : 0) : (r.vals[c] || 0);
+
+    const base = rows.map(() => 0);
+    let paths = '';
+    syms.forEach((c, k) => {
+      const lower = base.slice();
+      const upper = rows.map((r, i) => lower[i] + val(r, c));
+      const top = upper.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' L');
+      const bot = lower.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).reverse().join(' L');
+      const col = ALLOC_COLORS[k % ALLOC_COLORS.length];
+      paths += `<path d="M${top} L${bot} Z" fill="${col}" fill-opacity=".82"/>` +
+               `<path d="M${top}" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+      upper.forEach((v, i) => { base[i] = v; });
+    });
+
+    let grid = '';
+    for (let t = 0; t <= 4; t++) {
+      const v = ymax * t / 4, yy = y(v);
+      grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#1a2342"/>` +
+              `<text x="${W - m.r + 8}" y="${yy + 4}" fill="#8b97b3" font-size="11">${pct ? Math.round(v) + '%' : fmtCompactVND(v)}</text>`;
+    }
+    const nl = Math.min(n, W < 520 ? 4 : 7);
+    let xl = '';
+    for (let t = 0; t < nl; t++) {
+      const i = nl === 1 ? 0 : Math.round(t * (n - 1) / (nl - 1));
+      xl += `<text x="${x(i)}" y="${H - 7}" fill="#8b97b3" font-size="11" text-anchor="${t === 0 ? 'start' : t === nl - 1 ? 'end' : 'middle'}">${allocLabel(rows[i].key, st.tf, false)}</text>`;
+    }
+    const legend = syms.map((c, k) =>
+      `<span><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i>${c}</span>`).join('');
+
+    box.innerHTML = `
+      <div class="area-wrap">
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Phân bổ danh mục theo thời gian">
+          ${grid}${paths}${xl}
+          <line id="areaCursor" y1="${m.t}" y2="${H - m.b}" stroke="#e6ebf7" stroke-opacity=".5" stroke-dasharray="3 3" style="display:none"/>
+          <rect id="areaHit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
+        </svg>
+        <div class="chart-tooltip" id="areaTip"></div>
+      </div>
+      <div class="area-legend">${legend}</div>`;
+
+    const hit = box.querySelector('#areaHit'), cur = box.querySelector('#areaCursor'), tip = box.querySelector('#areaTip');
+    const move = ev => {
+      const rect = box.querySelector('svg').getBoundingClientRect();
+      const px = (ev.clientX - rect.left) * (W / rect.width);
+      const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / ((W - m.l - m.r) / (n - 1)))));
+      const r = rows[i];
+      cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i)); cur.style.display = '';
+      tip.innerHTML = `<div class="tt-date">${allocLabel(r.key, st.tf, true)}</div>` +
+        [...syms].reverse().map(c => {
+          if (!r.vals[c]) return '';
+          const k = syms.indexOf(c);
+          return `<div class="tt-row"><span class="tt-lbl"><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i> ${c}</span><span>${fmtVND(r.vals[c])} · ${(r.vals[c] / r.total * 100).toFixed(1)}%</span></div>`;
+        }).join('') +
+        `<div class="tt-row tt-total"><span class="tt-lbl">Tổng</span><span>${fmtVND(r.total)}</span></div>`;
+      tip.style.display = 'block';
+      const sx = x(i) * (rect.width / W), tw = tip.offsetWidth;
+      tip.style.left = Math.max(4, sx + 14 + tw > rect.width ? sx - tw - 14 : sx + 14) + 'px';
+      tip.style.top = '6px';
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cur.style.display = 'none'; });
+  }
+
+  function apply() {
+    const area = st.view === 'area';
+    donutBox.style.display = area ? 'none' : '';
+    box.style.display = area ? 'block' : 'none';
+    ctrls.style.display = area ? 'flex' : 'none';
+    // Dạng vùng cần chiều ngang: cho cả biểu đồ hiệu suất và phân bổ chiếm trọn hàng
+    panel.classList.toggle('span2', area);
+    if (perf) perf.classList.toggle('span2', area);
+    if (area) draw();
+    window.dispatchEvent(new Event('resize'));
+  }
+  const save = () => savePref(PREFS_KEY_ALLOC, { view: st.view, metric: st.metric, tf: st.tf });
+  viewSel.addEventListener('change', () => { st.view = viewSel.value; save(); apply(); });
+  metricSel.addEventListener('change', () => { st.metric = metricSel.value; save(); draw(); });
+  tfSel.addEventListener('change', () => { st.tf = tfSel.value; save(); draw(); });
+  if ('ResizeObserver' in window) {
+    let lastW = 0;
+    new ResizeObserver(() => {
+      if (st.view !== 'area') return;
+      const w = box.clientWidth;
+      if (w && Math.abs(w - lastW) > 2) { lastW = w; draw(); }
+    }).observe(box);
+  }
+  apply();
+}
+
 // ── VÒNG PHÂN BỔ, SPARKLINE, MINI-BAR ───────────────────────────────────────
-const ALLOC_COLORS = ['#3b4cca','#0b8f63','#f0a020','#0ea5c6','#e8559a','#8b5cf6','#f97316','#9aa7bd'];
+const ALLOC_COLORS = ['#8b9bff','#34d399','#fbbf24','#22d3ee','#f472b6','#a78bfa','#fb923c','#7d8aa6'];
 
 function buildAllocation(items) {
   const wrap = document.getElementById('allocWrap');
@@ -620,7 +846,7 @@ function buildAllocation(items) {
     const from = acc * 100; acc += p.weight;
     return `${ALLOC_COLORS[i % ALLOC_COLORS.length]} ${from.toFixed(2)}% ${(acc * 100).toFixed(2)}%`;
   });
-  if (acc < 0.999) stops.push(`#e7ebf3 ${(acc * 100).toFixed(2)}% 100%`);
+  if (acc < 0.999) stops.push(`#202b4a ${(acc * 100).toFixed(2)}% 100%`);
   wrap.innerHTML = `
     <div class="donut" style="background:conic-gradient(${stops.join(',')})">
       <div class="donut-c"><b>${rows.length}</b>mã</div>
@@ -641,7 +867,7 @@ function sparkline(sym, hist) {
   const w = 72, h = 22, min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
   const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
   const up = pts[pts.length - 1] >= pts[0];
-  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#0b8f63' : '#e5484d'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#34d399' : '#f87171'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
 }
 
 // Thanh tóm tắt dính trên cùng: hiện khi thẻ giá trị ở Tổng quan cuộn khỏi màn hình.
@@ -689,44 +915,24 @@ function renderRiskGrid(m) {
   const grid = document.getElementById('riskGrid');
   if (!grid) return;
   m = m || {};
-  grid.innerHTML = `
-    <div class="stat">
-      <div class="lbl">Hiệu suất</div>
-      <div class="val ${(m.return_ ?? 0) >= 0 ? 'pos' : 'neg'}">${m.return_ != null ? fmtPct(m.return_) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Beta</div>
-      <div class="val">${m.beta != null ? fmtNum2(m.beta) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Alpha</div>
-      <div class="val ${(m.alpha ?? 0) >= 0 ? 'pos' : 'neg'}">${m.alpha != null ? fmtPct(m.alpha) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Volatility</div>
-      <div class="val">${m.volatility != null ? fmtPct(m.volatility) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Correlation</div>
-      <div class="val">${m.correlation != null ? fmtNum2(m.correlation) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Sharpe ratio</div>
-      <div class="val">${m.sharpe != null ? fmtNum2(m.sharpe) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">XIRR</div>
-      <div class="val ${(m.xirr ?? 0) >= 0 ? 'pos' : 'neg'}">${m.xirr != null ? fmtPct(m.xirr) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Lãi/Lỗ (VNĐ)</div>
-      <div class="val ${(m.profit ?? 0) >= 0 ? 'pos' : 'neg'}">${m.profit != null ? fmtVND(m.profit) : '—'}</div>
-    </div>
-    <div class="stat">
-      <div class="lbl">Max drawdown</div>
-      <div class="val neg">${m.maxdrawdown != null ? fmtPct(m.maxdrawdown) : '—'}</div>
-    </div>
-  `;
+  const signed = (v, f) => v != null ? f(v) : '—';
+  // Thứ tự: nhóm chính (hiệu suất, lãi/lỗ, Sharpe, max drawdown) rồi tới các chỉ số hỗ trợ
+  const cards = [
+    ['Hiệu suất',     signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true],
+    ['Lãi/Lỗ (VNĐ)',  signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true],
+    ['Sharpe ratio',  signed(m.sharpe, fmtNum2),        '', true],
+    ['Max drawdown',  signed(m.maxdrawdown, fmtPct),    'neg', true],
+    ['XIRR',          signed(m.xirr, fmtPct),           (m.xirr ?? 0) >= 0 ? 'pos' : 'neg', false],
+    ['Alpha',         signed(m.alpha, fmtPct),          (m.alpha ?? 0) >= 0 ? 'pos' : 'neg', false],
+    ['Beta',          signed(m.beta, fmtNum2),          '', false],
+    ['Volatility',    signed(m.volatility, fmtPct),     '', false],
+    ['Correlation',   signed(m.correlation, fmtNum2),   '', false],
+  ];
+  grid.innerHTML = cards.map(([lbl, val, cls, key]) => `
+    <div class="stat${key ? ' key' : ''}">
+      <div class="lbl">${lbl}</div>
+      <div class="val ${cls}">${val}</div>
+    </div>`).join('');
 }
 
 // ── Ghi nhớ lựa chọn hiển thị giữa các lần truy cập (localStorage) ─────────
@@ -735,6 +941,7 @@ function renderRiskGrid(m) {
 // thường với giá trị mặc định.
 const PREFS_KEY_CHART = 'ptv1.chartPrefs';   // { metric, type, tf }
 const PREFS_KEY_RISK  = 'ptv1.riskPeriod';   // 'total' hoặc năm, vd '2026'
+const PREFS_KEY_ALLOC = 'ptv1.allocPrefs';   // { view, metric, tf }
 
 function loadPref(key) {
   try {
@@ -802,6 +1009,28 @@ function initChart(hist, events) {
     vniPct: (r['CR(VNI)'] ?? 0) * 100,
   }));
 
+  // Drawdown (%) so với đỉnh gần nhất của đường lợi nhuận tích luỹ (đã loại ảnh hưởng nạp/rút).
+  function drawdownSeries(getEquity) {
+    let peak = -Infinity;
+    return daily.map((d, i) => {
+      const eq = getEquity(hist[i]);
+      if (eq > peak) peak = eq;
+      return { time: d.date, value: peak > 0 ? (eq / peak - 1) * 100 : 0 };
+    });
+  }
+  const dailyDD = drawdownSeries(r => 1 + (r.CR ?? 0));
+  const dailyVniDD = drawdownSeries(r => 1 + (r['CR(VNI)'] ?? 0));
+  // Gộp theo kỳ: lấy mức sụt giảm sâu nhất trong kỳ.
+  function aggregateMin(series, tf) {
+    if (tf === 'D') return series;
+    const g = new Map();
+    for (const p of series) {
+      const k = periodKey(p.time, tf);
+      g.set(k, Math.min(g.has(k) ? g.get(k) : 0, p.value));
+    }
+    return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([time, value]) => ({ time, value }));
+  }
+
   // 2. Dựng nến kiểu "close-to-close": open = giá đóng phiên trước đó
   //    (data.json chỉ lưu giá trị cuối ngày, không có OHLC thật trong ngày)
   function toOHLC(key) {
@@ -863,8 +1092,8 @@ function initChart(hist, events) {
 
   const chart = LightweightCharts.createChart(container, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#6b778c', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
-    grid: { vertLines: { visible: false }, horzLines: { color: '#eef1f7' } },
+    layout: { background: { color: 'transparent' }, textColor: '#8b97b3', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
+    grid: { vertLines: { visible: false }, horzLines: { color: '#1a2342' } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: false, rightOffset: 3 },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
@@ -873,17 +1102,25 @@ function initChart(hist, events) {
   });
 
   const candleSeries = chart.addCandlestickSeries({
-    upColor: '#0b8f63', downColor: '#e5484d', borderVisible: false,
-    wickUpColor: '#0b8f63', wickDownColor: '#e5484d',
+    upColor: '#34d399', downColor: '#f87171', borderVisible: false,
+    wickUpColor: '#34d399', wickDownColor: '#f87171',
   });
-  const lineSeries = chart.addLineSeries({ color: '#3b4cca', lineWidth: 2 });
-  const vniSeries = chart.addLineSeries({ color: '#9aa7bd', lineWidth: 1.5 });
+  const lineSeries = chart.addLineSeries({ color: '#8b9bff', lineWidth: 2 });
+  const vniSeries = chart.addLineSeries({ color: '#7d8aa6', lineWidth: 1.5 });
+  const ddSeries = chart.addBaselineSeries({
+    baseValue: { type: 'price', price: 0 }, lineWidth: 2,
+    topLineColor: '#f87171', bottomLineColor: '#f87171',
+    topFillColor1: 'rgba(248,113,113,0)', topFillColor2: 'rgba(248,113,113,0)',
+    bottomFillColor1: 'rgba(248,113,113,0.04)', bottomFillColor2: 'rgba(248,113,113,0.38)',
+    priceFormat: { type: 'custom', formatter: v => v.toFixed(2) + '%' },
+    visible: false,
+  });
 
   // Khôi phục lựa chọn hiển thị (Giá trị/%, Nến/Đường, khung thời gian) từ
   // lần truy cập gần nhất; chỉ nhận giá trị hợp lệ, còn lại dùng mặc định.
   const savedChartPrefs = loadPref(PREFS_KEY_CHART) || {};
   const state = {
-    metric: ['value', 'pct'].includes(savedChartPrefs.metric) ? savedChartPrefs.metric : 'value',
+    metric: ['value', 'pct', 'dd'].includes(savedChartPrefs.metric) ? savedChartPrefs.metric : 'value',
     type:   ['candle', 'line'].includes(savedChartPrefs.type) ? savedChartPrefs.type : 'candle',
     tf:     ['D', 'W', 'M', 'Q', 'H', 'Y'].includes(savedChartPrefs.tf) ? savedChartPrefs.tf : 'D',
   };
@@ -936,15 +1173,24 @@ function initChart(hist, events) {
     const ohlc = currentData();
     lastRenderedTimes = ohlc.map(c => c.time);
     currentEventsByPeriod = eventsGroupedByTf(state.tf);
-    const showCandle = state.type === 'candle';
-    const showVni = !showCandle && state.metric === 'pct';
+    const showDD = state.metric === 'dd';
+    const showCandle = !showDD && state.type === 'candle';
+    const showVni = showDD || (!showCandle && state.metric === 'pct');
 
     candleSeries.applyOptions({ visible: showCandle });
-    lineSeries.applyOptions({ visible: !showCandle });
+    lineSeries.applyOptions({ visible: !showCandle && !showDD });
+    ddSeries.applyOptions({ visible: showDD });
     vniSeries.applyOptions({ visible: showVni });
     vniLegendItem.style.display = showVni ? 'flex' : 'none';
+    const typeSel = document.getElementById('typeSeg');
+    if (typeSel) typeSel.disabled = showDD;
+    const perfDot = document.getElementById('perfDot');
+    if (perfDot) perfDot.style.background = showDD ? 'var(--coral)' : 'var(--primary)';
 
-    if (showCandle) {
+    if (showDD) {
+      ddSeries.setData(aggregateMin(dailyDD, state.tf));
+      vniSeries.setData(aggregateMin(dailyVniDD, state.tf));
+    } else if (showCandle) {
       candleSeries.setData(ohlc);
     } else {
       lineSeries.setData(ohlc.map(c => ({ time: c.time, value: c.close })));
@@ -970,8 +1216,12 @@ function initChart(hist, events) {
   //      (bán/arrowDown), như cũ.
   //    - Cổ phiếu thưởng / chia tách (ev.corp_stocks): ô vuông màu vàng
   //      (--amber), để phân biệt với mua/bán thật. ──
-  const AMBER = '#c77d0a';
+  const AMBER = '#fbbf24';
   function updateMarkers() {
+    if (state.metric === 'dd') {
+      candleSeries.setMarkers([]); lineSeries.setMarkers([]); ddSeries.setMarkers([]);
+      return;
+    }
     const activeSeries = state.type === 'candle' ? candleSeries : lineSeries;
     const otherSeries = state.type === 'candle' ? lineSeries : candleSeries;
     otherSeries.setMarkers([]);
@@ -991,7 +1241,7 @@ function initChart(hist, events) {
         markers.push({
           time: key,
           position: isBuy ? 'belowBar' : 'aboveBar',
-          color: isBuy ? '#0b8f63' : '#e5484d',
+          color: isBuy ? '#34d399' : '#f87171',
           shape: isBuy ? 'arrowUp' : 'arrowDown',
           text: symbol || '',
         });
@@ -1059,15 +1309,19 @@ function initChart(hist, events) {
       tooltip.style.display = 'none';
       return;
     }
-    const activeSeries = state.type === 'candle' ? candleSeries : lineSeries;
+    const activeSeries = state.metric === 'dd' ? ddSeries : (state.type === 'candle' ? candleSeries : lineSeries);
     const d = param.seriesData.get(activeSeries);
     if (!d) { tooltip.style.display = 'none'; return; }
 
-    const isPct = state.metric === 'pct';
+    const isPct = state.metric !== 'value';
     const fmt = v => isPct ? (v >= 0 ? '+' : '') + v.toFixed(2) + '%' : fmtVND(v);
 
     let rows = '';
-    if (state.type === 'candle') {
+    if (state.metric === 'dd') {
+      rows = `<div class="tt-row"><span class="tt-lbl">Drawdown</span><span class="tt-down">${d.value.toFixed(2)}%</span></div>`;
+      const vd = param.seriesData.get(vniSeries);
+      if (vd) rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${vd.value.toFixed(2)}%</span></div>`;
+    } else if (state.type === 'candle') {
       const dir = d.close >= d.open ? 'tt-up' : 'tt-down';
       rows = `
         <div class="tt-row"><span class="tt-lbl">Mở</span><span>${fmt(d.open)}</span></div>
@@ -1114,6 +1368,15 @@ function initChart(hist, events) {
   });
 
   rebuild();
+
+  // Khi khung biểu đồ đổi chiều rộng (đổi bố cục, xoay màn hình...) căn lại cho vừa khung.
+  if ('ResizeObserver' in window) {
+    let lastW = container.clientWidth;
+    new ResizeObserver(() => {
+      const w = container.clientWidth;
+      if (w && Math.abs(w - lastW) > 2) { lastW = w; chart.timeScale().fitContent(); }
+    }).observe(container);
+  }
 }
 
 // ── TAB 03 · PHÂN TÍCH DOANH NGHIỆP ─────────────────────────────────────────
