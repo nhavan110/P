@@ -7,10 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script>
   if (typeof LightweightCharts === 'undefined') {
-    document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');
+    document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"><\/script>');
   }
 </script>
 <style>
@@ -152,6 +152,12 @@
   .year-select:hover{border-color:var(--primary); background:var(--panel);}
   .chart-wrap{position:relative;}
   #chartContainer{width:100%; height:300px;}
+  #chartContainer.has-cash{height:390px;}
+  .pnl-sum{display:flex; justify-content:space-between; gap:12px; padding:12px 14px; margin-bottom:16px; background:var(--bg-soft); border-radius:14px;}
+  .pnl-sum small{display:block; font-size:12px; color:var(--muted); margin-bottom:3px;}
+  .pnl-sum b{font-size:15px; font-weight:700; white-space:nowrap;}
+  .pnl-sum > div:last-child{text-align:right;}
+  .hold-val .pnl{font-size:12px; font-weight:600; color:inherit;}
   .chart-tooltip{
     position:absolute; top:6px; left:6px; pointer-events:none; z-index:5; white-space:nowrap;
     background:#181b1a; border:1px solid #2a302d; border-radius:12px; padding:10px 12px;
@@ -291,6 +297,7 @@
     .ov .span2{grid-column:1 / -1;}
     .ov .side-panel{grid-column:2; grid-row:2 / span 2; contain:size; overflow-y:auto; min-height:0;}
     #chartContainer{height:360px;}
+    #chartContainer.has-cash{height:460px;}
     #riskGrid.grid{grid-template-columns:repeat(3,1fr);}
   }
   @media (min-width:700px) and (max-width:1099px){ #riskGrid.grid{grid-template-columns:repeat(3,1fr);} }
@@ -444,6 +451,10 @@ function render(json) {
         <span class="legend" id="chartLegend">
           <span><span class="dot" id="perfDot" style="background:var(--primary)"></span>Danh mục</span>
           <span id="vniLegendItem" role="button" tabindex="0" aria-pressed="true" title="Bấm để ẩn/hiện đường VNINDEX"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
+          <span id="cashLegend" style="display:none; gap:16px;">
+            <span title="Tiền mua cổ phiếu (D): vốn đưa thêm vào danh mục"><span class="dot" style="background:#60a5fa"></span>Vốn vào (D)</span>
+            <span title="Tiền bán cổ phiếu (W): vốn rút ra khỏi danh mục"><span class="dot" style="background:#b79cff"></span>Vốn ra (W)</span>
+          </span>
         </span>
       </div>
       <div class="chart-controls">
@@ -664,16 +675,35 @@ function buildPositionsTable(items, hist = []) {
     wrap.innerHTML = '<div style="padding:12px 4px;color:var(--muted);font-size:13px;">Chưa có cổ phiếu nào đang nắm giữ.</div>';
     return;
   }
-  const rows = [...items].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).map((p, i) => `
+  // Lãi/lỗ chưa chốt = giá trị thị trường − vốn (giá vốn bình quân gồm phí mua, tính từ sổ lệnh DNSE).
+  const pnlHtml = (pnl, pct) => {
+    if (pnl == null) return '';
+    return `<span class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl > 0 ? '+' : ''}${fmtVND(pnl)}${pct != null ? ' (' + fmtPct(pct) + ')' : ''}</span>`;
+  };
+  const withCost = items.filter(p => p.cost != null && p.pnl != null);
+  let summary = '';
+  if (withCost.length) {
+    const totCost = withCost.reduce((t, p) => t + p.cost, 0);
+    const totPnl = withCost.reduce((t, p) => t + p.pnl, 0);
+    summary = `
+      <div class="pnl-sum">
+        <div><small>Tổng vốn</small><b>${fmtVND(totCost)}</b></div>
+        <div><small>Lãi/lỗ chưa chốt</small><b>${pnlHtml(totPnl, totCost ? totPnl / totCost : null)}</b></div>
+      </div>`;
+  }
+  const rows = [...items].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).map((p, i) => {
+    const costLine = `<small>Vốn TB ${p.avg_cost != null ? fmtNum(p.avg_cost, 0) : '—'}</small>`;
+    return `
     <div class="hold">
       <div class="hold-top">
-        <div class="hold-id"><b>${p.symbol ?? '—'}</b><small>${p.sector ?? '—'} · ${fmtNum(p.qty, 0)} × ${fmtNum(p.price, 0)}</small></div>
+        <div class="hold-id"><b>${p.symbol ?? '—'}</b><small>${p.sector ?? '—'} · ${fmtNum(p.qty, 0)} × ${fmtNum(p.price, 0)}</small>${costLine}</div>
         ${sparkline(p.symbol, hist)}
-        <div class="hold-val"><b>${fmtPctPlain(p.weight)}</b><small>${p.value != null ? fmtVND(p.value) : '—'}</small></div>
+        <div class="hold-val"><b>${fmtPctPlain(p.weight)}</b><small>${p.value != null ? fmtVND(p.value) : '—'}</small>${p.pnl != null ? `<small class="pnl">${pnlHtml(p.pnl, p.pnl_pct)}</small>` : ''}</div>
       </div>
       <div class="bar"><i style="width:${Math.min(100, (p.weight ?? 0) * 100).toFixed(1)}%;background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></i></div>
-    </div>`).join('');
-  wrap.innerHTML = `<div class="holds">${rows}</div>`;
+    </div>`;
+  }).join('');
+  wrap.innerHTML = `${summary}<div class="holds">${rows}</div>`;
 }
 
 
@@ -1176,35 +1206,62 @@ function initChart(hist, events) {
   const tooltip = document.getElementById('chartTooltip');
   const vniLegendItem = document.getElementById('vniLegendItem');
 
-  const chart = LightweightCharts.createChart(container, {
+  const LWC = LightweightCharts;
+  const chart = LWC.createChart(container, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#88918c', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11 },
+    layout: { background: { color: 'transparent' }, textColor: '#88918c', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11, attributionLogo: false,
+      panes: { separatorColor: '#232a27', separatorHoverColor: 'rgba(34,197,139,.25)', enableResize: true } },
     grid: { vertLines: { visible: false }, horzLines: { color: '#1b1f1d' } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: false, rightOffset: 3 },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    crosshair: { mode: LWC.CrosshairMode.Normal },
     handleScroll: true,
     handleScale: true,
   });
 
-  const candleSeries = chart.addCandlestickSeries({
+  // Pane 0: hiệu suất danh mục.
+  const candleSeries = chart.addSeries(LWC.CandlestickSeries, {
     upColor: '#22c58b', downColor: '#f0564f', borderVisible: false,
     wickUpColor: '#22c58b', wickDownColor: '#f0564f',
-  });
-  const lineSeries = chart.addAreaSeries({
+  }, 0);
+  const lineSeries = chart.addSeries(LWC.AreaSeries, {
     lineColor: '#22c58b', lineWidth: 2,
     topColor: 'rgba(34,197,139,.30)', bottomColor: 'rgba(34,197,139,0)',
     crosshairMarkerBackgroundColor: '#22c58b',
-  });
-  const vniSeries = chart.addLineSeries({ color: '#6f7773', lineWidth: 1.5 });
-  const ddSeries = chart.addBaselineSeries({
+  }, 0);
+  const vniSeries = chart.addSeries(LWC.LineSeries, { color: '#6f7773', lineWidth: 1.5 }, 0);
+  const ddSeries = chart.addSeries(LWC.BaselineSeries, {
     baseValue: { type: 'price', price: 0 }, lineWidth: 2,
     topLineColor: '#f0564f', bottomLineColor: '#f0564f',
     topFillColor1: 'rgba(248,113,113,0)', topFillColor2: 'rgba(248,113,113,0)',
     bottomFillColor1: 'rgba(240,86,79,0.04)', bottomFillColor2: 'rgba(240,86,79,0.36)',
     priceFormat: { type: 'custom', formatter: v => fmtDec(v, 2) + '%' },
     visible: false,
-  });
+  }, 0);
+
+  // Pane 1: dòng tiền vào/ra danh mục (D = tiền mua, W = tiền bán), tách khỏi lãi/lỗ.
+  // Dùng xanh dương/tím thay vì xanh/đỏ vì đây không phải lãi hay lỗ.
+  const hasCash = hist.some(r => (r.D || 0) > 0 || (r.W || 0) > 0);
+  let cashInSeries = null, cashOutSeries = null;
+  if (hasCash) {
+    const cashOpts = {
+      priceFormat: { type: 'custom', minMove: 1, formatter: v => (v < 0 ? '−' : '') + fmtCompactVND(Math.abs(v)) },
+      priceLineVisible: false, lastValueVisible: false,
+    };
+    cashInSeries  = chart.addSeries(LWC.HistogramSeries, { ...cashOpts, color: '#60a5fa' }, 1);
+    cashOutSeries = chart.addSeries(LWC.HistogramSeries, { ...cashOpts, color: '#b79cff' }, 1);
+    const panes = chart.panes();
+    panes[0].setStretchFactor(5);
+    panes[1].setStretchFactor(2);
+    cashInSeries.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.12 } });
+    container.classList.add('has-cash');
+    const cl = document.getElementById('cashLegend');
+    if (cl) cl.style.display = 'flex';
+  }
+
+  // v5: marker là plugin gắn vào từng series (thay cho series.setMarkers của v4).
+  const markerPlugins = new Map([candleSeries, lineSeries, ddSeries].map(sr => [sr, LWC.createSeriesMarkers(sr, [])]));
+  function setMk(series, arr) { markerPlugins.get(series).setMarkers(arr); }
 
   // Khôi phục lựa chọn hiển thị (Giá trị/%, Nến/Đường, khung thời gian) từ
   // lần truy cập gần nhất; chỉ nhận giá trị hợp lệ, còn lại dùng mặc định.
@@ -1255,6 +1312,23 @@ function initChart(hist, events) {
       g.cash_out += ev.cash_out || 0;
     }
     return map;
+  }
+
+  // Cộng dồn D/W theo kỳ đang xem (cùng khoá thời gian với nến). W vẽ âm để nằm dưới trục 0.
+  function cashData() {
+    const g = new Map();
+    for (const r of hist) {
+      const d = r.D || 0, w = r.W || 0;
+      if (!d && !w) continue;
+      const k = periodKey(r.date, state.tf);
+      const x = g.get(k) || { d: 0, w: 0 };
+      x.d += d; x.w += w; g.set(k, x);
+    }
+    const keys = [...g.keys()].sort();
+    return {
+      inn: keys.filter(k => g.get(k).d > 0).map(k => ({ time: k, value: g.get(k).d })),
+      out: keys.filter(k => g.get(k).w > 0).map(k => ({ time: k, value: -g.get(k).w })),
+    };
   }
 
   let lastRenderedTimes = [];
@@ -1334,6 +1408,12 @@ function initChart(hist, events) {
     });
     lineSeries.applyOptions({ priceFormat: candleSeries.options().priceFormat });
 
+    if (cashInSeries) {
+      const c = cashData();
+      cashInSeries.setData(c.inn);
+      cashOutSeries.setData(c.out);
+    }
+
     updateMarkers();
     chart.timeScale().fitContent();
   }
@@ -1376,15 +1456,15 @@ function initChart(hist, events) {
   const AMBER = '#f5a524';
   function updateMarkers() {
     if (state.metric === 'dd') {
-      candleSeries.setMarkers([]); lineSeries.setMarkers([]); ddSeries.setMarkers([]);
+      setMk(candleSeries, []); setMk(lineSeries, []); setMk(ddSeries, []);
       return;
     }
     const activeSeries = state.type === 'candle' ? candleSeries : lineSeries;
     const otherSeries = state.type === 'candle' ? lineSeries : candleSeries;
-    otherSeries.setMarkers([]);
+    setMk(otherSeries, []);
 
     if (!currentEventsByPeriod || currentEventsByPeriod.size === 0) {
-      activeSeries.setMarkers([]);
+      setMk(activeSeries, []);
       return;
     }
     const validTimes = new Set(lastRenderedTimes);
@@ -1418,7 +1498,7 @@ function initChart(hist, events) {
       }
     }
     markers.sort((a, b) => a.time.localeCompare(b.time));
-    activeSeries.setMarkers(markers);
+    setMk(activeSeries, markers);
   }
 
   // ── Điều khiển dropdown (Giá trị/%, Nến/Đường, khung thời gian) ──

@@ -23,7 +23,7 @@ P **không còn nhập tay**: mọi thứ về danh mục (mã, số lượng, n
 | File | Vai trò | Được sửa tay? |
 | --- | --- | --- |
 | `data/dnse/holdings_history.csv` | **Nguồn tính toán chính**: số lượng từng mã + D/W theo ngày (DNSE đẩy lên) | ❌ Không (ghi đè mỗi lần DNSE chạy) |
-| `data/dnse/positions.csv` | Vị thế hiện tại của DNSE, chỉ để đối chiếu dòng mới nhất (✅ khớp / ⚠️ lệch) | ❌ Không |
+| `data/dnse/positions.csv` | Vị thế hiện tại của DNSE: đối chiếu số lượng dòng mới nhất (✅ khớp / ⚠️ lệch) và lấy cột **Giá vốn trung bình** làm giá vốn hiển thị ở panel "Cổ phiếu đang nắm giữ" (mã thiếu giá vốn hiện "—", không tự ước tính) | ❌ Không |
 | `data/dnse/event_manual.csv` | Sổ sự kiện DNSE, chỉ để tra cứu, P không dùng để tính | ❌ Không |
 | `data/dnse/manifest.json` | Đẩy cuối cùng, đổi là kích hoạt workflow | ❌ Không |
 | `data/price_history.csv` | Giá đóng cửa thô (các mã + VNINDEX). Mã mới sẽ được bù giá lịch sử từ API | ✅ Có (để sửa giá sai) |

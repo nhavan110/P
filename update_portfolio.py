@@ -530,6 +530,19 @@ for year, idx in df_pr.groupby("Year_tmp").groups.items():
     df_pr.loc[idx, "ProfitYear"] = sum(amt for _, amt in cfs)
 
 
+# ── 7d. GIÁ VỐN TRUNG BÌNH DO DNSE TÍNH SẴN (data/dnse/positions.csv) ───────
+# Nguồn duy nhất cho giá vốn: cột "Giá vốn trung bình" của DNSE. Trả về {mã: giá vốn TB}.
+# Mã không có (hoặc ô trống/0) thì giá vốn = None, giao diện hiện "—".
+def read_dnse_avg_cost(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    pos = pd.read_csv(path, encoding="utf-8-sig")
+    if pos.empty or not {"vị thế", "Giá vốn trung bình"}.issubset(pos.columns):
+        return {}
+    avg = pd.to_numeric(pos["Giá vốn trung bình"], errors="coerce")
+    return {str(sym).strip(): float(v) for sym, v in zip(pos["vị thế"], avg) if pd.notna(v) and v > 0}
+
+
 # ── 7f. ALLOCATION + POSITION CONTRIBUTION (mục 4) — chỉ tính ngày mới nhất ──
 def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) -> dict:
     if df_pr.empty:
@@ -559,6 +572,9 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) 
             mask &= df_pr["Year_tmp"] == only_year
         dts = df_pr.loc[mask, "date"]
         return dts.min() if not dts.empty else None
+
+    # Giá vốn trung bình do DNSE tính sẵn (positions.csv)
+    dnse_avg = read_dnse_avg_cost(DNSE_POSITIONS_FILE)
 
     # Bước 1: qty/giá/giá trị từng mã đang có qty > 0 tại ngày mới nhất
     raw_positions = []
@@ -600,6 +616,12 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) 
         start_price_total = price_on(sym, first_total) if first_total is not None else None
         return_total = (price / start_price_total - 1) if start_price_total else None
 
+        # Giá vốn: lấy nguyên từ positions.csv của DNSE; thiếu thì để trống (None).
+        avg_cost = dnse_avg.get(sym)
+        cost = avg_cost * qty if avg_cost is not None else None
+        pnl = value - cost if cost is not None else None
+        pnl_pct = pnl / cost if (cost and pnl is not None) else None
+
         contribution_year  = weight * return_year  if (weight is not None and return_year  is not None) else None
         contribution_total = weight * return_total if (weight is not None and return_total is not None) else None
 
@@ -612,6 +634,10 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) 
             "weight": safe_num(weight),
             "return_year":        safe_num(return_year),
             "return_total":       safe_num(return_total),
+            "avg_cost":           safe_num(avg_cost),
+            "cost":               safe_num(cost),
+            "pnl":                safe_num(pnl),
+            "pnl_pct":            safe_num(pnl_pct),
             "contribution_year":  safe_num(contribution_year),
             "contribution_total": safe_num(contribution_total),
         })
