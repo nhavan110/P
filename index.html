@@ -96,25 +96,28 @@
 
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
-    background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:24px 28px;
-    display:grid; grid-template-columns:max-content max-content; justify-content:start; align-items:center; gap:20px 40px;
+    background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:26px 30px;
+    display:flex; align-items:center; flex-wrap:wrap; gap:22px 40px;
     position:relative; overflow:hidden;
   }
   .hero::after{
     content:''; position:absolute; right:-70px; top:-90px; width:300px; height:300px; border-radius:50%;
     border:56px solid rgba(34,197,139,.045); pointer-events:none;
   }
+  .hero-main{position:relative; z-index:1; min-width:0;}
   .hero-lbl{font-size:13px; color:rgba(255,255,255,.62); margin-bottom:8px;}
   .hero-value{font-size:clamp(32px,5vw,46px); font-weight:700; letter-spacing:-0.025em; line-height:1.1;}
-  .hero-profit{font-size:15px; font-weight:600; margin-top:8px;}
   .hero .pos{color:#3ddc9b;} .hero .neg{color:#ff7a74;}
-  .hero-sub{display:grid; gap:10px; position:relative; z-index:1;}
-  .pill{
-    font-size:14px; font-weight:600; display:flex; flex-direction:column; gap:3px;
-    padding:12px 18px; border-radius:16px; min-width:170px; cursor:help;
-    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+  /* Hai chỉ số tích lũy: cùng cỡ chữ, nhãn nhỏ phía trên, ngăn cách với số tổng bằng một đường dọc */
+  .hero-stats{
+    position:relative; z-index:1; display:flex; gap:36px; padding-left:40px;
+    border-left:1px solid rgba(255,255,255,.1);
   }
-  .pill .lbl{color:rgba(255,255,255,.6); font-size:12px; font-weight:500;}
+  .hero-stat{cursor:help; border-radius:8px;}
+  .hero-stat .lbl{display:block; font-size:13px; color:rgba(255,255,255,.62); margin-bottom:8px;}
+  .hero-stat .v{display:block; font-size:clamp(22px,3vw,28px); font-weight:700; letter-spacing:-0.015em; line-height:1.2; white-space:nowrap;}
+  .hero-stat .ar{font-size:.5em; margin-right:7px; vertical-align:.18em;}
+  .hero-stat:focus-visible{outline:2px solid var(--primary); outline-offset:4px;}
 
   .pos{color:var(--mint);}
   .neg{color:var(--coral);}
@@ -134,7 +137,7 @@
   .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
   #vniLegendItem{cursor:pointer; user-select:none; border-radius:6px; padding:2px 4px; margin:-2px -4px; transition:opacity .15s;}
   #vniLegendItem:hover{color:var(--text);}
-  #vniLegendItem.off{opacity:.45; text-decoration:line-through;}
+  #vniLegendItem.off{opacity:.4;}
   #vniLegendItem:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
 
   .ov{display:grid; gap:18px; grid-template-columns:1fr; margin-top:0;}
@@ -172,7 +175,7 @@
   .stat[data-tip]{cursor:help;}
   .stat .info{font-size:11px; opacity:.55;}
   .stat:hover .info,.stat:focus-visible .info{opacity:1;}
-  .stat:focus-visible,.pill:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
+  .stat:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
   .metric-tip{
     position:fixed; z-index:1000; display:none; max-width:320px; padding:11px 13px;
     background:#1b201e; color:var(--text); border:1px solid #2f3633; border-radius:12px;
@@ -305,8 +308,10 @@
     .main{margin-left:0; padding:20px 14px 96px;}
     .minibar{left:0; padding:10px 16px;}
     h1{font-size:22px;}
-    .hero{padding:20px 18px; border-radius:20px; grid-template-columns:minmax(0,1fr);}
-    .pill{min-width:0;}
+    .hero{padding:20px 18px; border-radius:20px; flex-direction:column; align-items:stretch; gap:18px;}
+    .hero-stats{padding:16px 0 0; border-left:none; border-top:1px solid rgba(255,255,255,.1); gap:0;}
+    .hero-stat{flex:1; min-width:0;}
+    .hero-stat + .hero-stat{padding-left:18px; border-left:1px solid rgba(255,255,255,.1);}
     .chart-panel,.table-panel{padding:18px 14px 14px; border-radius:18px;}
   }
 
@@ -417,16 +422,18 @@ function render(json) {
   document.getElementById('page-overview').innerHTML = `
     <div class="ov">
     <div class="hero span2" id="heroCard">
-      <div>
+      <div class="hero-main">
         <div class="hero-lbl">Tổng giá trị danh mục</div>
         <div class="hero-value">${fmtVND(s.portfolio_value ?? 0)}</div>
-      <div class="hero-profit ${(s.profit_total ?? 0) >= 0 ? 'pos' : 'neg'}">
-        Tích lũy ${arr(s.profit_total ?? 0)} ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)}
       </div>
-      </div>
-      <div class="hero-sub">
-        <div class="pill" data-tip="${tipKey('cr')}" tabindex="0">
-          <span class="lbl">% Tích lũy</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
+      <div class="hero-stats">
+        <div class="hero-stat" data-tip="${tipKey('profit')}" tabindex="0">
+          <span class="lbl">Tích lũy</span>
+          <span class="v ${(s.profit_total ?? 0) >= 0 ? 'pos' : 'neg'}"><span class="ar">${arr(s.profit_total ?? 0)}</span>${(s.profit_total ?? 0) > 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)}</span>
+        </div>
+        <div class="hero-stat" data-tip="${tipKey('cr')}" tabindex="0">
+          <span class="lbl">% Tích lũy</span>
+          <span class="v ${crClass}"><span class="ar">${arr(s.cumulative_return ?? 0)}</span>${fmtPct(s.cumulative_return ?? 0)}</span>
         </div>
       </div>
     </div>
@@ -437,7 +444,6 @@ function render(json) {
         <span class="legend" id="chartLegend">
           <span><span class="dot" id="perfDot" style="background:var(--primary)"></span>Danh mục</span>
           <span id="vniLegendItem" role="button" tabindex="0" aria-pressed="true" title="Bấm để ẩn/hiện đường VNINDEX"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
-          <span id="rebaseNote" style="display:none;color:var(--muted);font-weight:400">Mốc 0% = đầu khoảng đang xem</span>
         </span>
       </div>
       <div class="chart-controls">
@@ -1320,8 +1326,6 @@ function initChart(hist, events) {
       baseIdx = 0;      // fitContent bên dưới hiện toàn bộ dữ liệu → mốc 0% là điểm đầu tiên
       applyPerfData();
     }
-    const note = document.getElementById('rebaseNote');
-    if (note) note.style.display = state.metric === 'pct' ? 'inline' : 'none';
 
     candleSeries.applyOptions({
       priceFormat: state.metric === 'value'
