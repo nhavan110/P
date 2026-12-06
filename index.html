@@ -132,6 +132,10 @@
   .legend{display:flex; gap:16px; font-size:12.5px; font-weight:500; color:var(--muted);}
   .legend span{display:flex; align-items:center; gap:6px;}
   .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
+  #vniLegendItem{cursor:pointer; user-select:none; border-radius:6px; padding:2px 4px; margin:-2px -4px; transition:opacity .15s;}
+  #vniLegendItem:hover{color:var(--text);}
+  #vniLegendItem.off{opacity:.45; text-decoration:line-through;}
+  #vniLegendItem:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
 
   .ov{display:grid; gap:18px; grid-template-columns:1fr; margin-top:0;}
   .ov > *{margin-bottom:0;}
@@ -432,7 +436,7 @@ function render(json) {
         <span>Biểu đồ hiệu suất</span>
         <span class="legend" id="chartLegend">
           <span><span class="dot" id="perfDot" style="background:var(--primary)"></span>Danh mục</span>
-          <span id="vniLegendItem"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
+          <span id="vniLegendItem" role="button" tabindex="0" aria-pressed="true" title="Bấm để ẩn/hiện đường VNINDEX"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
           <span id="rebaseNote" style="display:none;color:var(--muted);font-weight:400">Mốc 0% = đầu khoảng đang xem</span>
         </span>
       </div>
@@ -1203,6 +1207,7 @@ function initChart(hist, events) {
     metric: ['value', 'pct', 'dd'].includes(savedChartPrefs.metric) ? savedChartPrefs.metric : 'value',
     type:   ['candle', 'line'].includes(savedChartPrefs.type) ? savedChartPrefs.type : 'candle',
     tf:     ['D', 'W', 'M', 'Q', 'H', 'Y'].includes(savedChartPrefs.tf) ? savedChartPrefs.tf : 'D',
+    vni:    savedChartPrefs.vni !== false,   // bật/tắt đường VNINDEX (bấm vào chú giải)
   };
 
   // Đồng bộ giá trị đang chọn trên 3 dropdown cho khớp với state vừa khôi
@@ -1271,15 +1276,19 @@ function initChart(hist, events) {
     const rebased = state.metric === 'pct';
     const i = Math.min(Math.max(baseIdx, 0), ohlc.length - 1);
     const base = rebased ? ohlc[i].close : 0;
+    const baseTime = ohlc[i].time;
+    // Các điểm trước mốc 0% để trống ({time} không có giá trị): không vẽ đoạn nối từ
+    // ngoài khung nhìn vào, mà vẫn giữ nguyên chỉ số nến nên khung nhìn không bị nhảy.
+    const blank = c => rebased && c.time < baseTime;
     const view = rebased ? rebaseOHLC(ohlc, base) : ohlc;
     if (state.type === 'candle') {
-      candleSeries.setData(view);
+      candleSeries.setData(view.map(c => blank(c) ? { time: c.time } : c));
     } else {
-      lineSeries.setData(view.map(c => ({ time: c.time, value: c.close })));
+      lineSeries.setData(view.map(c => blank(c) ? { time: c.time } : { time: c.time, value: c.close }));
       if (state.metric === 'pct') {
         const vni = currentVniData();
-        const vBase = (vni.find(c => c.time === ohlc[i].time) || vni[i] || { close: 0 }).close;
-        vniSeries.setData(rebaseOHLC(vni, vBase).map(c => ({ time: c.time, value: c.close })));
+        const vBase = (vni.find(c => c.time === baseTime) || vni[i] || { close: 0 }).close;
+        vniSeries.setData(rebaseOHLC(vni, vBase).map(c => blank(c) ? { time: c.time } : { time: c.time, value: c.close }));
       }
     }
   }
@@ -1295,8 +1304,10 @@ function initChart(hist, events) {
     candleSeries.applyOptions({ visible: showCandle });
     lineSeries.applyOptions({ visible: !showCandle && !showDD });
     ddSeries.applyOptions({ visible: showDD });
-    vniSeries.applyOptions({ visible: showVni });
+    vniSeries.applyOptions({ visible: showVni && state.vni });
     vniLegendItem.style.display = showVni ? 'flex' : 'none';
+    vniLegendItem.classList.toggle('off', !state.vni);
+    vniLegendItem.setAttribute('aria-pressed', String(state.vni));
     const typeSel = document.getElementById('typeSeg');
     if (typeSel) typeSel.disabled = showDD;
     const perfDot = document.getElementById('perfDot');
@@ -1323,14 +1334,29 @@ function initChart(hist, events) {
     chart.timeScale().fitContent();
   }
 
+  // Bấm vào chú giải VNINDEX để ẩn/hiện đường (không dựng lại biểu đồ nên giữ nguyên zoom).
+  function toggleVni() {
+    state.vni = !state.vni;
+    savePref(PREFS_KEY_CHART, { metric: state.metric, type: state.type, tf: state.tf, vni: state.vni });
+    const applicable = state.metric === 'dd' || (state.metric === 'pct' && state.type === 'line');
+    vniSeries.applyOptions({ visible: applicable && state.vni });
+    vniLegendItem.classList.toggle('off', !state.vni);
+    vniLegendItem.setAttribute('aria-pressed', String(state.vni));
+    tooltip.style.display = 'none';
+  }
+  vniLegendItem.addEventListener('click', toggleVni);
+  vniLegendItem.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleVni(); }
+  });
+
   // Kéo/zoom biểu đồ ở chế độ % → đổi mốc 0% về điểm đầu của khoảng đang xem.
   chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
     if (state.metric !== 'pct' || !range) return;
     const n = lastRenderedTimes.length;
     if (!n) return;
     // Mép trái thật của biểu đồ nằm ở range.from − 0,5 (thư viện tính theo tâm nến).
-    // Nến nằm trên mép trái (kể cả bị cắt nửa) là mốc 0%, để đường luôn xuất phát từ 0%.
-    const idx = Math.min(Math.max(Math.round(range.from - 0.5), 0), n - 1);
+    // Mốc 0% là nến đầu tiên có tâm nằm trong khung nhìn; các nến trước đó để trống.
+    const idx = Math.min(Math.max(Math.ceil(range.from - 0.5 - 1e-6), 0), n - 1);
     if (idx === baseIdx) return;   // chỉ vẽ lại khi mốc thật sự đổi, tránh lặp vô hạn
     baseIdx = idx;
     applyPerfData();
@@ -1361,6 +1387,7 @@ function initChart(hist, events) {
     const markers = [];
     for (const [key, ev] of currentEventsByPeriod) {
       if (!validTimes.has(key)) continue;
+      if (state.metric === 'pct' && key < lastRenderedTimes[baseIdx]) continue;   // điểm trống trước mốc 0%
 
       Object.entries(ev.stocks || {}).forEach(([symbol, qty]) => {
         if (!qty) return;
@@ -1396,7 +1423,7 @@ function initChart(hist, events) {
     if (!el) return;
     el.addEventListener('change', () => {
       state[stateKey] = el.value;
-      savePref(PREFS_KEY_CHART, { metric: state.metric, type: state.type, tf: state.tf });
+      savePref(PREFS_KEY_CHART, { metric: state.metric, type: state.type, tf: state.tf, vni: state.vni });
       rebuild();
     });
   }
@@ -1447,7 +1474,7 @@ function initChart(hist, events) {
     if (state.metric === 'dd') {
       rows = `<div class="tt-row"><span class="tt-lbl">Drawdown</span><span class="tt-down">${fmtDec(d.value, 2)}%</span></div>`;
       const vd = param.seriesData.get(vniSeries);
-      if (vd) rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtDec(vd.value, 2)}%</span></div>`;
+      if (vd && state.vni) rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtDec(vd.value, 2)}%</span></div>`;
     } else if (state.type === 'candle') {
       const dir = d.close >= d.open ? 'tt-up' : 'tt-down';
       rows = `
@@ -1456,7 +1483,7 @@ function initChart(hist, events) {
     } else {
       rows = `<div class="tt-row"><span class="tt-lbl">Danh mục</span><span>${fmt(d.value)}</span></div>`;
       const vd = param.seriesData.get(vniSeries);
-      if (vd && vniSeries.options().visible) {
+      if (vd && state.vni && vniSeries.options().visible) {
         rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtPctPts(vd.value)}</span></div>`;
       }
     }
