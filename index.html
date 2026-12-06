@@ -97,7 +97,7 @@
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
     background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:24px 28px;
-    display:grid; grid-template-columns:minmax(0,max-content) minmax(0,1fr); align-items:center; gap:20px 36px;
+    display:grid; grid-template-columns:max-content max-content; justify-content:start; align-items:center; gap:20px 40px;
     position:relative; overflow:hidden;
   }
   .hero::after{
@@ -108,10 +108,10 @@
   .hero-value{font-size:clamp(32px,5vw,46px); font-weight:700; letter-spacing:-0.025em; line-height:1.1;}
   .hero-profit{font-size:15px; font-weight:600; margin-top:8px;}
   .hero .pos{color:#3ddc9b;} .hero .neg{color:#ff7a74;}
-  .hero-sub{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; position:relative; z-index:1;}
+  .hero-sub{display:grid; gap:10px; position:relative; z-index:1;}
   .pill{
     font-size:14px; font-weight:600; display:flex; flex-direction:column; gap:3px;
-    padding:12px 16px; border-radius:16px; min-width:0; cursor:help;
+    padding:12px 18px; border-radius:16px; min-width:170px; cursor:help;
     background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
   }
   .pill .lbl{color:rgba(255,255,255,.6); font-size:12px; font-weight:500;}
@@ -302,7 +302,7 @@
     .minibar{left:0; padding:10px 16px;}
     h1{font-size:22px;}
     .hero{padding:20px 18px; border-radius:20px; grid-template-columns:minmax(0,1fr);}
-    .hero-sub{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .pill{min-width:0;}
     .chart-panel,.table-panel{padding:18px 14px 14px; border-radius:18px;}
   }
 
@@ -408,7 +408,6 @@ function render(json) {
     'Cập nhật lúc ' + (s.last_updated || '—');
 
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
-  const edge = (s.cumulative_return ?? 0) - (s.cumulative_return_vni ?? 0);
   const arr = n => n > 0 ? '▲' : n < 0 ? '▼' : '–';
 
   document.getElementById('page-overview').innerHTML = `
@@ -418,21 +417,12 @@ function render(json) {
         <div class="hero-lbl">Tổng giá trị danh mục</div>
         <div class="hero-value">${fmtVND(s.portfolio_value ?? 0)}</div>
       <div class="hero-profit ${(s.profit_total ?? 0) >= 0 ? 'pos' : 'neg'}">
-        ${arr(s.profit_total ?? 0)} ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)} lãi/lỗ
+        Tích lũy ${arr(s.profit_total ?? 0)} ${(s.profit_total ?? 0) >= 0 ? '+' : ''}${fmtVND(s.profit_total ?? 0)}
       </div>
       </div>
       <div class="hero-sub">
         <div class="pill" data-tip="${tipKey('cr')}" tabindex="0">
-          <span class="lbl">Tích luỹ</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
-        </div>
-        <div class="pill" data-tip="${tipKey('vni')}" tabindex="0">
-          <span class="lbl">VNINDEX</span><span class="${(s.cumulative_return_vni ?? 0) >= 0 ? 'pos' : 'neg'}">${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}</span>
-        </div>
-        <div class="pill" data-tip="${tipKey('edge')}" tabindex="0">
-          <span class="lbl">Chênh lệch so với VNINDEX</span><span class="${edge >= 0 ? 'pos' : 'neg'}">${arr(edge)} ${fmtDec(edge * 100, 2).replace(/^(?!-)/, edge > 0 ? '+' : '')} điểm %</span>
-        </div>
-        <div class="pill" data-tip="${tipKey('xirr')}" tabindex="0">
-          <span class="lbl">XIRR</span><span class="${(s.xirr_total ?? 0) >= 0 ? 'pos' : 'neg'}">${s.xirr_total != null ? arr(s.xirr_total) + ' ' + fmtPct(s.xirr_total) : '—'}</span>
+          <span class="lbl">% Tích lũy</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
         </div>
       </div>
     </div>
@@ -443,12 +433,13 @@ function render(json) {
         <span class="legend" id="chartLegend">
           <span><span class="dot" id="perfDot" style="background:var(--primary)"></span>Danh mục</span>
           <span id="vniLegendItem"><span class="dot" style="background:var(--line-vni)"></span>VNINDEX</span>
+          <span id="rebaseNote" style="display:none;color:var(--muted);font-weight:400">Mốc 0% = đầu khoảng đang xem</span>
         </span>
       </div>
       <div class="chart-controls">
         <select class="year-select" id="metricSeg">
           <option value="value">Giá trị (đ)</option>
-          <option value="pct">% Hiệu suất</option>
+          <option value="pct">% Tích lũy</option>
           <option value="dd">Drawdown (%)</option>
         </select>
         <select class="year-select" id="typeSeg">
@@ -937,7 +928,7 @@ function riskMetricsForYear(hist, year) {
 
 function riskMetricsTotal(s) {
   return {
-    // Tất cả: lấy CR mới nhất (đã là lợi nhuận tích luỹ tính đến hiện tại).
+    // Tất cả: lấy CR mới nhất (đã là lợi nhuận tích lũy tính đến hiện tại).
     return_: s.cumulative_return,
     beta: s.beta_total, alpha: s.alpha_total, volatility: s.volatility_total,
     correlation: s.correlation_total, sharpe: s.sharpe_total,
@@ -950,13 +941,11 @@ function riskMetricsTotal(s) {
 // Ghi đủ tham số ẩn của công thức; các hằng số khớp với update_portfolio.py
 // (RISK_FREE_RATE = 4%/năm, TRADING_DAYS = 252, độ lệch chuẩn/phương sai quần thể ddof=0).
 const METRIC_INFO = {
-  cr:   ['Lợi suất tích luỹ (CR)', 'Nhân dồn (1 + DR) của mọi phiên từ ngày đầu đến nay, rồi trừ 1.', 'DR = (E1 + W − (E0 + D)) / (E0 + D): lợi suất ngày đã loại nạp (D) và rút (W) tiền.'],
-  vni:  ['VNINDEX tích luỹ', 'Nhân dồn lợi suất ngày của VNINDEX trong cùng khoảng thời gian với danh mục.', 'Dùng làm mốc so sánh cho Alpha, Beta, Correlation.'],
-  edge: ['Chênh lệch so với VNINDEX', 'Lợi suất tích luỹ của danh mục trừ lợi suất tích luỹ của VNINDEX.', 'Đơn vị là điểm phần trăm, không phải %.'],
-  ret:  ['Hiệu suất', 'Tất cả: lợi suất tích luỹ (CR) mới nhất. Theo năm: nhân dồn (1 + DR) của năm đó rồi trừ 1.', 'DR đã loại nạp/rút tiền nên không bị méo bởi dòng tiền.'],
-  profit: ['Lãi/Lỗ (VNĐ)', 'Giá trị danh mục hiện tại (E1) trừ vốn ròng đã bỏ vào (tổng nạp D − tổng rút W).', 'Theo năm: E1 cuối năm − E1 đầu năm − dòng tiền ròng phát sinh trong năm.'],
+  cr:   ['% Tích lũy (CR)', 'Nhân dồn (1 + DR) của mọi phiên từ ngày đầu đến nay, rồi trừ 1.', 'DR = (E1 + W − (E0 + D)) / (E0 + D): lợi suất ngày đã loại nạp (D) và rút (W) tiền.'],
+  ret:  ['% Tích lũy', 'Tất cả: lợi suất tích lũy (CR) mới nhất. Theo năm: nhân dồn (1 + DR) của năm đó rồi trừ 1.', 'DR đã loại nạp/rút tiền nên không bị méo bởi dòng tiền.'],
+  profit: ['Tích lũy (VNĐ)', 'Giá trị danh mục hiện tại (E1) trừ vốn ròng đã bỏ vào (tổng nạp D − tổng rút W).', 'Theo năm: E1 cuối năm − E1 đầu năm − dòng tiền ròng phát sinh trong năm.'],
   sharpe: ['Sharpe ratio', '(CAGR − rf) / (σ ngày × √252)', 'rf = 4%/năm. CAGR = (1 + lợi suất kỳ)^(252/n) − 1, n = số phiên của kỳ. σ ngày = độ lệch chuẩn quần thể của DR. Càng cao càng tốt; < 0 nghĩa là kém hơn lãi suất phi rủi ro.'],
-  mdd:  ['Max drawdown', 'Mức giảm sâu nhất từ đỉnh gần nhất: min((CR+1 − đỉnh trước đó) / đỉnh trước đó).', 'Tính trên chuỗi lợi suất tích luỹ trong kỳ đang chọn, nên luôn ≤ 0.'],
+  mdd:  ['Max drawdown', 'Mức giảm sâu nhất từ đỉnh gần nhất: min((CR+1 − đỉnh trước đó) / đỉnh trước đó).', 'Tính trên chuỗi lợi suất tích lũy trong kỳ đang chọn, nên luôn ≤ 0.'],
   xirr: ['XIRR', 'Lãi suất năm hoá làm tổng giá trị hiện tại của mọi dòng tiền bằng 0: Σ CF / (1 + r)^(số ngày / 365) = 0.', 'Nạp (D) mang dấu âm, rút (W) dấu dương; cuối kỳ cộng giá trị danh mục E1 (dương). Theo năm: thêm E0 đầu năm (âm), trừ năm đầu tiên. Giải bằng Newton, dự phòng Brent.'],
   alpha: ['Alpha (Jensen)', '(DR trung bình − [rf ngày + β × (VNI trung bình − rf ngày)]) × 252', 'rf ngày = 4% / 252. Là phần lợi suất năm hoá vượt mức CAPM kỳ vọng; dương nghĩa là vượt thị trường sau khi điều chỉnh rủi ro.'],
   beta: ['Beta', 'Cov(DR, DR VNINDEX) / Var(DR VNINDEX)', 'Hiệp phương sai và phương sai quần thể (ddof=0) trên lợi suất ngày. β = 1 biến động cùng thị trường; β < 0 đi ngược thị trường.'],
@@ -1003,10 +992,10 @@ function renderRiskGrid(m) {
   if (!grid) return;
   m = m || {};
   const signed = (v, f) => v != null ? f(v) : '—';
-  // Thứ tự: nhóm chính (hiệu suất, lãi/lỗ, Sharpe, max drawdown) rồi tới các chỉ số hỗ trợ
+  // Thứ tự: nhóm chính (% tích lũy, tích lũy, Sharpe, max drawdown) rồi tới các chỉ số hỗ trợ
   const cards = [
-    ['Hiệu suất',     signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true,  'ret'],
-    ['Lãi/Lỗ (VNĐ)',  signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true,  'profit'],
+    ['% Tích lũy',   signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true,  'ret'],
+    ['Tích lũy (VNĐ)', signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true,  'profit'],
     ['Sharpe ratio',  signed(m.sharpe, fmtNum2),        '', true,  'sharpe'],
     ['Max drawdown',  signed(m.maxdrawdown, fmtPct),    'neg', true,  'mdd'],
     ['XIRR',          signed(m.xirr, fmtPct),           (m.xirr ?? 0) >= 0 ? 'pos' : 'neg', false, 'xirr'],
@@ -1088,7 +1077,7 @@ function initChart(hist, events) {
     return String(t);
   }
 
-  // 1. Chuẩn hoá dữ liệu ngày: giá trị danh mục (VNĐ) và % lợi nhuận tích luỹ
+  // 1. Chuẩn hoá dữ liệu ngày: giá trị danh mục (VNĐ) và % lợi nhuận tích lũy
   const daily = hist.map(r => ({
     date: r.date,
     value: r.E1 ?? 0,
@@ -1096,7 +1085,7 @@ function initChart(hist, events) {
     vniPct: (r['CR(VNI)'] ?? 0) * 100,
   }));
 
-  // Drawdown (%) so với đỉnh gần nhất của đường lợi nhuận tích luỹ (đã loại ảnh hưởng nạp/rút).
+  // Drawdown (%) so với đỉnh gần nhất của đường lợi nhuận tích lũy (đã loại ảnh hưởng nạp/rút).
   function drawdownSeries(getEquity) {
     let peak = -Infinity;
     return daily.map((d, i) => {
@@ -1260,6 +1249,41 @@ function initChart(hist, events) {
   let lastRenderedTimes = [];
   let currentEventsByPeriod = eventsByDate;
 
+  // % Tích lũy tính lại theo khoảng đang xem: nến/điểm đầu tiên nhìn thấy được
+  // coi là mốc 0%. Vì CR là lợi suất nhân dồn nên (1+x)/(1+mốc) − 1 mới đúng
+  // (không phải x − mốc). Áp dụng cho cả danh mục và VNINDEX, cùng một mốc thời gian.
+  let baseIdx = 0;
+  function rebasePct(v, base) {
+    const d = 1 + base / 100;
+    return d > 0 ? ((1 + v / 100) / d - 1) * 100 : v - base;
+  }
+  function rebaseOHLC(arr, base) {
+    return arr.map(c => ({
+      time: c.time,
+      open: rebasePct(c.open, base), high: rebasePct(c.high, base),
+      low: rebasePct(c.low, base), close: rebasePct(c.close, base),
+    }));
+  }
+  // Dữ liệu % đã tính lại, hoặc dữ liệu gốc nếu đang ở chế độ Giá trị.
+  function applyPerfData() {
+    const ohlc = currentData();
+    if (!ohlc.length) return;
+    const rebased = state.metric === 'pct';
+    const i = Math.min(Math.max(baseIdx, 0), ohlc.length - 1);
+    const base = rebased ? ohlc[i].close : 0;
+    const view = rebased ? rebaseOHLC(ohlc, base) : ohlc;
+    if (state.type === 'candle') {
+      candleSeries.setData(view);
+    } else {
+      lineSeries.setData(view.map(c => ({ time: c.time, value: c.close })));
+      if (state.metric === 'pct') {
+        const vni = currentVniData();
+        const vBase = (vni.find(c => c.time === ohlc[i].time) || vni[i] || { close: 0 }).close;
+        vniSeries.setData(rebaseOHLC(vni, vBase).map(c => ({ time: c.time, value: c.close })));
+      }
+    }
+  }
+
   function rebuild() {
     const ohlc = currentData();
     lastRenderedTimes = ohlc.map(c => c.time);
@@ -1281,14 +1305,12 @@ function initChart(hist, events) {
     if (showDD) {
       ddSeries.setData(aggregateMin(dailyDD, state.tf));
       vniSeries.setData(aggregateMin(dailyVniDD, state.tf));
-    } else if (showCandle) {
-      candleSeries.setData(ohlc);
     } else {
-      lineSeries.setData(ohlc.map(c => ({ time: c.time, value: c.close })));
-      if (showVni) {
-        vniSeries.setData(currentVniData().map(c => ({ time: c.time, value: c.close })));
-      }
+      baseIdx = 0;      // fitContent bên dưới hiện toàn bộ dữ liệu → mốc 0% là điểm đầu tiên
+      applyPerfData();
     }
+    const note = document.getElementById('rebaseNote');
+    if (note) note.style.display = state.metric === 'pct' ? 'inline' : 'none';
 
     candleSeries.applyOptions({
       priceFormat: state.metric === 'value'
@@ -1300,6 +1322,20 @@ function initChart(hist, events) {
     updateMarkers();
     chart.timeScale().fitContent();
   }
+
+  // Kéo/zoom biểu đồ ở chế độ % → đổi mốc 0% về điểm đầu của khoảng đang xem.
+  chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+    if (state.metric !== 'pct' || !range) return;
+    const n = lastRenderedTimes.length;
+    if (!n) return;
+    // Mép trái thật của biểu đồ nằm ở range.from − 0,5 (thư viện tính theo tâm nến).
+    // Nến nằm trên mép trái (kể cả bị cắt nửa) là mốc 0%, để đường luôn xuất phát từ 0%.
+    const idx = Math.min(Math.max(Math.round(range.from - 0.5), 0), n - 1);
+    if (idx === baseIdx) return;   // chỉ vẽ lại khi mốc thật sự đổi, tránh lặp vô hạn
+    baseIdx = idx;
+    applyPerfData();
+    updateMarkers();
+  });
 
   // ── Marker trên chart, hiện ở mọi khung Ngày/Tuần/Tháng, gộp theo kỳ đang
   //    xem để không bị lệch ngày:
