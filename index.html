@@ -96,8 +96,8 @@
 
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{
-    background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:28px 30px;
-    display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
+    background:radial-gradient(640px 240px at 88% -30%, rgba(34,197,139,.17), transparent 70%), var(--panel); border:1px solid #232a27; color:#fff; border-radius:24px; padding:24px 28px;
+    display:grid; grid-template-columns:minmax(0,max-content) minmax(0,1fr); align-items:center; gap:20px 36px;
     position:relative; overflow:hidden;
   }
   .hero::after{
@@ -108,10 +108,10 @@
   .hero-value{font-size:clamp(32px,5vw,46px); font-weight:700; letter-spacing:-0.025em; line-height:1.1;}
   .hero-profit{font-size:15px; font-weight:600; margin-top:8px;}
   .hero .pos{color:#3ddc9b;} .hero .neg{color:#ff7a74;}
-  .hero-sub{display:flex; gap:10px; flex-wrap:wrap; position:relative; z-index:1;}
+  .hero-sub{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; position:relative; z-index:1;}
   .pill{
     font-size:14px; font-weight:600; display:flex; flex-direction:column; gap:3px;
-    padding:12px 16px; border-radius:16px; min-width:132px;
+    padding:12px 16px; border-radius:16px; min-width:0; cursor:help;
     background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
   }
   .pill .lbl{color:rgba(255,255,255,.6); font-size:12px; font-weight:500;}
@@ -165,6 +165,18 @@
   .grid{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;}
   .stat{background:var(--bg-soft); border-radius:14px; padding:14px 16px;}
   .stat .lbl{font-size:12.5px; color:var(--muted); margin-bottom:6px;}
+  .stat[data-tip]{cursor:help;}
+  .stat .info{font-size:11px; opacity:.55;}
+  .stat:hover .info,.stat:focus-visible .info{opacity:1;}
+  .stat:focus-visible,.pill:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
+  .metric-tip{
+    position:fixed; z-index:1000; display:none; max-width:320px; padding:11px 13px;
+    background:#1b201e; color:var(--text); border:1px solid #2f3633; border-radius:12px;
+    font-size:12.5px; line-height:1.5; box-shadow:0 8px 28px rgba(0,0,0,.45); pointer-events:none;
+  }
+  .metric-tip b{display:block; font-size:13px; margin-bottom:4px;}
+  .metric-tip .mt-f{font-family:'JetBrains Mono',monospace; font-size:12px; color:#3ddc9b; margin-bottom:5px;}
+  .metric-tip .mt-n{color:var(--muted);}
   .stat .val{font-size:19px; font-weight:700; letter-spacing:-0.01em;}
 
 
@@ -289,8 +301,8 @@
     .main{margin-left:0; padding:20px 14px 96px;}
     .minibar{left:0; padding:10px 16px;}
     h1{font-size:22px;}
-    .hero{padding:22px 20px; border-radius:20px;}
-    .pill{min-width:0; flex:1;}
+    .hero{padding:20px 18px; border-radius:20px; grid-template-columns:minmax(0,1fr);}
+    .hero-sub{grid-template-columns:repeat(2,minmax(0,1fr));}
     .chart-panel,.table-panel{padding:18px 14px 14px; border-radius:18px;}
   }
 
@@ -371,9 +383,18 @@ async function loadData() {
 function fmtVND(n) {
   return new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
 }
-function fmtPct(n) {
-  const v = (n * 100).toFixed(2) + '%';
-  return (n >= 0 ? '+' : '') + v;
+// Định dạng số thống nhất kiểu Việt Nam: dấu chấm ngăn nghìn, dấu phẩy thập phân.
+// Mọi số hiển thị cho người xem (giao diện, tooltip, trục biểu đồ) đều đi qua các hàm này.
+function fmtDec(n, d = 2) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return new Intl.NumberFormat('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+}
+function fmtPct(n) {            // n là tỉ lệ (0.05 → +5,00%), có dấu +
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return (n >= 0 ? '+' : '') + fmtDec(n * 100, 2) + '%';
+}
+function fmtPctPts(v) {         // v đã là đơn vị % (5 → +5,00%), dùng cho trục/tooltip biểu đồ
+  return (v >= 0 ? '+' : '') + fmtDec(v, 2) + '%';
 }
 
 function render(json) {
@@ -401,8 +422,17 @@ function render(json) {
       </div>
       </div>
       <div class="hero-sub">
-        <div class="pill">
+        <div class="pill" data-tip="${tipKey('cr')}" tabindex="0">
           <span class="lbl">Tích luỹ</span><span class="${crClass}">${arr(s.cumulative_return ?? 0)} ${fmtPct(s.cumulative_return ?? 0)}</span>
+        </div>
+        <div class="pill" data-tip="${tipKey('vni')}" tabindex="0">
+          <span class="lbl">VNINDEX</span><span class="${(s.cumulative_return_vni ?? 0) >= 0 ? 'pos' : 'neg'}">${arr(s.cumulative_return_vni ?? 0)} ${fmtPct(s.cumulative_return_vni ?? 0)}</span>
+        </div>
+        <div class="pill" data-tip="${tipKey('edge')}" tabindex="0">
+          <span class="lbl">Chênh lệch so với VNINDEX</span><span class="${edge >= 0 ? 'pos' : 'neg'}">${arr(edge)} ${fmtDec(edge * 100, 2).replace(/^(?!-)/, edge > 0 ? '+' : '')} điểm %</span>
+        </div>
+        <div class="pill" data-tip="${tipKey('xirr')}" tabindex="0">
+          <span class="lbl">XIRR</span><span class="${(s.xirr_total ?? 0) >= 0 ? 'pos' : 'neg'}">${s.xirr_total != null ? arr(s.xirr_total) + ' ' + fmtPct(s.xirr_total) : '—'}</span>
         </div>
       </div>
     </div>
@@ -516,10 +546,10 @@ function render(json) {
   }
 }
 
-function fmtNum2(n) { return fmtNum(n, 2); }
+function fmtNum2(n) { return fmtNum(n, 2); }   // vi-VN: dấu phẩy thập phân
 function fmtPctPlain(n) {
   if (n === null || n === undefined || Number.isNaN(n)) return '—';
-  return (n * 100).toFixed(2) + '%';
+  return fmtDec(n * 100, 2) + '%';
 }
 
 // ── BẢNG DỮ LIỆU (gộp ô các cột lặp giá trị theo tháng/năm) ─────────────────
@@ -540,12 +570,12 @@ const TABLE_COLS_TAIL = [
   { key: 'D',            label: 'D',       title: '',              cls: 'g-cash',   w: 9,  fmt: v => fmtNum(v, 0) },
   { key: 'DR',           label: 'DR',      title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v) },
   { key: 'DR(VNI)',      label: 'DR(VNI)', title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v) },
-  { key: 'CR',           label: 'CR',      title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v) },
+  { key: 'CR',           label: 'CR',      title: 'cr',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v) },
   { key: 'MR',           label: 'MR',      title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v),  merge: true },
   { key: 'YR',           label: 'YR',      title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v),  merge: true },
   { key: 'YR(VNI)',      label: 'YR(VNI)', title: '',              cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v),  merge: true },
-  { key: 'Sharpe',       label: 'Sharpe',  title: 'Sharpe ratio',  cls: 'g-stat',   w: 6,  fmt: v => fmtNum(v, 2), merge: true },
-  { key: 'MaxDrawdown',  label: 'MDD',     title: 'Max drawdown',  cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v),  merge: true },
+  { key: 'Sharpe',       label: 'Sharpe',  title: 'sharpe',  cls: 'g-stat',   w: 6,  fmt: v => fmtNum(v, 2), merge: true },
+  { key: 'MaxDrawdown',  label: 'MDD',     title: 'mdd',  cls: 'g-stat',   w: 7,  fmt: v => fmtPct(v),  merge: true },
 ];
 // Cột mã CK lấy động từ data.json (stock_codes) — không còn cố định 7 mã.
 let TABLE_COLS = [...TABLE_COLS_HEAD, ...TABLE_COLS_TAIL];
@@ -605,7 +635,7 @@ function buildTable(hist) {
   ).join('')}</colgroup>`;
 
   const thead = `<tr>${TABLE_COLS.map(c =>
-    `<th class="${c.key === 'date' ? 'dt-date' : c.cls}"${c.title ? ` title="${c.title}"` : ''}>${c.label}</th>`
+    `<th class="${c.key === 'date' ? 'dt-date' : c.cls}"${c.title ? ` data-tip="${tipKey(c.title)}" tabindex="0"` : ''}>${c.label}</th>`
   ).join('')}</tr>`;
 
   const bodyRows = rows.map((r, i) => {
@@ -799,7 +829,7 @@ function initAllocPanel(json) {
         [...syms].reverse().map(c => {
           if (!r.vals[c]) return '';
           const k = syms.indexOf(c);
-          return `<div class="tt-row"><span class="tt-lbl"><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i> ${c}</span><span>${fmtVND(r.vals[c])} · ${(r.vals[c] / r.total * 100).toFixed(1)}%</span></div>`;
+          return `<div class="tt-row"><span class="tt-lbl"><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i> ${c}</span><span>${fmtVND(r.vals[c])} · ${fmtDec(r.vals[c] / r.total * 100, 1)}%</span></div>`;
         }).join('') +
         `<div class="tt-row tt-total"><span class="tt-lbl">Tổng</span><span>${fmtVND(r.total)}</span></div>`;
       tip.style.display = 'block';
@@ -915,6 +945,59 @@ function riskMetricsTotal(s) {
   };
 }
 
+
+// ── CHÚ THÍCH CHỈ SỐ (hiện khi rê chuột / chạm / focus bàn phím) ───────────
+// Ghi đủ tham số ẩn của công thức; các hằng số khớp với update_portfolio.py
+// (RISK_FREE_RATE = 4%/năm, TRADING_DAYS = 252, độ lệch chuẩn/phương sai quần thể ddof=0).
+const METRIC_INFO = {
+  cr:   ['Lợi suất tích luỹ (CR)', 'Nhân dồn (1 + DR) của mọi phiên từ ngày đầu đến nay, rồi trừ 1.', 'DR = (E1 + W − (E0 + D)) / (E0 + D): lợi suất ngày đã loại nạp (D) và rút (W) tiền.'],
+  vni:  ['VNINDEX tích luỹ', 'Nhân dồn lợi suất ngày của VNINDEX trong cùng khoảng thời gian với danh mục.', 'Dùng làm mốc so sánh cho Alpha, Beta, Correlation.'],
+  edge: ['Chênh lệch so với VNINDEX', 'Lợi suất tích luỹ của danh mục trừ lợi suất tích luỹ của VNINDEX.', 'Đơn vị là điểm phần trăm, không phải %.'],
+  ret:  ['Hiệu suất', 'Tất cả: lợi suất tích luỹ (CR) mới nhất. Theo năm: nhân dồn (1 + DR) của năm đó rồi trừ 1.', 'DR đã loại nạp/rút tiền nên không bị méo bởi dòng tiền.'],
+  profit: ['Lãi/Lỗ (VNĐ)', 'Giá trị danh mục hiện tại (E1) trừ vốn ròng đã bỏ vào (tổng nạp D − tổng rút W).', 'Theo năm: E1 cuối năm − E1 đầu năm − dòng tiền ròng phát sinh trong năm.'],
+  sharpe: ['Sharpe ratio', '(CAGR − rf) / (σ ngày × √252)', 'rf = 4%/năm. CAGR = (1 + lợi suất kỳ)^(252/n) − 1, n = số phiên của kỳ. σ ngày = độ lệch chuẩn quần thể của DR. Càng cao càng tốt; < 0 nghĩa là kém hơn lãi suất phi rủi ro.'],
+  mdd:  ['Max drawdown', 'Mức giảm sâu nhất từ đỉnh gần nhất: min((CR+1 − đỉnh trước đó) / đỉnh trước đó).', 'Tính trên chuỗi lợi suất tích luỹ trong kỳ đang chọn, nên luôn ≤ 0.'],
+  xirr: ['XIRR', 'Lãi suất năm hoá làm tổng giá trị hiện tại của mọi dòng tiền bằng 0: Σ CF / (1 + r)^(số ngày / 365) = 0.', 'Nạp (D) mang dấu âm, rút (W) dấu dương; cuối kỳ cộng giá trị danh mục E1 (dương). Theo năm: thêm E0 đầu năm (âm), trừ năm đầu tiên. Giải bằng Newton, dự phòng Brent.'],
+  alpha: ['Alpha (Jensen)', '(DR trung bình − [rf ngày + β × (VNI trung bình − rf ngày)]) × 252', 'rf ngày = 4% / 252. Là phần lợi suất năm hoá vượt mức CAPM kỳ vọng; dương nghĩa là vượt thị trường sau khi điều chỉnh rủi ro.'],
+  beta: ['Beta', 'Cov(DR, DR VNINDEX) / Var(DR VNINDEX)', 'Hiệp phương sai và phương sai quần thể (ddof=0) trên lợi suất ngày. β = 1 biến động cùng thị trường; β < 0 đi ngược thị trường.'],
+  vol:  ['Volatility', 'σ ngày của DR × √252', 'Độ lệch chuẩn quần thể (ddof=0), năm hoá bằng 252 phiên, kể cả khi kỳ chọn có số phiên lẻ.'],
+  corr: ['Correlation', 'Hệ số tương quan Pearson giữa DR danh mục và DR VNINDEX', 'Từ −1 đến +1: +1 đi cùng chiều hoàn toàn, −1 ngược chiều hoàn toàn, 0 không liên hệ.'],
+};
+function tipKey(k) {
+  const t = METRIC_INFO[k];
+  if (!t) return '';
+  const esc = x => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return esc(JSON.stringify(t));
+}
+(function initMetricTip() {
+  let tip = null, current = null;
+  function ensure() {
+    if (tip) return tip;
+    tip = document.createElement('div');
+    tip.className = 'metric-tip'; tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    return tip;
+  }
+  function show(el) {
+    let t; try { t = JSON.parse(el.getAttribute('data-tip')); } catch (e) { return; }
+    if (!Array.isArray(t)) return;
+    const box = ensure();
+    const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    box.innerHTML = `<b>${esc(t[0])}</b><div class="mt-f">${esc(t[1])}</div>` + (t[2] ? `<div class="mt-n">${esc(t[2])}</div>` : '');
+    box.style.display = 'block'; current = el;
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    let left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    let top = r.top - h - 8; if (top < 8) top = r.bottom + 8;
+    box.style.left = left + 'px'; box.style.top = top + 'px';
+  }
+  function hide() { if (tip) tip.style.display = 'none'; current = null; }
+  document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) show(el); else if (current) hide(); });
+  document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) show(el); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('scroll', hide, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+})();
+
 function renderRiskGrid(m) {
   const grid = document.getElementById('riskGrid');
   if (!grid) return;
@@ -922,19 +1005,19 @@ function renderRiskGrid(m) {
   const signed = (v, f) => v != null ? f(v) : '—';
   // Thứ tự: nhóm chính (hiệu suất, lãi/lỗ, Sharpe, max drawdown) rồi tới các chỉ số hỗ trợ
   const cards = [
-    ['Hiệu suất',     signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true],
-    ['Lãi/Lỗ (VNĐ)',  signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true],
-    ['Sharpe ratio',  signed(m.sharpe, fmtNum2),        '', true],
-    ['Max drawdown',  signed(m.maxdrawdown, fmtPct),    'neg', true],
-    ['XIRR',          signed(m.xirr, fmtPct),           (m.xirr ?? 0) >= 0 ? 'pos' : 'neg', false],
-    ['Alpha',         signed(m.alpha, fmtPct),          (m.alpha ?? 0) >= 0 ? 'pos' : 'neg', false],
-    ['Beta',          signed(m.beta, fmtNum2),          '', false],
-    ['Volatility',    signed(m.volatility, fmtPct),     '', false],
-    ['Correlation',   signed(m.correlation, fmtNum2),   '', false],
+    ['Hiệu suất',     signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true,  'ret'],
+    ['Lãi/Lỗ (VNĐ)',  signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true,  'profit'],
+    ['Sharpe ratio',  signed(m.sharpe, fmtNum2),        '', true,  'sharpe'],
+    ['Max drawdown',  signed(m.maxdrawdown, fmtPct),    'neg', true,  'mdd'],
+    ['XIRR',          signed(m.xirr, fmtPct),           (m.xirr ?? 0) >= 0 ? 'pos' : 'neg', false, 'xirr'],
+    ['Alpha',         signed(m.alpha, fmtPct),          (m.alpha ?? 0) >= 0 ? 'pos' : 'neg', false, 'alpha'],
+    ['Beta',          signed(m.beta, fmtNum2),          '', false, 'beta'],
+    ['Volatility',    signed(m.volatility, fmtPctPlain), '', false, 'vol'],
+    ['Correlation',   signed(m.correlation, fmtNum2),   '', false, 'corr'],
   ];
-  grid.innerHTML = cards.map(([lbl, val, cls, key]) => `
-    <div class="stat${key ? ' key' : ''}">
-      <div class="lbl">${lbl}</div>
+  grid.innerHTML = cards.map(([lbl, val, cls, key, tk]) => `
+    <div class="stat${key ? ' key' : ''}" data-tip="${tipKey(tk)}" tabindex="0">
+      <div class="lbl">${lbl} <span class="info" aria-hidden="true">ⓘ</span></div>
       <div class="val ${cls}">${val}</div>
     </div>`).join('');
 }
@@ -1120,7 +1203,7 @@ function initChart(hist, events) {
     topLineColor: '#f0564f', bottomLineColor: '#f0564f',
     topFillColor1: 'rgba(248,113,113,0)', topFillColor2: 'rgba(248,113,113,0)',
     bottomFillColor1: 'rgba(240,86,79,0.04)', bottomFillColor2: 'rgba(240,86,79,0.36)',
-    priceFormat: { type: 'custom', formatter: v => v.toFixed(2) + '%' },
+    priceFormat: { type: 'custom', formatter: v => fmtDec(v, 2) + '%' },
     visible: false,
   });
 
@@ -1210,7 +1293,7 @@ function initChart(hist, events) {
     candleSeries.applyOptions({
       priceFormat: state.metric === 'value'
         ? { type: 'custom', formatter: v => new Intl.NumberFormat('vi-VN').format(Math.round(v)) }
-        : { type: 'custom', formatter: v => v.toFixed(2) + '%' },
+        : { type: 'custom', formatter: v => fmtDec(v, 2) + '%' },
     });
     lineSeries.applyOptions({ priceFormat: candleSeries.options().priceFormat });
 
@@ -1322,13 +1405,13 @@ function initChart(hist, events) {
     if (!d) { tooltip.style.display = 'none'; return; }
 
     const isPct = state.metric !== 'value';
-    const fmt = v => isPct ? (v >= 0 ? '+' : '') + v.toFixed(2) + '%' : fmtVND(v);
+    const fmt = v => isPct ? fmtPctPts(v) : fmtVND(v);
 
     let rows = '';
     if (state.metric === 'dd') {
-      rows = `<div class="tt-row"><span class="tt-lbl">Drawdown</span><span class="tt-down">${d.value.toFixed(2)}%</span></div>`;
+      rows = `<div class="tt-row"><span class="tt-lbl">Drawdown</span><span class="tt-down">${fmtDec(d.value, 2)}%</span></div>`;
       const vd = param.seriesData.get(vniSeries);
-      if (vd) rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${vd.value.toFixed(2)}%</span></div>`;
+      if (vd) rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtDec(vd.value, 2)}%</span></div>`;
     } else if (state.type === 'candle') {
       const dir = d.close >= d.open ? 'tt-up' : 'tt-down';
       rows = `
@@ -1338,7 +1421,7 @@ function initChart(hist, events) {
       rows = `<div class="tt-row"><span class="tt-lbl">Danh mục</span><span>${fmt(d.value)}</span></div>`;
       const vd = param.seriesData.get(vniSeries);
       if (vd && vniSeries.options().visible) {
-        rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${(vd.value >= 0 ? '+' : '') + vd.value.toFixed(2)}%</span></div>`;
+        rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtPctPts(vd.value)}</span></div>`;
       }
     }
 
