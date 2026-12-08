@@ -43,6 +43,7 @@ BASE_DIR     = Path(__file__).resolve().parent
 PRICE_HISTORY_FILE     = BASE_DIR / "data" / "price_history.csv"      # giá thô (input/cache), KHÔNG chứa W/D hay kết quả
 DNSE_DIR                = BASE_DIR / "data" / "dnse"                  # DNSE (chạy local) đẩy lên đây, xem DNSE/publish_to_github.py
 HOLDINGS_FILE           = DNSE_DIR / "holdings_history.csv"           # SOURCE OF TRUTH: số lượng từng mã + D/W theo ngày
+DNSE_EVENTS_FILE        = DNSE_DIR / "event_manual.csv"               # chỉ để nhận diện phí lưu ký (object = FEE); không dùng tính toán nào khác
 DNSE_POSITIONS_FILE     = DNSE_DIR / "positions.csv"                  # vị thế hiện tại của DNSE, chỉ để đối chiếu dòng mới nhất
 PORTFOLIO_HISTORY_FILE  = BASE_DIR / "data" / "portfolio_history.csv"  # output: toàn bộ dữ liệu đã tính, ghi lại mỗi lần chạy
 OUTPUT_FILE  = BASE_DIR / "data" / "MyPortfolio.xlsx"                  # output: bản Excel định dạng đẹp để xem/Drive
@@ -251,6 +252,45 @@ for _, r in holdings_hist.iterrows():
 if _unmapped:
     print(f"⚠️  D/W ở các ngày chưa có phiên giao dịch (chưa có giá): {_unmapped} — chưa được tính.")
 
+
+# ── 5d. PHÍ LƯU KÝ / DỊCH VỤ TÀI KHOẢN (object = FEE trong event_manual.csv) ──
+# Phí vẫn nằm trong D (nạp thêm tiền để trả phí) nên XIRR / ProfitYear / profit_total
+# đã tính đúng. Nhưng phí là CHI PHÍ chứ không phải vốn mua cổ phiếu, nên khi tính
+# DR phải tách nó khỏi D: không đưa vào mẫu số vốn, mà trừ thẳng vào lãi/lỗ.
+def load_fee_by_session(path: Path) -> dict:
+    """{phiên giao dịch: tổng phí lưu ký}. Cùng cách gán phiên với D/W (next_trading_day)."""
+    if not path.exists():
+        print("ℹ️  Không có data/dnse/event_manual.csv — không tách được phí lưu ký khỏi D.")
+        return {}
+    ev = pd.read_csv(path, encoding="utf-8-sig")
+    ev.columns = [str(c).strip() for c in ev.columns]
+    if not {"date", "object", "deposit"} <= set(ev.columns):
+        print("⚠️  event_manual.csv thiếu cột date/object/deposit — không tách được phí lưu ký.")
+        return {}
+    ev = ev[ev["object"].astype(str).str.strip().str.upper() == "FEE"]
+    out = {}
+    for _, r in ev.iterrows():
+        amt = pd.to_numeric(r["deposit"], errors="coerce")
+        dt = pd.to_datetime(str(r["date"]).strip()[:10], errors="coerce")
+        if pd.isna(amt) or pd.isna(dt) or not amt:
+            continue
+        day = next_trading_day(dt)
+        if day is not None:
+            out[day] = out.get(day, 0.0) + float(amt)
+    return out
+
+
+_fee_by_session = load_fee_by_session(DNSE_EVENTS_FILE)
+fees_total = float(sum(_fee_by_session.values()))
+if _fee_by_session:
+    print(f"ℹ️  Phí lưu ký/dịch vụ (đã nằm trong D): {fees_total:,.0f} đ qua {len(_fee_by_session)} phiên.")
+
+# Dòng tiền thuộc về giao dịch (đã bỏ phí): T = D - W - phí; T > 0 mua ròng, T < 0 bán/cổ tức ròng.
+_dw_trade = {}
+for _day, (_d, _w) in _dw.items():
+    _t = round(_d - _w - _fee_by_session.get(_day, 0.0))
+    _dw_trade[_day] = [max(_t, 0.0), max(-_t, 0.0)]
+
 # ── 6. TÍNH E1 (VECTORIZED): E1 = Σ giá × số lượng ──────────────────────────
 df_pr["E1"] = (df_pr[stock_codes] * holdings[stock_codes]).sum(axis=1)
 
@@ -259,8 +299,9 @@ df_pr["E1"] = (df_pr[stock_codes] * holdings[stock_codes]).sum(axis=1)
 _first_idx = df_pr["date"].idxmin()
 _first_day = df_pr.loc[_first_idx, "date"]
 _first_e1  = float(df_pr.loc[_first_idx, "E1"])
-if _first_e1 > 0 and _dw.get(_first_day, [0.0, 0.0])[0] == 0:
-    _dw.setdefault(_first_day, [0.0, 0.0])[0] = _first_e1
+if _first_e1 > 0 and _dw_trade.get(_first_day, [0.0, 0.0])[0] == 0:
+    _dw.setdefault(_first_day, [0.0, 0.0])[0] += _first_e1
+    _dw_trade.setdefault(_first_day, [0.0, 0.0])[0] += _first_e1
     print(f"ℹ️  Ngày đầu {_first_day:%d/%m/%Y} không có lệnh mua: coi giá trị cổ phiếu {_first_e1:,.0f} là vốn nạp ban đầu (D).")
 
 # Bảng D/W theo (ngày, loại) — dùng chung cho cột D/W, XIRR và events
@@ -283,6 +324,12 @@ else:
 
 df_pr = df_pr.merge(wd, left_on="date_str", right_index=True, how="left")
 df_pr[["W", "D"]] = df_pr[["W", "D"]].fillna(0.0)
+
+# Chuỗi nội bộ (không xuất ra file): phí, và D/W đã tách phí — chỉ dùng cho DR
+_fee_s = df_pr["date"].map(_fee_by_session).fillna(0.0)
+_net_trade = (df_pr["D"] - df_pr["W"] - _fee_s).round()
+_d_trade = _net_trade.clip(lower=0.0)
+_w_trade = (-_net_trade).clip(lower=0.0)
 
 # Đối chiếu dòng mới nhất của holdings_history.csv với positions.csv của DNSE
 def check_against_positions(path: Path, hold_hist: pd.DataFrame, codes: list) -> None:
@@ -354,15 +401,24 @@ def build_transaction_events(hold: pd.DataFrame, codes: list, dw_by_day: dict) -
     return events
 
 
-transaction_events = build_transaction_events(holdings_hist, stock_codes, _dw)
+transaction_events = build_transaction_events(holdings_hist, stock_codes, _dw_trade)
 
 
 # ── 7. TÍNH CÁC CHỈ SỐ HIỆU SUẤT ─────────────────────────────────────────────
 df_pr["E0"] = df_pr["E1"].shift(-1)
 df_pr.loc[df_pr.index[-1], "E0"] = 0
 
-_dr_base           = df_pr["E0"] + df_pr["D"]
-df_pr["DR"]        = (((df_pr["E1"] + df_pr["W"]) - _dr_base) / _dr_base.where(_dr_base != 0)).fillna(0.0)   # không có vốn -> DR = 0
+# Phí lưu ký nằm trong D nhưng là chi phí: tách khỏi vốn (mẫu số) và trừ vào lãi/lỗ (tử số).
+#   lãi/lỗ = E1 + W_gd - E0 - D_gd - phí ;  vốn = E0 + D_gd   (D_gd/W_gd = D/W đã bỏ phí)
+# Khi không có phí thì D_gd = D, W_gd = W -> công thức y hệt cũ.
+_dr_base           = df_pr["E0"] + _d_trade
+# Không có vốn đầu tư (E1 = 0, W_gd = 0, E0 = 0 hoặc toàn bộ SL = 0) thì phí không có mẫu số
+# để chia -> DR = 0 (tránh -100% làm sập CR+1 và MaxDrawdown). Khoản phí này vẫn nằm trong
+# ProfitYear / profit_total / XIRR (do D), chỉ không hiện trong lợi suất theo thời gian (CR/Sharpe).
+_no_invested_cap   = (df_pr["E1"] == 0) & (_w_trade == 0) & (
+    (df_pr["E0"] == 0) | (holdings[stock_codes].abs().sum(axis=1) == 0)
+)
+df_pr["DR"]        = (((df_pr["E1"] + _w_trade) - _dr_base - _fee_s) / _dr_base.where((_dr_base != 0) & ~_no_invested_cap)).fillna(0.0)   # không có vốn -> DR = 0
 df_pr["DR(VNI)"]   = df_pr["VNINDEX"].div(df_pr["VNINDEX"].shift(-1)).sub(1).fillna(0)
 df_pr["DR+1"]      = df_pr["DR"] + 1
 df_pr["DR+1(VNI)"] = df_pr["DR(VNI)"] + 1
@@ -870,6 +926,7 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
         "correlation_total": safe_num(risk_total.get("correlation")),
         "xirr_total": safe_num(xirr_total),
         "profit_total": safe_num(profit_total),
+        "fees_total": safe_num(fees_total),
     }
 
     # Số lượng nắm giữ theo ngày (cùng thứ tự với history) — dùng cho biểu đồ phân bổ theo thời gian

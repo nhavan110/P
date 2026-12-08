@@ -24,7 +24,7 @@ P **không còn nhập tay**: mọi thứ về danh mục (mã, số lượng, n
 | --- | --- | --- |
 | `data/dnse/holdings_history.csv` | **Nguồn tính toán chính**: số lượng từng mã + D/W theo ngày (DNSE đẩy lên) | ❌ Không (ghi đè mỗi lần DNSE chạy) |
 | `data/dnse/positions.csv` | Vị thế hiện tại của DNSE: đối chiếu số lượng dòng mới nhất (✅ khớp / ⚠️ lệch) và lấy cột **Giá vốn trung bình** làm giá vốn hiển thị ở panel "Cổ phiếu đang nắm giữ" (mã thiếu giá vốn hiện "—", không tự ước tính) | ❌ Không |
-| `data/dnse/event_manual.csv` | Sổ sự kiện DNSE, chỉ để tra cứu, P không dùng để tính | ❌ Không |
+| `data/dnse/event_manual.csv` | Sổ sự kiện DNSE. P chỉ đọc các dòng `object = FEE` (phí lưu ký/dịch vụ) để tách phí khỏi vốn khi tính DR; không dùng cho phần nào khác | ❌ Không |
 | `data/dnse/manifest.json` | Đẩy cuối cùng, đổi là kích hoạt workflow | ❌ Không |
 | `data/price_history.csv` | Giá đóng cửa thô (các mã + VNINDEX). Mã mới sẽ được bù giá lịch sử từ API | ✅ Có (để sửa giá sai) |
 | `data/portfolio_history.csv`, `data/data.json`, `data/MyPortfolio.xlsx` | **Output**, ghi đè mỗi lần chạy | ❌ Không |
@@ -48,6 +48,20 @@ D/W rơi vào ngày nghỉ được dồn sang phiên giao dịch kế tiếp.
 được coi là vốn nạp ban đầu (D) của ngày đầu.
 - Đổi số lượng mà không có tiền (D = W = 0) được coi là cổ phiếu thưởng/chia tách trên biểu đồ.
 - E1 = Σ giá × số lượng (không còn margin).
+
+### Phí lưu ký / dịch vụ tài khoản (`FEE` trong `event_manual.csv`)
+
+Phí là tiền nạp thêm để trả nên vẫn nằm trong `D` (hoặc làm giảm `W` nếu trùng ngày bán). P nhận diện nó qua `object = FEE`:
+
+| Chỉ số | Cách tính phí |
+| --- | --- |
+| `ProfitYear`, `profit_total`, XIRR | Là dòng tiền ra (như D) → phí được tính vào lỗ |
+| `DR` / `CR` / Sharpe / MaxDrawdown | Phí **không** vào vốn: lãi/lỗ = E1 + W − E0 − D − phí, vốn = E0 + D (D, W đã bỏ phí) |
+| Lúc không giữ cổ phiếu | Không có vốn để chia nên DR = 0; phí chỉ hiện ở Profit/XIRR, không hiện ở CR |
+| `data.json` → `summary.fees_total` | Tổng phí đã trả |
+| Sự kiện dashboard | D/W đã bỏ phí nên ngày chỉ có phí + chia thưởng vẫn là `corporate_action` |
+
+Không có `FEE` (hoặc thiếu `event_manual.csv`) thì kết quả y hệt cách tính cũ.
 
 ## Các flow thường dùng
 
