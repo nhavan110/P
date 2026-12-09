@@ -108,11 +108,11 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
   → lọc/chấm điểm bằng regex → Gemini chấm 1-5 sao + viết câu bối cảnh
 ```
 
-- **Lịch chạy:** không còn cron. Chạy cùng lúc và cùng trigger với `update.yml`: khi `data/dnse/manifest.json` đổi
-  (DNSE đẩy dữ liệu, ~19:00 giờ VN) + nút **Run workflow** để chạy tay. Hai workflow chạy song song nhưng không dẫm
-  chân nhau: `news.yml` chỉ ghi `data/news_feed.json` và `data/news/`, cả hai commit bằng `pull --rebase` + push thử lại
-  tối đa 4 lần, hai job deploy dùng chung `concurrency: pages-deploy` nên xếp hàng. Máy chạy DNSE tắt thì tin cũng không
-  tự cập nhật, khi đó bấm **Run workflow** ở Update News.
+- **Lịch chạy:** không còn cron. Update News tự chạy **ngay sau khi Update Portfolio chạy xong** (trigger `workflow_run`),
+  mà Update Portfolio chạy khi `data/dnse/manifest.json` đổi (DNSE đẩy dữ liệu, ~19:00 giờ VN). Hai workflow chạy lần
+  lượt nên không tranh push hay deploy Pages. Nút **Run workflow** vẫn dùng được để chạy tay riêng tin.
+  Máy chạy DNSE tắt thì tin cũng không tự cập nhật. Lưu ý: `workflow_run` chỉ có hiệu lực khi file `news.yml` nằm trên
+  nhánh mặc định của repo, và chạy cả khi Update Portfolio lỗi.
 - **Thứ tự hiển thị:** nhiều sao trước, cùng số sao thì tin mới hơn trước (cả mục Tin nổi bật lẫn từng mục).
 - **Secret cần có:** `GEMINI_API_KEY`. Thiếu key / hết hạn mức thì bản tin vẫn ra bằng sao ước lượng từ regex
   (tab hiện cảnh báo, không làm workflow lỗi).

@@ -1933,7 +1933,7 @@ function renderCompanySheetTable() {
 
 // ── TAB 02 · TIN TỨC ────────────────────────────────────────────────────────
 // Dữ liệu nạp từ data/news_feed.json do workflow riêng "Update News" tạo (crawl/news_pipeline.py,
-// chạy cùng lúc với workflow danh mục, khi DNSE đẩy dữ liệu). Mỗi tin đã được AI chấm 1-5 sao theo mức tác động tới danh mục.
+// chạy ngay sau workflow danh mục, khi DNSE đẩy dữ liệu). Mỗi tin đã được AI chấm 1-5 sao theo mức tác động tới danh mục.
 const newsState = { loaded: false, fetchedAt: 0, data: null, section: 'all', ticker: null };
 const NEWS_REFETCH_MS = 10 * 60 * 1000;   // mở lại tab trong vòng 10 phút thì dùng bản đã tải
 const NEWS_STALE_HOURS = 36;              // chạy theo lần DNSE đẩy dữ liệu (~1 lần/ngày); quá 36 giờ là bất thường
