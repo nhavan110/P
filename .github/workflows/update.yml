@@ -66,9 +66,12 @@ jobs:
           git config user.email "actions@github.com"
           git add data/
           git diff --cached --quiet || git commit -m "Auto update portfolio $(date -u +'%Y-%m-%d %H:%M UTC')"
-          # DNSE có thể vừa đẩy file lên trong lúc workflow chạy -> rebase rồi mới push
-          git pull --rebase
-          git push
+          # DNSE hoặc workflow Update News (chạy cùng lúc) có thể vừa đẩy -> rebase rồi mới push, thử lại nếu va chạm
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
+          done
+          echo "Push thất bại sau 4 lần"; exit 1
 
   # ── Deploy GitHub Pages (thay cho workflow tự động "pages build and deployment") ──
   # Push bằng GITHUB_TOKEN ở job trên không kích hoạt được workflow/Pages build khác,
@@ -103,7 +106,7 @@ jobs:
           cp index.html _site/
           cp data/data.json _site/data/
           [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
-          # Tab "Tin tức": file do workflow riêng news.yml tạo (8h & 17h). Mỗi lần deploy thay TOÀN BỘ site
+          # Tab "Tin tức": file do workflow riêng news.yml tạo (chạy cùng lúc, cùng trigger với workflow này). Mỗi lần deploy thay TOÀN BỘ site
           # nên phải đưa kèm ở đây, nếu không tin tức sẽ biến mất mỗi khi workflow này chạy.
           [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
           touch _site/.nojekyll

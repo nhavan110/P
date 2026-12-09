@@ -1,13 +1,17 @@
 name: Update News
 
-# Workflow RIÊNG cho tab "Tin tức" — độc lập với workflow chính (update.yml, chạy theo DNSE).
+# Workflow RIÊNG cho tab "Tin tức" — tách khỏi update.yml (Update Portfolio) để lỗi bên này không kéo sập bên kia.
+# Kích hoạt GIỐNG HỆT Update Portfolio: chạy khi DNSE đẩy data/dnse/manifest.json (không còn lịch cron 8h/17h).
+# Hai workflow chạy song song nhưng không dẫm chân nhau:
+#   - news.yml chỉ ghi data/news_feed.json + data/news/, update.yml ghi các file còn lại trong data/
+#   - cả hai commit bằng pull --rebase + push có thử lại
+#   - hai job deploy dùng chung group "pages-deploy" nên xếp hàng, mỗi lần deploy lấy commit mới nhất
 # Crawl tin -> chấm sao/viết bối cảnh bằng Gemini -> data/news_feed.json -> commit -> deploy Pages.
 
 on:
-  schedule:
-    # GitHub Actions dùng giờ UTC; giờ Việt Nam = UTC+7, không có giờ mùa hè.
-    - cron: '0 1 * * *'     # 08:00 giờ VN
-    - cron: '0 10 * * *'    # 17:00 giờ VN
+  push:
+    paths:
+      - 'data/dnse/manifest.json'
   workflow_dispatch: {}      # bấm "Run workflow" để chạy tay / cập nhật tin ngay
 
 # Không cho 2 lượt chạy tin chồng nhau (vd bấm tay đúng lúc cron đang chạy)
