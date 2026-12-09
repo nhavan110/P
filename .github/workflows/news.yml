@@ -1,0 +1,120 @@
+name: Update News
+
+# Workflow RIÊNG cho tab "Tin tức" — độc lập với workflow chính (update.yml, chạy theo DNSE).
+# Crawl tin -> chấm sao/viết bối cảnh bằng Gemini -> data/news_feed.json -> commit -> deploy Pages.
+
+on:
+  schedule:
+    # GitHub Actions dùng giờ UTC; giờ Việt Nam = UTC+7, không có giờ mùa hè.
+    - cron: '0 1 * * *'     # 08:00 giờ VN
+    - cron: '0 10 * * *'    # 17:00 giờ VN
+  workflow_dispatch: {}      # bấm "Run workflow" để chạy tay / cập nhật tin ngay
+
+# Không cho 2 lượt chạy tin chồng nhau (vd bấm tay đúng lúc cron đang chạy)
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: crawl/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r crawl/requirements.txt
+
+      - name: Crawl + Gemini -> data/news_feed.json
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python crawl/news_pipeline.py
+
+      # Báo cáo ngắn (nguồn nào lỗi, model/token đã dùng, hạn mức còn lại) hiện ngay trên trang chạy workflow
+      - name: Run summary
+        if: always()
+        run: |
+          if [ -f crawl/_out/run_log.md ]; then cat crawl/_out/run_log.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # File gỡ lỗi (news_raw.json ~1MB, digest .md, run_log.md) — không commit vào repo cho nhẹ, giữ 7 ngày
+      - name: Upload debug files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: news-debug
+          path: crawl/_out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Commit kết quả + "bộ nhớ" (cache chấm sao, sổ hạn mức Gemini) để lượt sau dùng lại.
+      # Chỉ add đúng các file tin tức -> không đụng tới file của workflow chính.
+      - name: Commit and push
+        run: |
+          git config user.name "portfolio-bot"
+          git config user.email "actions@github.com"
+          git add data/news_feed.json data/news/
+          git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
+          git commit -m "Auto update news $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
+          # Workflow chính (DNSE) có thể vừa đẩy dữ liệu -> rebase rồi mới push, thử lại nếu va chạm
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
+          done
+          echo "Push thất bại sau 4 lần"; exit 1
+
+  # ── Deploy GitHub Pages ──
+  # Mỗi lần deploy thay TOÀN BỘ site, nên bước Assemble ở đây phải đưa lên đủ cả dữ liệu danh mục
+  # (data.json, companies.json) lẫn tin tức — giống hệt job deploy của update.yml.
+  # Cùng group "pages-deploy" với update.yml để 2 workflow không deploy chồng nhau.
+  deploy:
+    needs: news
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Lấy đúng nhánh (không phải commit kích hoạt) để có commit mới nhất vừa đẩy ở job trên
+      - name: Checkout latest data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      # Chỉ đưa lên các file dashboard cần. KHÔNG đưa data/dnse/, data/archive/, data/news/ (bộ nhớ nội bộ), file .py...
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp data/data.json _site/data/
+          [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
+          [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
