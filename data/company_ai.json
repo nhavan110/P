@@ -1,0 +1,98 @@
+{
+ "generated_at": "2026-12-09T23:11+07:00",
+ "model": "gemini-4-hydrogen",
+ "input_hash": "6dfb9bf9ceb8bc00",
+ "companies": {
+  "FPT": {
+   "rating": "Tích cực",
+   "headline": "Tăng trưởng bền vững, hiệu quả sinh lời cao và tài chính lành mạnh",
+   "summary": "FPT duy trì chất lượng sinh lời ấn tượng với ROE đạt 23,6% và biên lợi nhuận ròng tăng lên 13,4% trong năm 2025. Đòn bẩy tài chính ở mức an toàn với D/E 0,48 lần, hệ số thanh toán hiện hành 1,4 lần và khả năng trả lãi vay 17 lần. Dòng tiền kinh doanh đạt 10.136 tỷ đồng, giúp FCF dương 5.038 tỷ đồng dù tăng mạnh đầu tư Capex.",
+   "strengths": [
+    "ROE duy trì trên 22% liên tục nhiều năm, biên ròng cải thiện đều.",
+    "Dòng tiền tự do dồi dào, đòn bẩy thấp và thanh khoản ngắn hạn an toàn."
+   ],
+   "risks": [
+    "Tăng trưởng doanh thu 2025 chậm lại còn 11,6% so với mức 19,4% năm 2024.",
+    "Vay ngắn hạn tăng lên 19.170 tỷ đồng và biên gộp giảm nhẹ còn 36,9%."
+   ]
+  },
+  "FRT": {
+   "rating": "Trung lập",
+   "headline": "Phục hồi lợi nhuận và dòng tiền mạnh mẽ nhưng đòn bẩy còn cao",
+   "summary": "FRT ghi nhận sự phục hồi rõ nét với ROE đạt 21,9% trong năm 2025 sau giai đoạn thua lỗ năm 2023, nhờ biên gộp cải thiện lên 19,6%. Tuy nhiên, biên lợi nhuận ròng vẫn mỏng ở mức 1,6% và đòn bẩy tài chính cao với D/E 1,96 lần, toàn bộ là nợ ngắn hạn. Điểm sáng là dòng tiền kinh doanh đạt 2.747 tỷ đồng và FCF dương 2.213 tỷ đồng trong năm 2025.",
+   "strengths": [
+    "Biên lợi nhuận gộp cải thiện liên tục, đạt 19,6% trong năm 2025.",
+    "Dòng tiền tự do chuyển dương mạnh mẽ, đạt 2.213 tỷ đồng năm 2025."
+   ],
+   "risks": [
+    "Biên lợi nhuận ròng mỏng (1,6%), dễ tổn thương khi chi phí bán hàng tăng.",
+    "Nợ vay ngắn hạn cao (D/E 1,96 lần) và tồn kho chiếm 50,3% tài sản."
+   ]
+  },
+  "HPG": {
+   "rating": "Trung lập",
+   "headline": "Lợi nhuận phục hồi theo chu kỳ nhưng dòng tiền tự do còn âm",
+   "summary": "Hiệu quả sinh lời của HPG đang hồi phục từ đáy năm 2023 với ROE đạt 12,6% và biên ròng 9,9% trong năm 2025, dự phóng 2026 lên 15,5%. Đòn bẩy tài chính duy trì ở mức kiểm soát với D/E 0,7 lần và hệ số thanh toán hiện hành 1,1 lần. Do giai đoạn đầu tư Capex lớn (25.748 tỷ đồng năm 2025), dòng tiền tự do vẫn âm 8.382 tỷ đồng.",
+   "strengths": [
+    "Biên lợi nhuận gộp và ròng phục hồi liên tục từ năm 2024 đến 2025.",
+    "Tỷ lệ nợ vay trên vốn chủ sở hữu ổn định quanh mức 0,7 lần."
+   ],
+   "risks": [
+    "Dòng tiền tự do âm liên tiếp 4 năm do áp lực chi đầu tư Capex lớn.",
+    "Số ngày tồn kho tăng lên 137 ngày và thanh khoản nhanh ở mức 0,54 lần."
+   ]
+  },
+  "MBB": {
+   "rating": "Tích cực",
+   "headline": "Sinh lời dẫn đầu, chi phí vận hành tối ưu nhờ lợi thế CASA",
+   "summary": "MBB duy trì hiệu quả sinh lời cao với ROE năm 2025 đạt 20,7% và lợi nhuận sau thuế tăng trưởng 18,3%. Ngân hàng tối ưu tốt chi phí vận hành khi CIR giảm liên tục xuống 29,1%, kết hợp cùng tỷ lệ CASA cao đạt 38,2%. Tuy vậy, biên lãi ròng (NIM) thu hẹp về 3,9% và tỷ lệ bao phủ nợ xấu (LLR) giảm còn 93,8%.",
+   "strengths": [
+    "ROE duy trì trên 20% nhiều năm cùng tỷ lệ CIR thấp ở mức 29,1%.",
+    "Nền tảng tiền gửi không kỳ hạn (CASA) cao, đạt 38,2% tổng tiền gửi."
+   ],
+   "risks": [
+    "Tỷ lệ bao phủ nợ xấu (LLR) giảm mạnh xuống dưới 100%, đạt 93,8% năm 2025.",
+    "Tỷ lệ cho vay trên huy động (LDR) tăng cao lên 117,7% và NIM giảm."
+   ]
+  },
+  "MWG": {
+   "rating": "Tích cực",
+   "headline": "Tái cấu trúc hiệu quả giúp lợi nhuận và dòng tiền bứt phá",
+   "summary": "MWG phục hồi mạnh mẽ sau năm 2023 khó khăn, đưa ROE năm 2025 lên 22,9% (dự phóng 2026 đạt 25%) và biên ròng đạt 4,5%. Cấu trúc tài chính lành mạnh với D/E 0,9 lần, không có nợ dài hạn và hệ số thanh toán hiện hành 1,52 lần. Nhờ tiết giảm Capex, dòng tiền tự do duy trì dương 5.208 tỷ đồng trong năm 2025.",
+   "strengths": [
+    "ROE và biên lợi nhuận ròng phục hồi mạnh mẽ, vượt mức trước giai đoạn 2023.",
+    "Thanh khoản dồi dào, không có nợ dài hạn và dòng tiền tự do dương ổn định."
+   ],
+   "risks": [
+    "Chi phí bán hàng và quản lý vẫn chiếm 77,2% lợi nhuận gộp trong năm 2025.",
+    "Nợ vay ngắn hạn tăng lên 29.931 tỷ đồng, cần theo dõi chi phí lãi vay."
+   ]
+  },
+  "TCB": {
+   "rating": "Tích cực",
+   "headline": "Bộ đệm vốn và dự phòng vững chắc dù biên lãi ròng thu hẹp",
+   "summary": "TCB đạt ROE 15,4% và tăng trưởng lợi nhuận sau thuế 17,5% trong năm 2025, dù NIM chịu áp lực giảm về 3,7%. Ngân hàng sở hữu nền tảng vốn chủ sở hữu dày nhất nhóm với tỷ lệ VCSH/Tổng tài sản đạt 15,1%, CASA 36,6% và CIR kiểm soát ở mức 30,8%. Chất lượng tài sản được bảo vệ bởi tỷ lệ bao phủ nợ xấu LLR tăng lên 128,1%.",
+   "strengths": [
+    "Bộ đệm vốn chủ sở hữu (15,1%) và bao phủ nợ xấu (128,1%) ở mức cao.",
+    "Tỷ lệ CASA duy trì tốt (36,6%) giúp kiểm soát chi phí vốn (COF 2,9%)."
+   ],
+   "risks": [
+    "NIM thu hẹp về 3,7% và tỷ lệ cho vay trên huy động (LDR) cao 124%.",
+    "Dư nợ cho vay kinh doanh bất động sản lớn, chiếm tỷ trọng cao trong danh mục."
+   ]
+  },
+  "TCX": {
+   "rating": "Tích cực",
+   "headline": "Lợi nhuận tăng trưởng bứt phá với biên ròng vượt trội ngành chứng khoán",
+   "summary": "TCX ghi nhận tăng trưởng doanh thu 47,3% và lợi nhuận sau thuế tăng 47,6% lên 5.683 tỷ đồng trong năm 2025, với biên ròng đạt 50,7%. Vốn chủ sở hữu tăng mạnh lên 44.100 tỷ đồng giúp D/E giảm về mức an toàn 0,71 lần, toàn bộ là nợ vay ngắn hạn. Tuy nhiên, tỷ lệ chi phí lãi vay trên kết quả hoạt động vẫn ở mức 28,9%.",
+   "strengths": [
+    "Biên lợi nhuận ròng rất cao (50,7%) và lợi nhuận tăng trưởng mạnh năm 2025.",
+    "Quy mô vốn chủ sở hữu mở rộng nhanh, đưa hệ số D/E về mức 0,71 lần."
+   ],
+   "risks": [
+    "Nợ vay ngắn hạn tăng lên 31.080 tỷ đồng kéo theo chi phí lãi vay lớn.",
+    "ROE năm 2025 (16,1%) vẫn thấp hơn đáng kể so với giai đoạn 2019-2021."
+   ]
+  }
+ }
+}
