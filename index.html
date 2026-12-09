@@ -364,14 +364,6 @@
     .nw-ago{display:inline;}
   }
 
-  /* ── Thanh tóm tắt khi cuộn ── */
-  .minibar{
-    position:fixed; top:0; left:var(--side-w); right:0; z-index:20; display:none;
-    justify-content:space-between; align-items:center; gap:12px; padding:12px 32px;
-    background:rgba(10,11,11,.88); backdrop-filter:blur(10px);
-    border-bottom:1px solid var(--panel-border); font-size:15px; font-weight:600;
-  }
-  .minibar.show{display:flex;}
   button:focus-visible,select:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
 
   @media (min-width:1100px){
@@ -395,7 +387,6 @@
     nav.tabs button{flex-direction:column; gap:3px; font-size:11px; padding:8px 4px; justify-content:center; text-align:center; flex:1;}
     nav.tabs button.active::before{display:none;}
     .main{margin-left:0; padding:20px 14px 96px;}
-    .minibar{left:0; padding:10px 16px;}
     h1{font-size:22px;}
     .hero{padding:20px 18px; border-radius:20px; flex-direction:column; align-items:stretch; gap:18px;}
     .hero-stats{padding:16px 0 0; border-left:none; border-top:1px solid rgba(255,255,255,.1); gap:0;}
@@ -631,7 +622,6 @@ function render(json) {
   buildPositionsTable(pos.items ?? [], hist);
   buildAllocation(pos.items ?? []);
   initAllocPanel(json);
-  initMiniBar(s, arr);
   wireRiskPanel(s, hist);
 
   try {
@@ -982,7 +972,7 @@ function initAllocPanel(json) {
   apply();
 }
 
-// ── VÒNG PHÂN BỔ, SPARKLINE, MINI-BAR ───────────────────────────────────────
+// ── VÒNG PHÂN BỔ, SPARKLINE ───────────────────────────────────────
 const ALLOC_COLORS = ['#22c58b','#3b82f6','#8b5cf6','#f5a524','#facc15','#ec4899','#14b8a6','#9ca3af'];
 
 function buildAllocation(items) {
@@ -1020,20 +1010,6 @@ function sparkline(sym, hist) {
   const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
   const up = pts[pts.length - 1] >= pts[0];
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? '#22c58b' : '#f0564f'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${d}"/></svg>`;
-}
-
-// Thanh tóm tắt dính trên cùng: hiện khi thẻ giá trị ở Tổng quan cuộn khỏi màn hình.
-function initMiniBar(s, arr) {
-  const hero = document.getElementById('heroCard');
-  if (!hero || !('IntersectionObserver' in window)) return;
-  let bar = document.getElementById('miniBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'miniBar'; bar.className = 'minibar'; document.body.appendChild(bar); }
-  const cr = s.cumulative_return ?? 0;
-  bar.innerHTML = `<span>${fmtVND(s.portfolio_value ?? 0)}</span><span class="${cr >= 0 ? 'pos' : 'neg'}">${arr(cr)} ${fmtPct(cr)}</span>`;
-  new IntersectionObserver(([e]) => {
-    const onOverview = document.getElementById('page-overview').classList.contains('active');
-    bar.classList.toggle('show', !e.isIntersecting && onOverview);
-  }).observe(hero);
 }
 
 // ── RỦI RO & HIỆU SUẤT (dropdown chọn Tất cả / theo từng năm) ──────────────
