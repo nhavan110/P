@@ -547,6 +547,7 @@ function render(json) {
         <select class="year-select" id="metricSeg">
           <option value="value">Giá trị (đ)</option>
           <option value="pct">% Tích lũy</option>
+          <option value="profit">Tích lũy (đ)</option>
           <option value="dd">Drawdown (%)</option>
         </select>
         <select class="year-select" id="typeSeg">
@@ -1189,7 +1190,7 @@ function initChart(hist, events, baseDate) {
   // Mốc 0%: thêm điểm xuất phát là phiên liền trước phiên đầu tiên (vd: 30/11), danh mục và VNINDEX đều 0%,
   // để biến động của phiên đầu tiên (01/12) hiện đúng thay vì bị coi là mốc.
   if (baseDate && String(baseDate) < String(hist[0].date)) {
-    hist = [{ date: baseDate, E1: hist[0].E1 ?? 0, CR: 0, 'CR(VNI)': 0, D: 0, W: 0 }, ...hist];
+    hist = [{ date: baseDate, E1: hist[0].E1 ?? 0, CR: 0, 'CR(VNI)': 0, D: 0, W: 0, _base: true }, ...hist];
   }
 
   // 0. Map ngày → sự kiện (gộp sẵn theo ngày ở backend). Mỗi event có "category":
@@ -1211,8 +1212,11 @@ function initChart(hist, events, baseDate) {
   }
 
   // 1. Chuẩn hoá dữ liệu ngày: giá trị danh mục (VNĐ) và % lợi nhuận tích lũy
+  // Tích lũy (đ) = giá trị danh mục − vốn ròng đã bỏ vào (tổng nạp D − tổng rút W); điểm mốc luôn = 0.
+  let netCapital = 0;
   const daily = hist.map(r => ({
     date: r.date,
+    profit: r._base ? 0 : (netCapital += (r.D ?? 0) - (r.W ?? 0), (r.E1 ?? 0) - netCapital),
     value: r.E1 ?? 0,
     pct: (r.CR ?? 0) * 100,
     vniPct: (r['CR(VNI)'] ?? 0) * 100,
@@ -1251,7 +1255,7 @@ function initChart(hist, events, baseDate) {
       return { time: d.date, open, high: Math.max(open, close), low: Math.min(open, close), close };
     });
   }
-  const dailyOHLC = { value: toOHLC('value'), pct: toOHLC('pct') };
+  const dailyOHLC = { value: toOHLC('value'), pct: toOHLC('pct'), profit: toOHLC('profit') };
   const dailyVniOHLC = toOHLC('vniPct');
 
   function periodKey(dateStr, tf) {
@@ -1360,7 +1364,7 @@ function initChart(hist, events, baseDate) {
   // lần truy cập gần nhất; chỉ nhận giá trị hợp lệ, còn lại dùng mặc định.
   const savedChartPrefs = loadPref(PREFS_KEY_CHART) || {};
   const state = {
-    metric: ['value', 'pct', 'dd'].includes(savedChartPrefs.metric) ? savedChartPrefs.metric : 'value',
+    metric: ['value', 'pct', 'profit', 'dd'].includes(savedChartPrefs.metric) ? savedChartPrefs.metric : 'value',
     type:   ['candle', 'line'].includes(savedChartPrefs.type) ? savedChartPrefs.type : 'candle',
     tf:     ['D', 'W', 'M', 'Q', 'H', 'Y'].includes(savedChartPrefs.tf) ? savedChartPrefs.tf : 'D',
     vni:    savedChartPrefs.vni !== false,   // bật/tắt đường VNINDEX (bấm vào chú giải)
@@ -1378,7 +1382,7 @@ function initChart(hist, events, baseDate) {
   syncSelectUI('tfSeg', state.tf);
 
   function currentData() {
-    const src = state.metric === 'value' ? dailyOHLC.value : dailyOHLC.pct;
+    const src = dailyOHLC[state.metric] || dailyOHLC.pct;
     return aggregate(src, state.tf);
   }
   function currentVniData() {
@@ -1495,7 +1499,7 @@ function initChart(hist, events, baseDate) {
     }
 
     candleSeries.applyOptions({
-      priceFormat: state.metric === 'value'
+      priceFormat: (state.metric === 'value' || state.metric === 'profit')
         ? { type: 'custom', formatter: v => new Intl.NumberFormat('vi-VN').format(Math.round(v)) }
         : { type: 'custom', formatter: v => fmtDec(v, 2) + '%' },
     });
@@ -1644,7 +1648,7 @@ function initChart(hist, events, baseDate) {
     const d = param.seriesData.get(activeSeries);
     if (!d) { tooltip.style.display = 'none'; return; }
 
-    const isPct = state.metric !== 'value';
+    const isPct = state.metric === 'pct' || state.metric === 'dd';
     const fmt = v => isPct ? fmtPctPts(v) : fmtVND(v);
 
     let rows = '';
@@ -1658,7 +1662,7 @@ function initChart(hist, events, baseDate) {
         <div class="tt-row"><span class="tt-lbl">Mở</span><span>${fmt(d.open)}</span></div>
         <div class="tt-row"><span class="tt-lbl">Đóng</span><span class="${dir}">${fmt(d.close)}</span></div>`;
     } else {
-      rows = `<div class="tt-row"><span class="tt-lbl">Danh mục</span><span>${fmt(d.value)}</span></div>`;
+      rows = `<div class="tt-row"><span class="tt-lbl">${state.metric === 'profit' ? 'Tích lũy' : 'Danh mục'}</span><span>${fmt(d.value)}</span></div>`;
       const vd = param.seriesData.get(vniSeries);
       if (vd && state.vni && vniSeries.options().visible) {
         rows += `<div class="tt-row"><span class="tt-lbl">VNINDEX</span><span>${fmtPctPts(vd.value)}</span></div>`;
