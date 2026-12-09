@@ -1,11 +1,12 @@
 name: Update News
 
 # Workflow RIÊNG cho tab "Tin tức" — tách khỏi update.yml (Update Portfolio) để lỗi bên này không kéo sập bên kia.
-# Chạy NGAY SAU Update Portfolio: khi workflow đó chạy xong (kể cả job deploy của nó), workflow này tự bắt đầu.
-# Nhờ vậy hai bên không bao giờ chạy chồng nhau (không tranh push, không tranh deploy Pages).
-# Update Portfolio lại chạy khi DNSE đẩy data/dnse/manifest.json, nên tin cập nhật cùng nhịp với danh mục.
-# Chạy cả khi Update Portfolio lỗi, để tin vẫn ra. Muốn chỉ chạy khi nó thành công: thêm vào job `news`
-#   if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+# Tự chạy khi Update Portfolio chạy xong, NHƯNG CHỈ khi lượt Update Portfolio đó do DNSE đẩy dữ liệu mới
+# (event gốc = push vào data/dnse/manifest.json). Nếu Update Portfolio được bấm "Run workflow" thủ công thì
+# Update News KHÔNG tự chạy theo. Ngược lại, bấm tay Update News cũng không kích hoạt Update Portfolio.
+# Vẫn chạy nối đuôi (không chạy song song) nên hai bên không tranh push / deploy Pages.
+# Chạy cả khi Update Portfolio lỗi, để tin vẫn ra. Muốn chỉ chạy khi nó thành công: thêm vào điều kiện `if` của job `news`
+#   && github.event.workflow_run.conclusion == 'success'
 # Crawl tin -> chấm sao/viết bối cảnh bằng Gemini -> data/news_feed.json -> commit -> deploy Pages.
 
 on:
@@ -24,6 +25,10 @@ permissions:
 
 jobs:
   news:
+    # Chạy tay (workflow_dispatch) thì luôn chạy. Chạy theo workflow_run thì chỉ khi lượt Update Portfolio
+    # gốc được kích hoạt bởi `push` (DNSE đẩy manifest.json), không phải bởi bấm tay (`workflow_dispatch`).
+    # Job này bị bỏ qua -> build-site và deploy (needs: news) cũng tự bị bỏ qua.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

@@ -109,7 +109,7 @@ jobs:
           cp index.html _site/
           cp data/data.json _site/data/
           [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
-          # Tab "Tin tức": file do workflow riêng news.yml tạo (chạy ngay sau workflow này, kích hoạt bằng workflow_run). Mỗi lần deploy thay TOÀN BỘ site
+          # Tab "Tin tức": file do workflow riêng news.yml tạo (chạy ngay sau workflow này khi DNSE đẩy dữ liệu — workflow_run, chỉ với lượt chạy do push; bấm tay thì không). Mỗi lần deploy thay TOÀN BỘ site
           # nên phải đưa kèm ở đây, nếu không tin tức sẽ biến mất mỗi khi workflow này chạy.
           [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
           touch _site/.nojekyll
