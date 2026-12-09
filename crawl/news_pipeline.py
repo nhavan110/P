@@ -35,6 +35,7 @@ from pydantic import BaseModel
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 PT = ZoneInfo("America/Los_Angeles")
 NOW = datetime.now(timezone.utc)
+TAKEAWAY_HOURS = 24        # 'Điều cần chú ý hôm nay' chỉ dựa trên tin mới ra trong khoảng này tính từ lúc chạy
 
 # ---- Đường dẫn (tính từ thư mục gốc repo, chạy từ đâu cũng được) ----
 ROOT = Path(__file__).resolve().parent.parent
@@ -697,9 +698,9 @@ class Rate(BaseModel):
     e: str = ""            # nhãn sự kiện (gộp tin cùng chuyện)
 
 ENRICH_PROMPT = f"""Bạn viết bản tin ngắn cho nhà đầu tư cá nhân Việt Nam (danh mục: {PORTFOLIO}). Hôm nay {NOW.astimezone(VN_TZ):%d/%m/%Y}.
-Dữ liệu là mảng JSON các tin đã chọn: i = số thứ tự, s = sao, c = mục, t = tiêu đề, src = nguồn, k = đoạn trích (nếu có).
+Dữ liệu là mảng JSON các tin đã chọn: i = số thứ tự, s = sao, c = mục, t = tiêu đề, src = nguồn, k = đoạn trích (nếu có), h = số giờ kể từ lúc tin được đăng.
 Với MỖI tin viết x = đúng 1 câu tiếng Việt (<= 25 từ) nêu bối cảnh/ý nghĩa của tin; nếu tin có thể tác động tới mã trong danh mục thì nói rõ bằng chữ "có thể". Chỉ dựa vào tiêu đề/đoạn trích: KHÔNG bịa số liệu, tên, URL; tiêu đề mơ hồ thì chỉ nêu đúng điều tiêu đề nói.
-takeaways = tối đa 3 câu (<= 25 từ mỗi câu) về điều đáng chú ý nhất cho danh mục hôm nay.
+takeaways = tối đa 3 câu (<= 25 từ mỗi câu) về điều đáng chú ý nhất cho danh mục hôm nay. CHỈ dùng các tin có h <= {TAKEAWAY_HOURS} (tin mới trong {TAKEAWAY_HOURS} giờ qua), tuyệt đối không dùng tin có h lớn hơn. Nếu không có tin nào như vậy thì takeaways = [].
 Dữ liệu:
 """
 
@@ -815,7 +816,9 @@ def build_feed(tri, meta):
 SNIPPET_CHARS = 160
 
 def run_enrich(keys, tri, meta, router):
-    ck = hashlib.sha1("|".join(sorted(keys)).encode()).hexdigest()[:16]
+    age_h = lambda k: (NOW - meta[k]["published_utc"]).total_seconds() / 3600
+    recent = sorted(k for k in keys if age_h(k) <= TAKEAWAY_HOURS)       # tin trong 24 giờ qua (mốc = lúc chạy code)
+    ck = hashlib.sha1(("|".join(sorted(keys)) + "#" + "|".join(recent)).encode()).hexdigest()[:16]
     p = ENRICH_CACHE_FILE
     if p.exists():
         try:
@@ -825,7 +828,7 @@ def run_enrich(keys, tri, meta, router):
     rows = []
     for n, k in enumerate(keys, 1):
         it = meta[k]
-        r = {"i": n, "s": tri[k]["s"], "c": tri[k]["c"], "t": it["title"], "src": it["source"]}
+        r = {"i": n, "s": tri[k]["s"], "c": tri[k]["c"], "t": it["title"], "src": it["source"], "h": round(age_h(k), 1)}
         if it.get("snippet"): r["k"] = it["snippet"][:SNIPPET_CHARS]
         rows.append(r)
     prompt = ENRICH_PROMPT + json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
@@ -836,7 +839,7 @@ def run_enrich(keys, tri, meta, router):
         print(f"  ⚠️ {e}\n     → hiển thị không có câu bối cảnh"); return {}, [], None
     d = _dump(data)
     ctx = {keys[x["i"] - 1]: x["x"].strip() for x in map(_dump, d["items"]) if 1 <= x["i"] <= len(keys)}
-    take = [t.strip() for t in d["takeaways"]][:3]
+    take = [t.strip() for t in d["takeaways"] if t.strip()][:3] if recent else []   # không có tin 24h qua -> không hiện ô
     p.parent.mkdir(parents=True, exist_ok=True)
     json.dump({"key": ck, "ctx": ctx, "takeaways": take, "model": model}, open(p, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"Tầng 2: {len(ctx)}/{len(keys)} tin có bối cảnh ({model})")
