@@ -87,7 +87,7 @@ bấm **Run workflow** trên tab Actions để chạy tay bất cứ lúc nào.
 `data/companies.json` lên GitHub Pages, thay cho workflow tự động “pages build and deployment”.
 **Cài đặt 1 lần:** Settings → Pages → Build and deployment → Source = **GitHub Actions**.
 Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lên site.
-- Cần 2 secret trong repo Settings → Secrets → Actions:
+- Cần các secret sau trong repo Settings → Secrets → Actions (`GEMINI_API_KEY` chỉ dành cho workflow tin tức, xem mục "Tab Tin tức" bên dưới):
     - `GOOGLE_SERVICE_ACCOUNT_JSON`: toàn bộ nội dung file JSON service
     account (copy nguyên khối, kể cả dấu `{ }`)
     - `GOOGLE_DRIVE_FOLDER_ID`: chỉ phần ID trong URL folder Drive, không phải
@@ -96,6 +96,36 @@ Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lê
     account (`xxx@xxx.iam.gserviceaccount.com`, xem trong file JSON), và
     **Google Drive API phải được enable** trong Google Cloud Console cho
     project chứa service account đó.
+
+## Tab Tin tức (workflow riêng)
+
+Tab **Tin tức** (ngay sau Tổng quan) hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
+("Update News") tạo ra — độc lập với workflow chính ở trên.
+
+```
+crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (index.html)
+  RSS (CafeF, Vietstock, VnEconomy, Reuters/Bloomberg qua Google News...)
+  → lọc/chấm điểm bằng regex → Gemini chấm 1-5 sao + viết câu bối cảnh
+```
+
+- **Lịch chạy:** 08:00 và 17:00 giờ VN (cron `0 1 * * *` và `0 10 * * *` theo UTC) + nút **Run workflow** để chạy tay.
+  GitHub có thể trễ vài phút đến vài chục phút so với giờ hẹn khi hệ thống đông.
+- **Secret cần có:** `GEMINI_API_KEY`. Thiếu key / hết hạn mức thì bản tin vẫn ra bằng sao ước lượng từ regex
+  (tab hiện cảnh báo, không làm workflow lỗi).
+- **Deploy:** mỗi lần deploy Pages thay *toàn bộ* site, nên cả `update.yml` lẫn `news.yml` đều đưa lên đủ
+  `index.html`, `data.json`, `companies.json`, `news_feed.json`; hai job deploy dùng chung `concurrency: pages-deploy`.
+  Sửa `index.html` thì phải chạy 1 trong 2 workflow (vd bấm Run workflow ở Update News) để site lên bản mới.
+- **Bộ nhớ giữa các lượt (`data/news/`, được commit lại sau mỗi lần chạy — không xóa):**
+  `triage_cache.json` (tin đã chấm sao, giữ 14 ngày), `enrich_cache.json`, `gemini_usage.json`
+  (sổ hạn mức Gemini theo ngày, khớp giờ reset của Google). Runner GitHub bị xóa sau mỗi lần chạy nên thiếu các file
+  này thì mỗi lượt sẽ tốn thêm request.
+- **Gỡ lỗi:** trang chạy workflow có bản tóm tắt (nguồn nào lỗi, model/token đã dùng, hạn mức còn lại) và
+  artifact `news-debug` (giữ 7 ngày: `news_raw.json`, digest `.md`, `run_log.md`).
+- **Chỉnh bộ lọc/prompt/nguồn:** sửa trong `crawl/news_pipeline.py` (danh mục mã ở `WATCHLIST`, nguồn ở `SOURCES`).
+  `crawl/news_preview_v6.ipynb` là notebook gốc để thử nghiệm; muốn thử bộ lọc mà không crawl lại:
+  `NEWS_LOAD_FROM_JSON=crawl/_out/news_raw.json python crawl/news_pipeline.py`.
+- **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
+  `#news`, `#table`... vẫn ưu tiên hơn giá trị đã nhớ.
 
 ## Lưu ý / bẫy hay gặp
 
