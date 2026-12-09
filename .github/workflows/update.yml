@@ -69,6 +69,15 @@ jobs:
       - name: Fetch company financials (tab Phân tích doanh nghiệp)
         run: python fetch_company_financials.py
 
+      # Đánh giá AI cho tab Doanh nghiệp: GỘP tất cả mã vào 1 request Gemini (đọc sheet chi_so_tai_chinh
+      # trong data/companies.json) -> data/company_ai.json. Dữ liệu không đổi thì 0 request; thiếu key/lỗi thì bỏ qua, không làm lỗi workflow.
+      - name: Gemini đánh giá doanh nghiệp (tab Doanh nghiệp)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install google-genai
+          python company_ai.py
+
       - name: Commit and push updated data
         run: |
           git config user.name "portfolio-bot"
@@ -109,6 +118,7 @@ jobs:
           cp index.html _site/
           cp data/data.json _site/data/
           [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
+          [ -f data/company_ai.json ] && cp data/company_ai.json _site/data/ || echo "Không có company_ai.json, bỏ qua"
           # Tab "Tin tức": file do workflow riêng news.yml tạo (chạy ngay sau workflow này khi DNSE đẩy dữ liệu — workflow_run, chỉ với lượt chạy do push; bấm tay thì không). Mỗi lần deploy thay TOÀN BỘ site
           # nên phải đưa kèm ở đây, nếu không tin tức sẽ biến mất mỗi khi workflow này chạy.
           [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
