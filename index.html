@@ -1933,10 +1933,10 @@ function renderCompanySheetTable() {
 
 // ── TAB 02 · TIN TỨC ────────────────────────────────────────────────────────
 // Dữ liệu nạp từ data/news_feed.json do workflow riêng "Update News" tạo (crawl/news_pipeline.py,
-// chạy tự động 8:00 và 17:00 giờ VN). Mỗi tin đã được AI chấm 1-5 sao theo mức tác động tới danh mục.
+// chạy cùng lúc với workflow danh mục, khi DNSE đẩy dữ liệu). Mỗi tin đã được AI chấm 1-5 sao theo mức tác động tới danh mục.
 const newsState = { loaded: false, fetchedAt: 0, data: null, section: 'all', ticker: null };
 const NEWS_REFETCH_MS = 10 * 60 * 1000;   // mở lại tab trong vòng 10 phút thì dùng bản đã tải
-const NEWS_STALE_HOURS = 26;              // lịch chạy cách nhau tối đa 15 giờ; quá 26 giờ là bất thường
+const NEWS_STALE_HOURS = 36;              // chạy theo lần DNSE đẩy dữ liệu (~1 lần/ngày); quá 36 giờ là bất thường
 
 const NW_TZ = 'Asia/Ho_Chi_Minh';
 const nwFmtHM  = new Intl.DateTimeFormat('en-GB', { timeZone: NW_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -2072,6 +2072,8 @@ function renderNews() {
 }
 
 const nwByTime = (a, b) => (nwDate(b.time)?.getTime() || 0) - (nwDate(a.time)?.getTime() || 0);   // mới nhất trước
+// Xếp theo mức quan trọng: nhiều sao trước; cùng số sao thì tin mới hơn trước
+const nwByRank = (a, b) => (+b.stars || 0) - (+a.stars || 0) || nwByTime(a, b);
 function nwHasTicker(r) { return !newsState.ticker || (r.tickers || []).includes(newsState.ticker); }
 
 function renderNewsFilters() {
@@ -2106,7 +2108,7 @@ function renderNewsBody() {
   const d = newsState.data;
   const body = document.getElementById('nwBody');
   if (!d || !body) return;
-  const hl = (d.highlights || []).filter(nwHasTicker);
+  const hl = (d.highlights || []).filter(nwHasTicker).sort(nwByRank);
   const titleOf = key => (d.sections.find(s => s.key === key) || {}).title || '';
   let html = '';
 
@@ -2115,16 +2117,16 @@ function renderNewsBody() {
     const blocks = [];
     if (hl.length) blocks.push(nwPanel('Tin nổi bật', hl, r => titleOf(r.section)));
     d.sections.forEach(s => {
-      const items = (s.items || []).filter(nwHasTicker).sort(nwByTime);
+      const items = (s.items || []).filter(nwHasTicker).sort(nwByRank);
       if (items.length) blocks.push(nwPanel(s.title, items));
     });
     if (blocks.length) html += `<div class="nw-secs">${blocks.join('')}</div>`;
   } else {
-    // đang lọc 1 mục: gộp tin nổi bật thuộc mục đó vào cùng danh sách, mới nhất trước
+    // đang lọc 1 mục: gộp tin nổi bật thuộc mục đó vào cùng danh sách, nhiều sao trước (cùng sao thì mới nhất trước)
     const sec = d.sections.find(s => s.key === newsState.section);
     const items = [...(d.highlights || []).filter(r => r.section === newsState.section), ...((sec && sec.items) || [])]
       .filter(nwHasTicker)
-      .sort(nwByTime);
+      .sort(nwByRank);
     if (items.length) html += `<div class="nw-secs">${nwPanel(sec ? sec.title : '', items)}</div>`;
   }
 
