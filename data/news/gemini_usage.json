@@ -1,1 +1,1 @@
-{"day": "2026-12-09", "used": {"gemini-4-hydrogen": 15, "gemini-3.8-flash": 10, "gemini-3.6-flash": 1}, "dead": {}, "flags": {}}
+{"day": "2026-12-09", "used": {"gemini-4-hydrogen": 20, "gemini-3.8-flash": 12, "gemini-3.6-flash": 2}, "dead": {"gemini-4-hydrogen": "hết quota ngày / không có free tier"}, "flags": {}}
