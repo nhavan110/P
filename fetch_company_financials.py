@@ -14,6 +14,12 @@ Script tải từng file, đọc toàn bộ sheet bằng openpyxl (giá trị đ
 công thức), rồi ghi ra data/companies.json để trang web (tab "Phân tích doanh
 nghiệp") đọc tĩnh — không gọi Google Drive API trực tiếp từ trình duyệt.
 
+Lưu ý về công thức: file .xlsx tạo bằng code (openpyxl, pandas...) có ô công thức
+nhưng KHÔNG lưu sẵn giá trị tính được. Excel tự tính lại khi mở nên người dùng vẫn
+thấy số, còn openpyxl (data_only=True) chỉ đọc giá trị lưu sẵn -> ra None/trống.
+Vì vậy nếu phát hiện ô công thức chưa có giá trị, script nhờ LibreOffice (nếu có
+cài, lệnh `soffice`) tính lại một bản sao rồi lấy giá trị bù vào các ô còn trống.
+
 Biến môi trường cần có:
   GOOGLE_SERVICE_ACCOUNT_JSON        (dùng chung với upload_to_drive.py)
   GOOGLE_DRIVE_COMPANIES_FOLDER_ID   ID của folder "đc/" (share quyền Viewer
@@ -26,11 +32,15 @@ không chặn phần cập nhật portfolio chính khi tính năng này chưa đ
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, date
 from pathlib import Path
 
 import openpyxl
+from openpyxl.cell.cell import MergedCell
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -90,32 +100,107 @@ def cell_to_json(value):
     return value
 
 
-def fill_merged_cells(ws):
-    """Điền giá trị ô gốc của các vùng merge vào toàn bộ vùng, để không bị
-    mất dữ liệu khi đọc theo hàng/cột."""
+def fill_merged_cells(ws, rows):
+    """Điền giá trị ô gốc của các vùng merge vào toàn bộ vùng trong `rows`, để không
+    bị mất dữ liệu khi đọc theo hàng/cột. (Ghi vào danh sách `rows`, KHÔNG ghi vào ô
+    của worksheet vì MergedCell.value của openpyxl là chỉ-đọc.)"""
     for merged_range in list(ws.merged_cells.ranges):
         min_row, min_col = merged_range.min_row, merged_range.min_col
         max_row, max_col = merged_range.max_row, merged_range.max_col
-        top_left = ws.cell(row=min_row, column=min_col).value
+        top_left = rows[min_row - 1][min_col - 1] if min_row <= len(rows) and min_col <= len(rows[min_row - 1]) else None
         for r in range(min_row, max_row + 1):
             for c in range(min_col, max_col + 1):
-                if r == min_row and c == min_col:
+                if (r, c) == (min_row, min_col):
                     continue
-                ws.cell(row=r, column=c).value = top_left
+                if r <= len(rows) and c <= len(rows[r - 1]):
+                    rows[r - 1][c - 1] = top_left
 
 
-def read_workbook_sheets(xlsx_bytes):
+def count_uncached_formulas(xlsx_bytes):
+    """Đếm ô công thức chưa có giá trị lưu sẵn (đọc data_only ra None)."""
+    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
+    wb_v = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+    total = 0
+    for ws in wb_f.worksheets:
+        ws_v = wb_v[ws.title]
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f" and ws_v[c.coordinate].value is None:
+                    total += 1
+    return total
+
+
+def recalc_with_libreoffice(xlsx_bytes, timeout=180):
+    """Nhờ LibreOffice mở file rồi lưu lại -> các ô công thức có giá trị tính sẵn.
+    Trả về bytes xlsx mới, hoặc None nếu không có LibreOffice / chuyển đổi lỗi."""
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        print("⚠️  Không tìm thấy LibreOffice (soffice) -> không tính lại được công thức.")
+        return None
+    try:
+        with tempfile.TemporaryDirectory(prefix="recalc_") as tmp:
+            tmp = Path(tmp)
+            (tmp / "in").mkdir()
+            (tmp / "out").mkdir()
+            src = tmp / "in" / "book.xlsx"
+            src.write_bytes(xlsx_bytes)
+            env = os.environ.copy()
+            env.setdefault("SAL_USE_VCLPLUGIN", "svp")
+            subprocess.run(
+                [
+                    soffice,
+                    f"-env:UserInstallation={(tmp / 'profile').as_uri()}",
+                    "--headless", "--calc",
+                    "--convert-to", "xlsx:Calc MS Excel 2007 XML",
+                    "--outdir", str(tmp / "out"),
+                    str(src),
+                ],
+                check=True, timeout=timeout, capture_output=True, env=env,
+            )
+            out = tmp / "out" / "book.xlsx"
+            return out.read_bytes() if out.exists() else None
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️  LibreOffice tính lại công thức thất bại: {e}")
+        return None
+
+
+def _is_error_value(v):
+    return isinstance(v, str) and v.startswith("#") and v.endswith(("!", "?", "A"))
+
+
+def read_workbook_sheets(xlsx_bytes, label=""):
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+
+    # Công thức chưa có giá trị lưu sẵn -> tính lại bằng LibreOffice rồi bù vào ô trống.
+    wb_re = None
+    missing = count_uncached_formulas(xlsx_bytes)
+    if missing:
+        print(f"ℹ️  {label}: {missing} ô công thức chưa có giá trị lưu sẵn -> tính lại bằng LibreOffice")
+        recalculated = recalc_with_libreoffice(xlsx_bytes)
+        if recalculated:
+            wb_re = openpyxl.load_workbook(io.BytesIO(recalculated), data_only=True)
+
     sheets = []
     for name in wb.sheetnames:
         ws = wb[name]
         if ws.max_row == 1 and ws.max_column == 1 and ws.cell(1, 1).value is None:
             continue  # bỏ qua sheet trống
-        fill_merged_cells(ws)
+
+        if wb_re is not None and name in wb_re.sheetnames:
+            ws_re = wb_re[name]
+            for row in ws.iter_rows():
+                for c in row:
+                    if isinstance(c, MergedCell) or c.value is not None:
+                        continue  # giữ nguyên giá trị đã có sẵn trong file
+                    v = ws_re[c.coordinate].value
+                    if v is not None and not _is_error_value(v):
+                        c.value = v
+
         rows = [
             [cell_to_json(v) for v in row]
             for row in ws.iter_rows(values_only=True)
         ]
+        fill_merged_cells(ws, rows)
         # bỏ các hàng hoàn toàn trống ở cuối
         while rows and all(v is None for v in rows[-1]):
             rows.pop()
@@ -181,7 +266,7 @@ def main():
 
         try:
             xlsx_bytes = download_xlsx_bytes(drive, target)
-            sheets = read_workbook_sheets(xlsx_bytes)
+            sheets = read_workbook_sheets(xlsx_bytes, label=ticker)
         except Exception as e:  # noqa: BLE001 - báo lỗi nhưng vẫn xử lý các mã khác
             print(f"❌ {ticker}: lỗi khi tải/đọc file '{target['name']}': {e}", file=sys.stderr)
             continue
