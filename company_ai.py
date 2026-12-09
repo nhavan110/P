@@ -6,17 +6,18 @@ duy nhất (1 request Gemini cho cả danh sách mã), rồi ghi kết quả ra 
 để trang web đọc tĩnh (mỗi mã hiện thành 1 ô kèm đánh giá).
 
 Tiết kiệm hạn mức:
-  - Chỉ gọi Gemini khi dữ liệu chi_so_tai_chinh (hoặc prompt) thay đổi so với lần trước
-    (so sánh hash lưu trong company_ai.json). Không đổi -> 0 request.
-  - Một lượt chạy bình thường = 1 request. Chỉ khi model lỗi mới thử model kế tiếp trong
-    MODEL_CHAIN (tối đa len(MODEL_CHAIN) request).
+  - Mỗi mã có hash riêng của sheet chi_so_tai_chinh, lưu trong company_ai.json. Chỉ mã MỚI
+    hoặc có dữ liệu THAY ĐỔI so với lần đánh giá trước mới được gửi đi; mã không đổi giữ
+    nguyên đánh giá cũ. Không mã nào đổi -> 0 request.
+  - Các mã cần đánh giá lại được gộp vào 1 request. Chỉ khi model lỗi mới thử model kế tiếp
+    trong MODEL_CHAIN.
 
 Không bao giờ làm lỗi workflow: thiếu key / hết hạn mức / output hỏng -> giữ nguyên
 company_ai.json cũ và thoát mã 0.
 
 Biến môi trường:
   GEMINI_API_KEY   (bắt buộc để gọi Gemini; thiếu thì bỏ qua)
-  COMPANY_AI_FORCE=1   bỏ qua kiểm tra hash, buộc gọi lại
+  COMPANY_AI_FORCE=1   bỏ qua kiểm tra hash, buộc đánh giá lại tất cả mã (vd sau khi sửa prompt)
 """
 
 import hashlib
@@ -35,7 +36,6 @@ RATIO_SHEET = "chi_so_tai_chinh"
 # Cùng chuỗi model với crawl/news_pipeline.py (mạnh -> yếu)
 MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
 
-PROMPT_VERSION = "v1"   # đổi khi sửa prompt/schema để buộc đánh giá lại
 VN_TZ = timezone(timedelta(hours=7))
 RATINGS = ["Tích cực", "Trung lập", "Thận trọng"]
 
@@ -198,14 +198,16 @@ def call_gemini(prompt, expected):
 
 # ───────────────────────── main ─────────────────────────
 
+def table_hash(text):
+    """Hash nội dung đã rút gọn/làm tròn của sheet chi_so_tai_chinh (không dính dấu thời gian hay nhiễu số thực)."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def main():
     tables = load_ratio_tables()
     if not tables:
         print("ℹ️  Không có dữ liệu chi_so_tai_chinh trong data/companies.json — bỏ qua đánh giá AI.")
         return 0
-
-    prompt = build_prompt(tables)
-    digest = hashlib.sha256((PROMPT_VERSION + prompt.split("Dữ liệu:", 1)[1]).encode("utf-8")).hexdigest()[:16]
 
     old = {}
     if OUTPUT_FILE.exists():
@@ -213,27 +215,39 @@ def main():
             old = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             old = {}
-    if (old.get("input_hash") == digest and set(old.get("companies", {})) >= set(tables)
-            and not os.environ.get("COMPANY_AI_FORCE")):
-        print(f"ℹ️  Dữ liệu chi_so_tai_chinh không đổi ({len(tables)} mã) — dùng lại đánh giá cũ, 0 request Gemini.")
+    old_cos = old.get("companies", {})
+
+    # Chỉ đánh giá lại mã MỚI hoặc có sheet chi_so_tai_chinh THAY ĐỔI so với lần đánh giá gần nhất.
+    hashes = {t: table_hash(txt) for t, txt in tables.items()}
+    force = bool(os.environ.get("COMPANY_AI_FORCE"))
+    changed = [t for t in tables if force or old_cos.get(t, {}).get("hash") != hashes[t]]
+
+    if not changed:
+        print(f"ℹ️  Không mã nào thay đổi ({len(tables)} mã) — giữ nguyên đánh giá cũ, 0 request Gemini.")
         return 0
 
-    print(f"ℹ️  Gửi 1 request Gemini cho {len(tables)} mã: {', '.join(tables)} (~{len(prompt) // 3} token ước tính)")
+    kept = [t for t in tables if t not in changed]
+    print(f"ℹ️  Thay đổi/mới: {', '.join(changed)}" + (f" · giữ nguyên: {', '.join(kept)}" if kept else ""))
+    subset = {t: tables[t] for t in changed}
+    prompt = build_prompt(subset)
+    print(f"ℹ️  Gửi 1 request Gemini cho {len(subset)} mã (~{len(prompt) // 3} token ước tính)")
     try:
-        reviews, model = call_gemini(prompt, list(tables))
+        reviews, model = call_gemini(prompt, changed)
     except Exception as e:  # noqa: BLE001 - không làm sập workflow
-        print(f"⚠️  Bỏ qua đánh giá AI lượt này, giữ file cũ: {e}", file=sys.stderr)
+        print(f"⚠️  Bỏ qua đánh giá AI lượt này, giữ file cũ (mã thay đổi sẽ được thử lại lượt sau): {e}", file=sys.stderr)
         return 0
 
-    payload = {
-        "generated_at": datetime.now(VN_TZ).isoformat(timespec="minutes"),
-        "model": model,
-        "input_hash": digest,
-        "companies": reviews,
-    }
+    now = datetime.now(VN_TZ).isoformat(timespec="minutes")
+    companies = {}
+    for t in tables:
+        if t in reviews:
+            companies[t] = {**reviews[t], "hash": hashes[t], "updated_at": now, "model": model}
+        elif t in old_cos:
+            companies[t] = old_cos[t]          # giữ nguyên đánh giá lần trước (cả hash cũ)
+    payload = {"generated_at": now, "companies": companies}
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"✅ Đã ghi {OUTPUT_FILE.relative_to(ROOT)} ({len(reviews)} mã)")
+    print(f"✅ Đã ghi {OUTPUT_FILE.relative_to(ROOT)}: đánh giá mới {len(reviews)} mã, giữ nguyên {len(companies) - len(reviews)} mã")
     return 0
 
 

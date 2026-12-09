@@ -1874,7 +1874,7 @@ function renderCompanyRoot() {
   }
   const ai = companyState.ai;
   const note = ai?.generated_at
-    ? `Đánh giá do Gemini AI tạo từ sheet <code>${RATIO_SHEET_NAME}</code> (gộp ${Object.keys(ai.companies || {}).length} mã trong 1 lần gọi) · cập nhật ${escHtml(String(ai.generated_at).replace('T', ' '))} · chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.`
+    ? `Đánh giá do Gemini AI tạo từ sheet <code>${RATIO_SHEET_NAME}</code> · chỉ đánh giá lại khi dữ liệu mã đó thay đổi · lần đánh giá gần nhất ${escHtml(String(ai.generated_at).replace('T', ' '))} · chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.`
     : `Chưa có đánh giá AI (cần <code>GEMINI_API_KEY</code> và chạy workflow Update Portfolio). Bấm vào một ô để xem bảng số liệu.`;
   wrap.innerHTML = `
     <div class="table-panel">
