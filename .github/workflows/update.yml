@@ -77,20 +77,14 @@ jobs:
   # Push bằng GITHUB_TOKEN ở job trên không kích hoạt được workflow/Pages build khác,
   # nên deploy được gộp luôn vào workflow này: cập nhật xong là site tự lên bản mới.
   # Yêu cầu: Settings -> Pages -> Build and deployment -> Source = "GitHub Actions".
-  deploy:
+  # Tách làm 2 job (build -> deploy): upload artifact và deploy-pages KHÔNG được nằm chung 1 job,
+  # nếu không deploy-pages báo 'Found 0 artifact(s) ... No artifacts named github-pages'.
+  build-site:
     needs: update
     runs-on: ubuntu-latest
-    # Cùng group với news.yml: 2 workflow không được deploy Pages chồng nhau
-    concurrency:
-      group: pages-deploy
-      cancel-in-progress: false
     permissions:
       contents: read
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # Lấy đúng nhánh (không phải commit kích hoạt) để có commit dữ liệu mới nhất của job update
       - name: Checkout latest data
@@ -119,6 +113,20 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-latest
+    # Cùng group với news.yml: 2 workflow không được deploy Pages chồng nhau
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
