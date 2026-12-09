@@ -1,1 +1,6 @@
-
+# Dependency riêng cho tab Tin tức (workflow .github/workflows/news.yml).
+# Tách khỏi requirements.txt ở gốc để workflow chính (vnstock, pandas...) không bị ảnh hưởng.
+requests
+feedparser
+pydantic
+google-genai
