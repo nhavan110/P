@@ -809,6 +809,10 @@ def build_feed(tri, meta):
                     tcount[tk] += 1
                 rows.append(k); seen_ev.add(ev(k)); taken.add(k)
         sections[sec] = rows
+    # Thứ tự hiển thị cuối cùng: nhiều sao trước, cùng sao thì tin mới hơn trước (khớp với index.html)
+    show_key = lambda k: (-tri[k]["s"], -meta[k]["published_utc"].timestamp())
+    hl.sort(key=show_key)
+    for sec in sections: sections[sec].sort(key=show_key)
     return hl, sections
 
 
