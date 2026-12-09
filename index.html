@@ -326,18 +326,9 @@
   .nw-h{display:flex; align-items:baseline; gap:10px; font-size:16px; font-weight:600; margin:0 0 12px;}
   .nw-h small{font-size:12.5px; font-weight:400; color:var(--muted);}
 
-  .nw-hl{display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:28px;}
-  .nw-card{
-    display:flex; flex-direction:column; gap:8px; min-width:0;
-    background:var(--panel); border:1px solid var(--panel-border); border-left:3px solid var(--primary);
-    border-radius:16px; padding:16px 18px 14px; box-shadow:var(--shadow);
-  }
-  .nw-card.s5{border-left-color:var(--amber);}
-  .nw-card-top{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; color:var(--muted);}
   .nw-title{color:var(--text); font-size:16px; font-weight:600; line-height:1.4; text-decoration:none; overflow-wrap:anywhere;}
   .nw-title:hover{color:#3ddc9b;}
   .nw-title:focus-visible{outline:2px solid var(--primary); outline-offset:3px; border-radius:4px;}
-  .nw-card.lead .nw-title{font-size:20px; line-height:1.35; letter-spacing:-0.01em; max-width:56ch;}
   .nw-ctx{font-size:13.5px; line-height:1.6; color:#b4bcb7; max-width:72ch;}
   .nw-meta{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:12px; color:var(--muted); margin-top:auto; padding-top:2px;}
   .nw-src{color:#a3ada8; font-weight:500;}
@@ -351,6 +342,7 @@
   .nw-stars i{font-style:normal; color:#363c39;}
 
   .nw-secs{display:grid; grid-template-columns:minmax(0,1fr); gap:18px;}
+  .nw-sectag{font-size:11.5px; color:var(--muted); border:1px solid var(--panel-border); border-radius:6px; padding:1px 7px; white-space:nowrap;}
   .nw-sec .table-title{margin-bottom:2px;}
   .nw-item{display:grid; grid-template-columns:60px minmax(0,1fr); gap:14px; padding:15px 0; border-top:1px solid var(--panel-border);}
   .nw-item:first-child{border-top:none;}
@@ -361,14 +353,6 @@
   .nw-main .nw-meta{margin-top:0;}
   .nw-foot{margin-top:6px; font-size:12px; line-height:1.65; color:var(--muted); max-width:84ch;}
 
-  @media (min-width:900px){
-    .nw-hl{grid-template-columns:repeat(2,minmax(0,1fr));}
-    .nw-hl .nw-card.lead, .nw-hl .nw-card.wide{grid-column:1 / -1;}
-  }
-  @media (min-width:1240px){
-    .nw-secs.cols{display:block; columns:2; column-gap:18px;}
-    .nw-secs.cols .nw-sec{break-inside:avoid; margin-bottom:18px;}
-  }
   @media (max-width:899px){
     .nw-filters{margin:0 -14px 16px; padding:8px 14px 10px;}
     .nw-brief{padding:18px 18px 4px; border-radius:20px;}
@@ -378,7 +362,6 @@
     .nw-item{grid-template-columns:minmax(0,1fr);}
     .nw-when{display:none;}
     .nw-ago{display:inline;}
-    .nw-card.lead .nw-title{font-size:18px;}
   }
 
   /* ── Thanh tóm tắt khi cuộn ── */
@@ -651,7 +634,7 @@ function render(json) {
   wireRiskPanel(s, hist);
 
   try {
-    initChart(hist, events);
+    initChart(hist, events, s.base_date);
   } catch (e) {
     console.error('Không vẽ được biểu đồ:', e);
     const panel = document.querySelector('.chart-panel .chart-wrap');
@@ -1200,8 +1183,14 @@ function wireRiskPanel(s, hist) {
 }
 
 // ── CHART (TradingView Lightweight Charts) ─────────────────────────────────
-function initChart(hist, events) {
+function initChart(hist, events, baseDate) {
   if (typeof LightweightCharts === 'undefined' || !hist.length) return;
+
+  // Mốc 0%: thêm điểm xuất phát là phiên liền trước phiên đầu tiên (vd: 30/11), danh mục và VNINDEX đều 0%,
+  // để biến động của phiên đầu tiên (01/12) hiện đúng thay vì bị coi là mốc.
+  if (baseDate && String(baseDate) < String(hist[0].date)) {
+    hist = [{ date: baseDate, E1: hist[0].E1 ?? 0, CR: 0, 'CR(VNI)': 0, D: 0, W: 0 }, ...hist];
+  }
 
   // 0. Map ngày → sự kiện (gộp sẵn theo ngày ở backend). Mỗi event có "category":
   //    "trade" (mua/bán CP thật, có kèm D/W) — marker mũi tên xanh/đỏ như cũ;
@@ -1982,18 +1971,7 @@ function nwMeta(r, d) {
   const multi = (r.n_sources || 1) > 1 ? `<span class="nw-multi" title="Nhiều nguồn cùng đưa tin này">${r.n_sources} nguồn</span>` : '';
   return `<span class="nw-src">${nwEsc(r.source)}</span>${d ? `<span class="nw-ago">${nwAgo(d)}</span>` : ''}${nwTickers(r)}${multi}`;
 }
-function nwCard(r, lead, secTitle, wide) {
-  const d = nwDate(r.time);
-  const k = Math.max(0, Math.min(5, Math.round(+r.stars || 0)));
-  return `
-    <article class="nw-card s${k}${lead ? ' lead' : ''}${wide ? ' wide' : ''}">
-      <div class="nw-card-top"><span>${nwEsc(secTitle || '')}</span>${nwStars(k)}</div>
-      <a class="nw-title" href="${nwUrl(r.url)}" target="_blank" rel="noopener noreferrer">${nwEsc(r.title)}</a>
-      ${r.ctx ? `<p class="nw-ctx">${nwEsc(r.ctx)}</p>` : ''}
-      <div class="nw-meta">${d ? `<span title="${nwEsc(nwDayLabel(d))}, ${nwFmtHM.format(d)}">${nwAgo(d)}</span>` : ''}<span class="nw-src">${nwEsc(r.source)}</span>${nwTickers(r)}${(r.n_sources || 1) > 1 ? `<span class="nw-multi" title="Nhiều nguồn cùng đưa tin này">${r.n_sources} nguồn</span>` : ''}</div>
-    </article>`;
-}
-function nwRow(r) {
+function nwRow(r, secTitle) {
   const d = nwDate(r.time);
   return `
     <article class="nw-item">
@@ -2001,15 +1979,15 @@ function nwRow(r) {
       <div class="nw-main">
         <a class="nw-title" href="${nwUrl(r.url)}" target="_blank" rel="noopener noreferrer">${nwEsc(r.title)}</a>
         ${r.ctx ? `<p class="nw-ctx">${nwEsc(r.ctx)}</p>` : ''}
-        <div class="nw-meta">${nwMeta(r, d)}${nwStars(r.stars)}</div>
+        <div class="nw-meta">${secTitle ? `<span class="nw-sectag">${nwEsc(secTitle)}</span>` : ''}${nwMeta(r, d)}${nwStars(r.stars)}</div>
       </div>
     </article>`;
 }
-function nwPanel(title, items) {
+function nwPanel(title, items, secOf) {
   return `
     <section class="table-panel nw-sec">
       <div class="table-title"><span>${nwEsc(title)}</span><span class="table-hint">${items.length} tin</span></div>
-      <div class="nw-list">${items.map(nwRow).join('')}</div>
+      <div class="nw-list">${items.map(r => nwRow(r, secOf ? secOf(r) : '')).join('')}</div>
     </section>`;
 }
 
@@ -2062,14 +2040,13 @@ function renderNews() {
   wrap.innerHTML = `
     ${take.length ? `
     <section class="nw-brief">
-      <div class="nw-brief-head"><h2>Điều cần chú ý hôm nay</h2></div>
+      <div class="nw-brief-head"><h2>Điều cần chú ý hôm nay</h2><span>Từ tin trong 24 giờ qua${gen ? `, tính đến ${nwFmtHM.format(gen)} ${nwDayLabel(gen).toLowerCase()}` : ''}</span></div>
       <ul class="nw-take">${take.map(t => `<li>${nwEsc(t)}</li>`).join('')}</ul>
     </section>` : ''}
     ${notes.map(n => `<div class="nw-note" role="status">${nwEsc(n)}</div>`).join('')}
     <div class="nw-filters" id="nwFilters"></div>
     <div id="nwBody"></div>
     <p class="nw-foot">
-      Tin thu thập tự động từ các báo trong nước, Reuters, Bloomberg và một số nguồn quốc tế, làm mới lúc 8:00 và 17:00 mỗi ngày.
       Mức quan trọng (1 đến 5 sao) và câu bối cảnh do AI tạo từ tiêu đề, chỉ để tham khảo, không phải khuyến nghị đầu tư.
     </p>`;
 
@@ -2130,17 +2107,14 @@ function renderNewsBody() {
   let html = '';
 
   if (newsState.section === 'all') {
-    if (hl.length) {
-      html += `<div class="nw-h">Tin nổi bật <small>${hl.length} tin</small></div>
-               <div class="nw-hl">${hl.map((r, i) => {
-                 const lead = i === 0 && hl.length >= 3;
-                 const rest = lead ? hl.length - 1 : hl.length;            // số thẻ nằm trong lưới 2 cột
-                 const wide = i === hl.length - 1 && !lead && rest % 2 === 1;   // thẻ cuối lẻ loi -> chiếm trọn hàng
-                 return nwCard(r, lead, titleOf(r.section), wide);
-               }).join('')}</div>`;
-    }
-    const panels = d.sections.map(s => ({ s, items: (s.items || []).filter(nwHasTicker).sort(nwByTime) })).filter(p => p.items.length);
-    if (panels.length) html += `<div class="nw-secs cols">${panels.map(p => nwPanel(p.s.title, p.items)).join('')}</div>`;
+    // Mỗi tin 1 hàng; các khối xếp từ trên xuống: Tin nổi bật, rồi từng mục
+    const blocks = [];
+    if (hl.length) blocks.push(nwPanel('Tin nổi bật', hl, r => titleOf(r.section)));
+    d.sections.forEach(s => {
+      const items = (s.items || []).filter(nwHasTicker).sort(nwByTime);
+      if (items.length) blocks.push(nwPanel(s.title, items));
+    });
+    if (blocks.length) html += `<div class="nw-secs">${blocks.join('')}</div>`;
   } else {
     // đang lọc 1 mục: gộp tin nổi bật thuộc mục đó vào cùng danh sách, mới nhất trước
     const sec = d.sections.find(s => s.key === newsState.section);

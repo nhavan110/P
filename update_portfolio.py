@@ -506,6 +506,22 @@ df_pr["_active"]   = (_dr_base > 0) & ~_no_invested_cap   # phiên có vốn đa
 df_pr["DR"]        = (((df_pr["E1"] + _w_trade) - _dr_base - _fee_s) / _dr_base.where((_dr_base != 0) & ~_no_invested_cap)).fillna(0.0)   # không có vốn -> DR = 0
 df_pr["DR(VNI)"]   = (df_pr["VNINDEX"].div(df_pr["VNINDEX"].shift(-1)).sub(1)
                       .replace([np.inf, -np.inf], 0).fillna(0))
+# Mốc 0% = đóng cửa phiên liền trước phiên đầu tiên (vd: 30/11 nếu mua ngày 01/12), để biến động của
+# chính phiên đầu tiên được tính cho cả VNINDEX lẫn danh mục (DR của phiên đầu đã so với vốn bỏ vào).
+BASE_DATE = None
+_first_session = df_pr["date"].min()
+_prev_px = _pw[(_pw["date"] < _first_session) & _pw["VNINDEX"].notna()]
+if not _prev_px.empty:
+    _bi = _prev_px["date"].idxmax()
+    BASE_DATE = _prev_px.loc[_bi, "date"]
+    _base_vni = float(_prev_px.loc[_bi, "VNINDEX"])
+    _oldest = df_pr["date"].idxmin()
+    if _base_vni > 0 and pd.notna(df_pr.loc[_oldest, "VNINDEX"]):
+        df_pr.loc[_oldest, "DR(VNI)"] = df_pr.loc[_oldest, "VNINDEX"] / _base_vni - 1
+    print(f"📍 Mốc 0%: {BASE_DATE:%d/%m/%Y} (VNINDEX {_base_vni:,.2f}) — phiên đầu {_first_session:%d/%m/%Y}")
+else:
+    print("ℹ️  Không có giá VNINDEX trước phiên đầu tiên — mốc 0% là chính phiên đầu tiên.")
+
 df_pr["DR+1"]      = df_pr["DR"] + 1
 df_pr["DR+1(VNI)"] = df_pr["DR(VNI)"] + 1
 
@@ -1157,6 +1173,7 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
         "xirr_total": safe_num(xirr_total),
         "profit_total": safe_num(profit_total),
         "fees_total": safe_num(fees_total),
+        "base_date": BASE_DATE.strftime("%Y-%m-%d") if BASE_DATE is not None else None,   # mốc 0% của biểu đồ % tích lũy
     }
 
     # Số lượng nắm giữ theo ngày (cùng thứ tự với history) — dùng cho biểu đồ phân bổ theo thời gian
