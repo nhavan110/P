@@ -51,9 +51,11 @@ jobs:
         run: |
           if [ -f crawl/_out/run_log.md ]; then cat crawl/_out/run_log.md >> "$GITHUB_STEP_SUMMARY"; fi
 
-      # File gỡ lỗi (news_raw.json ~1MB, digest .md, run_log.md) — không commit vào repo cho nhẹ, giữ 7 ngày
+      # File gỡ lỗi (news_raw.json ~1MB, digest .md, run_log.md) — chỉ upload khi job tin LỖI, giữ 7 ngày.
+      # Lý do: lượt chạy có thêm artifact thứ 2 (news-debug) khiến deploy-pages báo
+      # 'No artifacts named github-pages'. Bản tóm tắt run_log vẫn luôn hiện ở bước "Run summary" ở trên.
       - name: Upload debug files
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: news-debug
@@ -91,6 +93,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -118,6 +121,18 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+      # CHẨN ĐOÁN TẠM: in ra các artifact thật sự có trong lượt chạy này (tên, id, dung lượng, hết hạn chưa)
+      # để biết `github-pages` có được tạo ra không. Xong việc gỡ lỗi thì xóa bước này.
+      - name: Debug - list run artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "run_id=${{ github.run_id }} attempt=${{ github.run_attempt }} event=${{ github.event_name }}"
+          ls -la _site _site/data || true
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '.total_count, (.artifacts[] | {name, id, size_in_bytes, expired, workflow_run})' || echo "Không gọi được API (thiếu quyền actions: read?)"
 
       - name: Deploy to GitHub Pages
         id: deployment
