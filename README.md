@@ -132,6 +132,20 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
 - **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
   `#news`, `#table`... vẫn ưu tiên hơn giá trị đã nhớ.
 
+## Tab Doanh nghiệp (đánh giá AI)
+
+Tab **Doanh nghiệp** hiển thị mỗi mã 1 ô (chỉ số nhanh + đánh giá của Gemini AI); bấm vào ô để xem các sheet số liệu.
+
+```
+fetch_company_financials.py ─► data/companies.json ─► company_ai.py ─► data/company_ai.json ─► tab Doanh nghiệp
+                                (sheet chi_so_tai_chinh, mọi mã)  (1 request Gemini)
+```
+
+- `company_ai.py` chạy trong `update.yml` ngay sau bước fetch; **gộp tất cả mã vào đúng 1 request** (prompt chứa sheet `chi_so_tai_chinh` của từng mã).
+- Hash dữ liệu được lưu trong `company_ai.json`: sheet không đổi thì không gọi Gemini (0 request). Buộc chạy lại: đặt `COMPANY_AI_FORCE=1`.
+- Cần secret `GEMINI_API_KEY` (dùng chung với tab Tin tức). Thiếu key / hết hạn mức / output lỗi → giữ nguyên `company_ai.json` cũ, workflow không lỗi.
+- Chỉnh nội dung đánh giá: sửa prompt trong `build_prompt()` rồi đổi `PROMPT_VERSION` để đánh giá lại; chỉ số hiện trên ô nằm ở `CO_CARD_METRICS` trong `index.html`.
+
 ## Lưu ý / bẫy hay gặp
 
 - **Không** sửa tay `holdings_history.csv`, `portfolio_history.csv`, `data.json`, `MyPortfolio.xlsx` — mất ngay lần chạy sau.
