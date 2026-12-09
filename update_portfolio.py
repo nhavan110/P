@@ -709,8 +709,156 @@ def read_dnse_avg_cost(path: Path) -> dict:
     return {str(sym).strip(): float(v) for sym, v in zip(pos["vị thế"], avg) if pd.notna(v) and v > 0}
 
 
+# ── 7e. LỢI SUẤT TỪNG MÃ — CÙNG CÔNG THỨC DR CỦA TOÀN DANH MỤC ───────────────
+# DR_mã = (E1 + W - E0 - D - phí) / (E0 + D), tính riêng cho từng mã rồi nhân dồn:
+#   return_total = Π(1 + DR_mã) - 1 (toàn lịch sử), return_year = cùng cách trong năm mới nhất.
+# Dòng tiền từng mã lấy từ event_manual.csv (BUY -> D, SELL -> W, DIVIDEND -> W ròng sau thuế).
+# Quy ước: cổ phiếu thưởng / cổ tức bằng CP ghi tăng số lượng vào NGÀY KHÔNG HƯỞNG QUYỀN (cùng
+# ngày giá bị hạ), cổ tức tiền coi như rút về ngay ngày đó, đã trừ thuế -> giá hạ được bù đúng
+# phiên, không còn cú lỗ giả. Ngày ghi nhận do phía DNSE (event_manual.py) quyết định.
+# Phí lưu ký: DNSE chỉ báo theo TÀI KHOẢN (depositFeeAmount), không có theo mã -> chia cho từng
+# mã theo (số cổ phiếu × số ngày giữ) trong kỳ tính phí, rồi tính vào phiên cuối mã còn được giữ.
+_EV_BUY, _EV_SELL, _EV_DIV, _EV_SPLIT = "BUY", "SELL", "DIVIDEND", "SPLIT"
+MAX_DAILY_MOVE = 0.10    # HOSE biên độ ±7%: giảm mạnh hơn mức này mà không có SPLIT/DIVIDEND cùng ngày -> cảnh báo
+
+
+def load_symbol_cashflows(path: Path, codes: list):
+    """Trả về (flows, fees, qty_events):
+       flows[mã][phiên] = [D, W];  fees = [(ngày, số tiền)] phí lưu ký toàn tài khoản;
+       qty_events[mã] = {phiên có SPLIT hoặc DIVIDEND}. (None, None, None) nếu không có file."""
+    if not path.exists():
+        return None, None, None
+    ev = pd.read_csv(path, encoding="utf-8-sig")
+    ev.columns = [str(c).strip() for c in ev.columns]
+    need = {"date", "object", "event", "quantity", "deposit", "withdraw"}
+    if not need <= set(ev.columns):
+        print("⚠️  event_manual.csv thiếu cột — bỏ qua tính lợi suất từng mã theo dòng tiền.")
+        return None, None, None
+    ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip().str[:10], errors="coerce")
+    for c in ("quantity", "deposit", "withdraw"):
+        ev[c] = pd.to_numeric(ev[c], errors="coerce").fillna(0.0)
+    flows = {c: {} for c in codes}
+    qty_events = {c: set() for c in codes}
+    fees = []
+    for _, r in ev.iterrows():
+        if pd.isna(r["date"]):
+            continue
+        obj = str(r["object"]).strip()
+        evt = str(r["event"]).strip().upper()
+        if obj.upper() == "FEE":
+            if r["deposit"]:
+                fees.append((r["date"], float(r["deposit"])))
+            continue
+        if obj not in flows:
+            continue
+        day = next_trading_day(r["date"])
+        if day is None:
+            continue
+        slot = flows[obj].setdefault(day, [0.0, 0.0])
+        if evt == _EV_BUY:
+            slot[0] += float(r["deposit"])
+        elif evt == _EV_SELL:
+            slot[1] += -float(r["withdraw"])
+        elif evt == _EV_DIV:
+            slot[1] += float(r["deposit"])
+            qty_events[obj].add(day)
+        elif evt == _EV_SPLIT:
+            qty_events[obj].add(day)
+    return flows, fees, qty_events
+
+
+def allocate_custody_fees(fees: list, hold_hist: pd.DataFrame, codes: list, sessions) -> dict:
+    """Chia phí lưu ký (theo tài khoản) cho từng mã: trọng số = Σ (số cổ phiếu × ngày) trong kỳ
+    tính phí (từ lần trả trước, hoặc đầu lịch sử, đến ngày trả). Phí của mã được tính vào phiên
+    cuối cùng trong kỳ mà mã còn được giữ. Trả về {mã: {phiên: số tiền}}."""
+    out = {c: {} for c in codes}
+    if not fees:
+        return out
+    hh = hold_hist.set_index("date")[codes].sort_index()
+    sessions = pd.DatetimeIndex(sorted(sessions))
+    prev_end = hh.index.min() - pd.Timedelta(days=1)
+    for pay_day, amount in sorted(fees):
+        days = pd.date_range(prev_end + pd.Timedelta(days=1), pay_day, freq="D")
+        if len(days) == 0:
+            continue
+        q = hh.reindex(hh.index.union(days)).ffill().fillna(0.0).reindex(days)
+        w = q.sum()                                   # cổ phiếu-ngày của từng mã
+        if w.sum() <= 0:
+            print(f"ℹ️  Phí lưu ký {amount:,.0f} đ ngày {pay_day:%d/%m/%Y}: không có cổ phiếu nào trong kỳ tính phí, không chia được cho mã nào.")
+            prev_end = pay_day
+            continue
+        for c in codes:
+            if w[c] <= 0:
+                continue
+            held = q.index[q[c] > 0]
+            ses = sessions[(sessions >= held.min()) & (sessions <= max(held.max(), pay_day))]
+            ses = [s for s in ses if q[c].asof(s) > 0] if len(ses) else []
+            if not ses:
+                continue
+            tgt = ses[-1]
+            out[c][tgt] = out[c].get(tgt, 0.0) + amount * float(w[c] / w.sum())
+        prev_end = pay_day
+    return out
+
+
+def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) -> dict:
+    """{mã: {"year": r | None, "total": r | None}} — Π(1+DR_mã) bằng công thức DR toàn danh mục."""
+    flows, fees, qty_events = load_symbol_cashflows(DNSE_EVENTS_FILE, codes)
+    if flows is None:
+        return {}
+    asc = df_pr.sort_values("date").reset_index()
+    idx = asc["index"]
+    dates = asc["date"]
+    year_last = int(dates.dt.year.max())
+    fee_alloc = allocate_custody_fees(fees, holdings_hist, codes, dates)
+    opening = globals().get("_opening_qty")           # SL có sẵn từ trước ngày đầu (nếu có)
+    out, tot_check = {}, {"D": 0.0, "W": 0.0, "fee": 0.0}
+    for c in codes:
+        qty = holdings.loc[idx, c].astype(float).to_numpy()
+        px = df_pr.loc[idx, c].astype(float).to_numpy()
+        e1 = pd.Series(px * qty, index=dates)
+        e0 = e1.shift(1).fillna(0.0)
+        d = pd.Series(0.0, index=dates)
+        w = pd.Series(0.0, index=dates)
+        for day, (dv, wv) in flows[c].items():
+            if day in d.index:
+                d[day] += dv
+                w[day] += wv
+        if opening is not None and c in opening.index and opening[c] > 0:
+            d.iloc[0] += float(opening[c]) * float(px[0])      # vốn có sẵn: coi là nạp ở phiên đầu
+        fee = pd.Series(0.0, index=dates)
+        for day, v in fee_alloc[c].items():
+            if day in fee.index:
+                fee[day] += v
+        base = e0 + d
+        dr = ((e1 + w - base - fee) / base.where(base > 0)).fillna(0.0)
+        dr[(base <= 0)] = 0.0
+        # Cảnh báo: giá rơi mạnh khi đang giữ mà không có SPLIT/DIVIDEND cùng phiên -> ngày không hưởng quyền chưa khớp
+        prev_px = pd.Series(px, index=dates).shift(1)
+        prev_qty = pd.Series(qty, index=dates).shift(1)
+        move = (pd.Series(px, index=dates) / prev_px - 1)
+        for day in move.index[(move < -MAX_DAILY_MOVE) & (prev_qty > 0) & prev_px.notna()]:
+            if day not in qty_events[c]:
+                print(f"⚠️  {c}: giá giảm {move[day]:.1%} ngày {day:%d/%m/%Y} (> biên độ) nhưng không có "
+                      f"cổ phiếu thưởng/cổ tức ghi cùng ngày — kiểm tra ngày không hưởng quyền trong event_manual.csv.")
+        tot_check["D"] += float(d.sum()); tot_check["W"] += float(w.sum()); tot_check["fee"] += float(fee.sum())
+        cum = (1 + dr).cumprod()
+        total = float(cum.iloc[-1] - 1) if (base > 0).any() else None
+        in_year = (dates.dt.year == year_last).to_numpy()
+        year_r = float((1 + dr[in_year]).prod() - 1) if (base[in_year] > 0).any() else None
+        out[c] = {"year": year_r, "total": total}
+    # Đối chiếu tổng dòng tiền từng mã với D/W toàn danh mục (phí tách riêng)
+    _all_d = float(sum(v[0] for v in _dw_trade.values()))
+    _all_w = float(sum(v[1] for v in _dw_trade.values()))
+    if abs(tot_check["D"] - _all_d) > 1 or abs(tot_check["W"] - _all_w) > 1:
+        print(f"⚠️  Dòng tiền cộng theo mã (D={tot_check['D']:,.0f}, W={tot_check['W']:,.0f}) lệch D/W "
+              f"toàn danh mục đã bỏ phí (D={_all_d:,.0f}, W={_all_w:,.0f}) — kiểm tra event_manual.csv vs holdings_history.csv.")
+    return out
+
+
 # ── 7f. ALLOCATION + POSITION CONTRIBUTION (mục 4) — chỉ tính ngày mới nhất ──
-def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) -> dict:
+def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list, symbol_returns: dict = None) -> dict:
+    symbol_returns = symbol_returns or {}
     if df_pr.empty:
         return {"as_of_date": None, "items": []}
 
@@ -760,27 +908,12 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) 
         sym, qty, price, value = p["symbol"], p["qty"], p["price"], p["value"]
         weight = value / total_value if total_value else None
 
-        # return_year: giá mới nhất / giá ngày giao dịch đầu tiên của năm hiện tại - 1.
-        # Nếu mã mới nắm giữ trong năm (chưa có tại ngày đầu năm) thì dùng ngày đầu
-        # tiên mã đó xuất hiện trong năm thay cho đầu năm.
-        held_at_year_start = year_start_idx is not None and holdings.loc[year_start_idx, sym] > 0
-        if held_at_year_start:
-            start_price_year = price_on(sym, df_pr.loc[year_start_idx, "date"])
-        else:
-            first_this_year = first_held_date(sym, only_year=year)
-            if first_this_year is not None:
-                start_price_year = price_on(sym, first_this_year)
-            elif year_start_idx is not None:
-                start_price_year = price_on(sym, df_pr.loc[year_start_idx, "date"])
-            else:
-                start_price_year = None
-        return_year = (price / start_price_year - 1) if start_price_year else None
-
-        # return_total: giá mới nhất / giá ngày đầu tiên nắm giữ (toàn bộ lịch sử của
-        # holdings_history.csv) - 1.
-        first_total = first_held_date(sym)
-        start_price_total = price_on(sym, first_total) if first_total is not None else None
-        return_total = (price / start_price_total - 1) if start_price_total else None
+        # return_year / return_total: nhân dồn DR riêng của mã (cùng công thức DR toàn danh mục,
+        # dòng tiền từng mã từ event_manual.csv, đã gồm cổ tức ròng thuế + phí lưu ký chia theo mã).
+        # Không có event_manual.csv thì để trống (hiện "—") thay vì tính sai theo giá thô.
+        sr = symbol_returns.get(sym, {})
+        return_year  = sr.get("year")
+        return_total = sr.get("total")
 
         # Giá vốn: lấy nguyên từ positions.csv của DNSE; thiếu thì để trống (None).
         avg_cost = dnse_avg.get(sym)
@@ -811,7 +944,8 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) 
     return {"as_of_date": latest_date.strftime("%Y-%m-%d"), "items": items}
 
 
-positions_data = compute_positions(df_pr, holdings, stock_codes)
+symbol_returns = compute_symbol_returns(df_pr, holdings, stock_codes)
+positions_data = compute_positions(df_pr, holdings, stock_codes, symbol_returns)
 
 
 # ── 8. XUẤT portfolio_history.csv (toàn bộ dữ liệu đã tính) ─────────────────
