@@ -142,7 +142,7 @@ fetch_company_financials.py ─► data/companies.json ─► company_ai.py ─�
 ```
 
 - `company_ai.py` chạy trong `update.yml` ngay sau bước fetch; **gộp tất cả mã vào đúng 1 request** (prompt chứa sheet `chi_so_tai_chinh` của từng mã).
-- Mỗi mã có hash riêng của sheet `chi_so_tai_chinh` lưu trong `company_ai.json`. Chỉ mã **mới hoặc có dữ liệu thay đổi** mới được gửi Gemini (gộp trong 1 request); mã không đổi giữ nguyên đánh giá lần gần nhất; không mã nào đổi thì 0 request. Buộc đánh giá lại tất cả (vd sau khi sửa prompt): đặt `COMPANY_AI_FORCE=1`.
+- Mỗi mã có hash riêng của sheet `chi_so_tai_chinh` lưu trong `company_ai.json`. Chỉ mã **mới hoặc có dữ liệu thay đổi** mới được gửi Gemini (gộp trong 1 request); mã không đổi giữ nguyên đánh giá lần gần nhất; không mã nào đổi thì 0 request. Sửa prompt/schema: đổi `PROMPT_VERSION` trong `company_ai.py` là mọi mã tự được đánh giá lại ở lần chạy kế (hash có kèm phiên bản prompt). Buộc đánh giá lại thủ công: đặt `COMPANY_AI_FORCE=1`. Mỗi mã nhận 6 nhóm chấm (ROE, Tăng trưởng, Biên lợi nhuận, Đòn bẩy & lãi vay, Chi phí, Vốn lưu động & dòng tiền) + điểm mạnh/yếu/rủi ro/cần theo dõi; tab Doanh nghiệp hiện mỗi mã 1 hàng.
 - Cần secret `GEMINI_API_KEY` (dùng chung với tab Tin tức). Thiếu key / hết hạn mức / output lỗi → giữ nguyên `company_ai.json` cũ, workflow không lỗi.
 - Chỉnh nội dung đánh giá: sửa prompt trong `build_prompt()` rồi chạy với `COMPANY_AI_FORCE=1` để đánh giá lại; chỉ số hiện trên ô nằm ở `CO_CARD_METRICS` trong `index.html`.
 

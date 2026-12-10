@@ -3,7 +3,7 @@
 
 Đọc sheet `chi_so_tai_chinh` của TẤT CẢ mã trong data/companies.json, gộp vào MỘT prompt
 duy nhất (1 request Gemini cho cả danh sách mã), rồi ghi kết quả ra data/company_ai.json
-để trang web đọc tĩnh (mỗi mã hiện thành 1 ô kèm đánh giá).
+để trang web đọc tĩnh (mỗi mã hiện thành 1 HÀNG kèm đánh giá 6 nhóm tiêu chí).
 
 Tiết kiệm hạn mức:
   - Mỗi mã có hash riêng của sheet chi_so_tai_chinh, lưu trong company_ai.json. Chỉ mã MỚI
@@ -17,7 +17,8 @@ company_ai.json cũ và thoát mã 0.
 
 Biến môi trường:
   GEMINI_API_KEY   (bắt buộc để gọi Gemini; thiếu thì bỏ qua)
-  COMPANY_AI_FORCE=1   bỏ qua kiểm tra hash, buộc đánh giá lại tất cả mã (vd sau khi sửa prompt)
+  COMPANY_AI_FORCE=1   bỏ qua kiểm tra hash, buộc đánh giá lại tất cả mã
+  (Sửa prompt: tăng PROMPT_VERSION bên dưới là đủ, hash của mọi mã sẽ đổi và tự đánh giá lại.)
 """
 
 import hashlib
@@ -37,7 +38,10 @@ RATIO_SHEET = "chi_so_tai_chinh"
 MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
 
 VN_TZ = timezone(timedelta(hours=7))
-RATINGS = ["Tích cực", "Trung lập", "Thận trọng"]
+PROMPT_VERSION = "v2-6nhom"   # đổi chuỗi này khi sửa prompt/schema -> tất cả mã tự được đánh giá lại
+RATINGS = ["Tốt", "Ổn", "Cảnh báo"]
+GROUP_RATINGS = RATINGS + ["Không áp dụng"]
+GROUPS = ["ROE", "Tăng trưởng", "Biên lợi nhuận", "Đòn bẩy & lãi vay", "Chi phí", "Vốn lưu động & dòng tiền"]
 
 
 # ───────────────────────── Đọc & rút gọn sheet chi_so_tai_chinh ─────────────────────────
@@ -93,19 +97,38 @@ def build_prompt(tables):
     today = datetime.now(VN_TZ).strftime("%d/%m/%Y")
     blocks = "\n\n".join(f"=== {t} ===\n{txt}" for t, txt in tables.items())
     tickers = ", ".join(tables)
-    return f"""Bạn là chuyên viên phân tích cổ phiếu Việt Nam, viết đánh giá ngắn gọn cho một nhà đầu tư cá nhân. Hôm nay {today}.
+    return f"""Bạn là chuyên viên phân tích cổ phiếu Việt Nam, viết cho một nhà đầu tư cá nhân dài hạn. Hôm nay {today}.
 
-Dưới đây là sheet "chi_so_tai_chinh" của {len(tables)} mã: {tickers}. Mỗi mã là một bảng, mỗi dòng dạng `Chỉ tiêu|2018|2019|...|2025|2026`. Dòng chỉ ghi "(không có số liệu)" là tiêu đề nhóm hoặc chỉ tiêu bị trống. "-" hoặc "n/a" = không có số liệu.
-Quy ước đơn vị: tỷ số/biên/tăng trưởng/ROE/ROA ở dạng thập phân (0.2 = 20%); số ngày (DPO, DSO, DIO) là ngày; số tuyệt đối lớn (doanh thu, lợi nhuận, tài sản, EBIT, FCF, Capex...) đã đổi sang TỶ ĐỒNG. Cột 2026 là số ước tính/dự phóng, không phải số thực tế. Ngân hàng và chứng khoán có cấu trúc chỉ tiêu khác doanh nghiệp sản xuất/bán lẻ: đánh giá theo đúng đặc thù ngành, không áp tiêu chí của ngành khác (vd không dùng D/E để chê ngân hàng).
+DỮ LIỆU: sheet "chi_so_tai_chinh" của {len(tables)} mã: {tickers}. Mỗi mã là một bảng, mỗi dòng dạng `Chỉ tiêu|2018|...|2025|2026`. Dòng "(không có số liệu)" là tiêu đề nhóm hoặc chỉ tiêu trống; "-" hoặc "n/a" = không có số liệu.
+Đơn vị: tỷ số/biên/tăng trưởng/ROE/ROA dạng thập phân (0.2 = 20%); DPO/DSO/DIO là số ngày; số tuyệt đối lớn (doanh thu, lợi nhuận, tài sản, CFO, Capex...) đã đổi sang TỶ ĐỒNG. Cột 2026 là ước tính/dự phóng, không phải thực tế: không dùng nó để chấm, chỉ nhắc như tham chiếu. Viết % theo kiểu Việt Nam (22,9%), tối đa 1 số thập phân.
 
-Với MỖI mã, chỉ dựa vào số liệu được cung cấp (không bịa số, không dùng tin tức hay giá cổ phiếu, không nhắc định giá/P/E vì không có dữ liệu), trả về:
-- t: mã đúng như trong dữ liệu.
-- r: xếp loại sức khỏe tài chính, đúng 1 trong: "Tích cực", "Trung lập", "Thận trọng".
-- h: tiêu đề nhận định, tối đa 14 từ.
-- s: tóm tắt 2-3 câu tiếng Việt về chất lượng sinh lời, đòn bẩy/thanh khoản, dòng tiền và xu hướng nhiều năm; trích số cụ thể từ bảng (vd ROE 23,6%).
-- p: 2 điểm mạnh, mỗi điểm tối đa 14 từ.
-- k: 2 rủi ro/điểm cần theo dõi, mỗi điểm tối đa 14 từ.
-Viết trung lập, không khuyến nghị mua/bán. Mọi mã phải xuất hiện đúng 1 lần.
+TIÊU CHÍ (áp cho doanh nghiệp sản xuất/bán lẻ/dịch vụ):
+1. ROE: tốt nếu >15% duy trì nhiều năm; xuất sắc nếu >20% ổn định. Chỉ ra NĂM ĐỨT GÃY (nếu có) và nguyên nhân: lợi nhuận giảm hay vốn chủ sở hữu phình (tăng vốn/giữ lại lợi nhuận).
+2. Tăng trưởng DT & LN: ngưỡng 15% (khá) / 20% (tốt). Nếu DT và LN lệch nhau (DT thấp–LN cao hoặc ngược lại) thì nhận định nguyên nhân: cấu trúc chi phí, đòn bẩy hoạt động, mở rộng thị trường hay yếu tố bất thường (thoái vốn, hoàn nhập dự phòng, lãi tỷ giá...).
+3. Biên LN gộp: <10% thấp | 10–15% trung bình | >15% khá | >30% cao. Kết hợp biên LN ròng để đánh giá mức "hao hụt" do chi phí bán hàng, QLDN, lãi vay.
+4. Đòn bẩy: D/E (nợ vay/VCSH), Nợ phải trả/VCSH, tỷ trọng vay ngắn hạn trong tổng vay, chi phí lãi vay/LN HĐKD (>30% = rủi ro).
+5. Chi phí: (CP bán hàng + QLDN)/LN gộp và xu hướng tăng/giảm nhiều năm.
+6. Vốn lưu động & dòng tiền (nếu có): DIO, DSO, DPO, tồn kho/tài sản, CFO so với LNST (CFO < LNST kéo dài là dấu hiệu chất lượng lợi nhuận thấp), Capex và FCF.
+
+NGÂN HÀNG / CHỨNG KHOÁN: KHÔNG áp tiêu chí đòn bẩy/biên gộp/vốn lưu động của doanh nghiệp thường (đừng dùng D/E để chê ngân hàng). Giữ nguyên 6 nhóm nhưng đọc theo chỉ tiêu ngành:
+- Biên lợi nhuận -> NIM, COF, thu nhập ngoài lãi/thu nhập hoạt động, ROA.
+- Đòn bẩy & lãi vay -> chất lượng tài sản và an toàn vốn: NPL, LLR (bao phủ nợ xấu), CAR, LDR, VCSH/Tổng tài sản.
+- Chi phí -> CIR.
+- Vốn lưu động & dòng tiền -> CASA (nguồn vốn giá rẻ) nếu có; không có dữ liệu phù hợp thì rating "Không áp dụng".
+Chỉ tiêu nào không có trong bảng thì không bịa, nói "chưa có số liệu".
+
+NHIỆM VỤ với MỖI mã, chỉ dựa vào số liệu được cung cấp (không dùng tin tức, giá cổ phiếu, P/E; không khuyến nghị mua/bán):
+- ticker: đúng như trong dữ liệu. Mỗi mã xuất hiện đúng 1 lần.
+- summary: 2-3 câu kết luận, có số liệu.
+- overall: "Tốt" | "Ổn" | "Cảnh báo".
+- scores: ĐÚNG 6 phần tử theo thứ tự và tên nhóm sau: {", ".join(GROUPS)}. Mỗi phần tử gồm:
+  group; rating ("Tốt" | "Ổn" | "Cảnh báo", hoặc "Không áp dụng" nếu hoàn toàn thiếu dữ liệu); comment = 1-2 câu nhận định NGẮN có dẫn chứng; evidence = chuỗi số liệu theo năm, vd "2023: 14,5% -> 2025: 22,9%" (tối đa ~15 từ).
+- strengths: 2-3 điểm mạnh nổi bật nhất, mỗi điểm tối đa 18 từ, có số.
+- weaknesses: 2-3 điểm yếu ĐÃ thể hiện trong số liệu (vd biên mỏng, ROE đứt gãy, lãi vay cao), mỗi điểm tối đa 18 từ, có số.
+- risks: 1-2 rủi ro có thể xảy ra phía trước suy ra từ xu hướng số liệu (không lặp weaknesses), mỗi điểm tối đa 18 từ.
+- watch: 2-3 chỉ tiêu cần theo dõi kỳ tới, kèm ngưỡng cảnh báo cụ thể (vd "Biên gộp: dưới 17% là xấu đi").
+
+Cách chấm: Tốt = đạt/vượt ngưỡng và ổn định; Ổn = đạt một phần hoặc biến động; Cảnh báo = dưới ngưỡng hoặc xấu đi rõ. Overall phản ánh tổng thể, ưu tiên ROE bền vững, đòn bẩy an toàn và chất lượng dòng tiền. Ngắn gọn, không lan man, trung lập.
 
 Dữ liệu:
 
@@ -117,18 +140,54 @@ def make_schema():
     from typing import Literal
     from pydantic import BaseModel
 
+    class Score(BaseModel):
+        group: str
+        rating: Literal["Tốt", "Ổn", "Cảnh báo", "Không áp dụng"]
+        comment: str
+        evidence: str
+
     class Review(BaseModel):
-        t: str
-        r: Literal["Tích cực", "Trung lập", "Thận trọng"]
-        h: str
-        s: str
-        p: list[str]
-        k: list[str]
+        ticker: str
+        summary: str
+        overall: Literal["Tốt", "Ổn", "Cảnh báo"]
+        scores: list[Score]
+        strengths: list[str]
+        weaknesses: list[str]
+        risks: list[str]
+        watch: list[str]
 
     class Out(BaseModel):
         reviews: list[Review]
 
     return Out
+
+
+def _strs(v, n):
+    return [str(x).strip() for x in (v or []) if str(x).strip()][:n]
+
+
+def clean_review(rv):
+    """Chuẩn hoá 1 đánh giá từ model -> dict lưu file. Trả None nếu thiếu phần cốt lõi."""
+    if rv.get("overall") not in RATINGS or not str(rv.get("summary", "")).strip():
+        return None
+    by_group = {}
+    for sc in rv.get("scores") or []:
+        g = str(sc.get("group", "")).strip()
+        if g in GROUPS and sc.get("rating") in GROUP_RATINGS:
+            by_group[g] = {"group": g, "rating": sc["rating"],
+                           "comment": str(sc.get("comment", "")).strip(),
+                           "evidence": str(sc.get("evidence", "")).strip()}
+    if len(by_group) < len(GROUPS):
+        return None      # thiếu nhóm -> coi như lỗi để thử model kế
+    return {
+        "overall": rv["overall"],
+        "summary": str(rv["summary"]).strip(),
+        "scores": [by_group[g] for g in GROUPS],
+        "strengths": _strs(rv.get("strengths"), 3),
+        "weaknesses": _strs(rv.get("weaknesses"), 3),
+        "risks": _strs(rv.get("risks"), 2),
+        "watch": _strs(rv.get("watch"), 3),
+    }
 
 
 def parse_response(resp):
@@ -174,15 +233,10 @@ def call_gemini(prompt, expected):
             reviews = parse_response(resp)
             by_t = {}
             for rv in reviews:
-                t = str(rv.get("t", "")).strip().upper()
-                if t in expected and rv.get("r") in RATINGS and rv.get("s"):
-                    by_t[t] = {
-                        "rating": rv["r"],
-                        "headline": str(rv.get("h", "")).strip(),
-                        "summary": str(rv["s"]).strip(),
-                        "strengths": [str(x).strip() for x in (rv.get("p") or [])][:3],
-                        "risks": [str(x).strip() for x in (rv.get("k") or [])][:3],
-                    }
+                t = str(rv.get("ticker", "")).strip().upper()
+                cleaned = clean_review(rv) if t in expected else None
+                if cleaned:
+                    by_t[t] = cleaned
             missing = [t for t in expected if t not in by_t]
             if missing:
                 raise ValueError(f"thiếu đánh giá cho: {', '.join(missing)}")
@@ -199,8 +253,8 @@ def call_gemini(prompt, expected):
 # ───────────────────────── main ─────────────────────────
 
 def table_hash(text):
-    """Hash nội dung đã rút gọn/làm tròn của sheet chi_so_tai_chinh (không dính dấu thời gian hay nhiễu số thực)."""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    """Hash nội dung đã rút gọn của sheet chi_so_tai_chinh + PROMPT_VERSION (đổi prompt -> tự đánh giá lại)."""
+    return hashlib.sha256((PROMPT_VERSION + "\n" + text).encode("utf-8")).hexdigest()[:16]
 
 
 def main():

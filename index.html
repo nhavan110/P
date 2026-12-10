@@ -270,40 +270,44 @@
   }
   .chip:hover{background:var(--primary-soft); color:var(--primary); border-color:var(--primary);}
   .chip.sheet-chip{font-weight:500;}
-  /* Ô doanh nghiệp (tab Doanh nghiệp) */
-  .co-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px;}
-  .co-card{
-    background:var(--bg-soft); border:1px solid transparent; border-radius:16px; padding:16px 18px;
-    display:flex; flex-direction:column; gap:12px; cursor:pointer; transition:border-color .15s, background .15s;
-  }
-  .co-card:hover,.co-card:focus-visible{border-color:var(--primary); outline:none;}
-  .co-card-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  /* Hàng doanh nghiệp (tab Doanh nghiệp): mỗi mã 1 hàng */
+  .co-rows{display:flex; flex-direction:column; gap:10px;}
+  .co-row{background:var(--bg-soft); border:1px solid transparent; border-radius:16px; padding:14px 18px; transition:border-color .15s;}
+  .co-row:hover{border-color:#2c3531;}
+  .co-row-main{display:grid; grid-template-columns:190px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); gap:6px 24px; align-items:start;}
+  .co-id{display:flex; flex-direction:column; gap:8px; align-items:flex-start;}
   .co-ticker{font-size:20px; font-weight:700; letter-spacing:.02em;}
-  .co-open{font-size:12px; color:var(--muted);}
-  .co-card:hover .co-open{color:var(--primary);}
-  .co-metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;}
-  .co-metric{background:var(--panel); border-radius:10px; padding:8px 10px;}
-  .co-metric span{display:block; font-size:11px; color:var(--muted); margin-bottom:2px;}
-  .co-metric b{font-size:13px; font-weight:600; font-family:'JetBrains Mono',monospace;}
-  .co-metric b.mt-good{color:var(--mint);} .co-metric b.mt-bad{color:var(--coral);} .co-metric b.mt-warn{color:var(--amber);}
-  .co-metric-note{font-size:11px; color:var(--muted); margin-top:-6px;}
-  .co-ai{border-top:1px solid var(--panel-border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
-  .co-ai-empty{color:var(--muted); font-size:13px;}
-  .co-ai-head{display:flex; align-items:center; justify-content:space-between;}
   .co-ai-tag{font-size:11.5px; color:var(--muted);}
+  .co-open{background:none; border:none; padding:0; font-size:12px; color:var(--muted); cursor:pointer; font-family:inherit;}
+  .co-open:hover{color:var(--primary); text-decoration:underline;}
+  .co-metrics-line{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; font-family:'JetBrains Mono',monospace;}
+  .co-metrics-line span{color:var(--muted);} .co-metrics-line b{font-weight:600;}
+  .co-metrics-line b.mt-good{color:var(--mint);} .co-metrics-line b.mt-bad{color:var(--coral);} .co-metrics-line b.mt-warn{color:var(--amber);}
   .co-badge{font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px;}
   .co-badge.good{background:rgba(34,197,139,.15); color:var(--mint);}
   .co-badge.warn{background:rgba(245,165,36,.15); color:var(--amber);}
   .co-badge.bad{background:rgba(240,86,79,.15); color:var(--coral);}
-  .co-ai-title{font-size:14.5px; font-weight:600; line-height:1.4;}
-  .co-ai-sum{font-size:13px; line-height:1.6; color:#c9d1cc;}
-  .co-cols{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
-  .co-cols h5{font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em;}
+  .co-badge.na{background:rgba(150,160,155,.15); color:var(--muted);}
+  .co-sum{font-size:13px; line-height:1.6; color:#c9d1cc;}
+  .co-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .co-chip{font-size:11.5px; padding:2px 9px; border-radius:999px; display:inline-flex; gap:5px; align-items:center; background:var(--panel);}
+  .co-chip i{width:7px; height:7px; border-radius:50%; display:inline-block;}
+  .co-chip.good i{background:var(--mint);} .co-chip.warn i{background:var(--amber);} .co-chip.bad i{background:var(--coral);} .co-chip.na i{background:var(--muted);}
+  .co-col h5{font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em;}
   .co-list{list-style:none; font-size:12.5px; line-height:1.5; display:flex; flex-direction:column; gap:4px;}
   .co-list li{padding-left:14px; position:relative;}
   .co-list li::before{content:''; position:absolute; left:2px; top:.6em; width:6px; height:6px; border-radius:50%;}
-  .co-list.up li::before{background:var(--mint);} .co-list.down li::before{background:var(--coral);}
-  @media (max-width:520px){ .co-cols{grid-template-columns:1fr;} }
+  .co-list.up li::before{background:var(--mint);} .co-list.down li::before{background:var(--coral);} .co-list.watch li::before{background:var(--amber);}
+  .co-toggle{margin-top:10px; background:none; border:none; padding:0; color:var(--primary); font-size:12.5px; cursor:pointer; font-family:inherit;}
+  .co-toggle:hover{text-decoration:underline;}
+  .co-detail{display:none; margin-top:12px; border-top:1px solid var(--panel-border); padding-top:12px;}
+  .co-row.open .co-detail{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px 22px;}
+  .co-sc{font-size:12.5px; line-height:1.5;}
+  .co-sc-head{display:flex; align-items:center; gap:8px; margin-bottom:2px; font-weight:600;}
+  .co-sc-ev{color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11.5px; margin-top:2px;}
+  .co-risk{grid-column:1/-1; font-size:12.5px; line-height:1.5;}
+  @media (max-width:1100px){ .co-row-main{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);} .co-col.weak{grid-column:2/-1;} }
+  @media (max-width:720px){ .co-row-main{grid-template-columns:1fr;} .co-col.weak{grid-column:auto;} }
   table.ftable{border-collapse:collapse; width:max-content; min-width:100%; font-family:'JetBrains Mono',monospace; font-size:clamp(9.5px, 0.8vw, 12px);}
   table.ftable th, table.ftable td{padding:9px 12px; text-align:right; border-bottom:1px solid var(--panel-border); white-space:nowrap; line-height:1.3;}
   table.ftable th{position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600; font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(9px, 0.75vw, 11.5px);}
@@ -1827,41 +1831,65 @@ function coCardMetrics(co) {
 }
 
 const escHtml = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CO_RATING_CLASS = { 'Tích cực': 'good', 'Trung lập': 'warn', 'Thận trọng': 'bad' };
+// Xếp loại mới: Tốt / Ổn / Cảnh báo (+ "Không áp dụng" cho từng nhóm). Giữ nhãn cũ để đọc được company_ai.json chưa đánh giá lại.
+const CO_RATING_CLASS = { 'Tốt': 'good', 'Ổn': 'warn', 'Cảnh báo': 'bad', 'Không áp dụng': 'na',
+  'Tích cực': 'good', 'Trung lập': 'warn', 'Thận trọng': 'bad' };
 
-function coCardHtml(ticker) {
+function coRowHtml(ticker) {
   const co = companyState.data[ticker];
   const ai = companyState.ai?.companies?.[ticker];
   const { items, year } = coCardMetrics(co);
-  const metrics = items.length
-    ? `<div class="co-metrics">${items.map(m => `
-        <div class="co-metric"><span>${escHtml(m.label)}</span><b class="${m.cls.replace('ft-', 'mt-')}">${m.text}</b></div>`).join('')}
-      </div>${year ? `<div class="co-metric-note">Số liệu năm ${escHtml(year)}</div>` : ''}`
-    : '';
   const list = (arr, cls) => (arr || []).length
-    ? `<ul class="co-list ${cls}">${arr.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : '';
-  const aiHtml = ai ? `
-      <div class="co-ai">
-        <div class="co-ai-head">
-          <span class="co-badge ${CO_RATING_CLASS[ai.rating] || 'warn'}">${escHtml(ai.rating)}</span>
-          <span class="co-ai-tag">✦ Gemini AI</span>
-        </div>
-        <div class="co-ai-title">${escHtml(ai.headline)}</div>
-        <p class="co-ai-sum">${escHtml(ai.summary)}</p>
-        <div class="co-cols">
-          <div><h5>Điểm mạnh</h5>${list(ai.strengths, 'up')}</div>
-          <div><h5>Cần theo dõi</h5>${list(ai.risks, 'down')}</div>
-        </div>
-      </div>`
-    : `<div class="co-ai co-ai-empty">Chưa có đánh giá AI cho mã này.</div>`;
+    ? `<ul class="co-list ${cls}">${arr.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>`
+    : `<div class="co-ai-tag">—</div>`;
+  const metrics = items.length
+    ? `<div class="co-metrics-line">${items.map(m => `<div><span>${escHtml(m.label)}</span> <b class="${m.cls.replace('ft-', 'mt-')}">${m.text}</b></div>`).join('')}</div>
+       ${year ? `<div class="co-ai-tag">Số liệu năm ${escHtml(year)}</div>` : ''}`
+    : '';
+  const overall = ai?.overall || ai?.rating;            // 'rating' = định dạng cũ
+  const badge = overall ? `<span class="co-badge ${CO_RATING_CLASS[overall] || 'warn'}">${escHtml(overall)}</span>` : '';
+  const scores = ai?.scores || [];
+  const weak = ai?.weaknesses?.length ? ai.weaknesses : ai?.risks;   // định dạng cũ chỉ có risks
+
+  let middle, strong, weakCol, detail = '';
+  if (ai) {
+    middle = `
+      ${ai.headline ? `<div class="co-sum" style="font-weight:600;color:var(--text)">${escHtml(ai.headline)}</div>` : ''}
+      <p class="co-sum">${escHtml(ai.summary)}</p>
+      ${scores.length ? `<div class="co-chips">${scores.map(sc => `<span class="co-chip ${CO_RATING_CLASS[sc.rating] || 'na'}" title="${escHtml(sc.group)}: ${escHtml(sc.rating)}"><i></i>${escHtml(sc.group)}</span>`).join('')}</div>` : ''}
+      ${scores.length ? `<button type="button" class="co-toggle">Chi tiết 6 nhóm ▾</button>` : ''}`;
+    strong = `<h5>Điểm mạnh</h5>${list(ai.strengths, 'up')}`;
+    weakCol = `<h5>Điểm yếu</h5>${list(weak, 'down')}`;
+    if (scores.length) {
+      detail = `<div class="co-detail">
+        ${scores.map(sc => `
+          <div class="co-sc">
+            <div class="co-sc-head"><span class="co-badge ${CO_RATING_CLASS[sc.rating] || 'na'}">${escHtml(sc.rating)}</span><span>${escHtml(sc.group)}</span></div>
+            <div>${escHtml(sc.comment)}</div>
+            ${sc.evidence ? `<div class="co-sc-ev">${escHtml(sc.evidence)}</div>` : ''}
+          </div>`).join('')}
+        ${ai.weaknesses?.length && ai.risks?.length ? `<div class="co-risk"><h5 class="co-ai-tag" style="text-transform:uppercase">Rủi ro phía trước</h5>${list(ai.risks, 'down')}</div>` : ''}
+        ${ai.watch?.length ? `<div class="co-risk"><h5 class="co-ai-tag" style="text-transform:uppercase">Cần theo dõi kỳ tới</h5>${list(ai.watch, 'watch')}</div>` : ''}
+      </div>`;
+    }
+  } else {
+    middle = `<div class="co-ai-tag">Chưa có đánh giá AI cho mã này.</div>`;
+    strong = ''; weakCol = '';
+  }
   return `
-    <article class="co-card" tabindex="0" role="button" data-ticker="${escHtml(ticker)}" aria-label="Mở dữ liệu ${escHtml(ticker)}">
-      <div class="co-card-top">
-        <span class="co-ticker">${escHtml(ticker)}</span>
-        <span class="co-open">Xem bảng số liệu →</span>
+    <article class="co-row" data-ticker="${escHtml(ticker)}">
+      <div class="co-row-main">
+        <div class="co-id">
+          <span class="co-ticker">${escHtml(ticker)}</span>
+          ${badge}
+          ${metrics}
+          <button type="button" class="co-open">Xem bảng số liệu →</button>
+        </div>
+        <div>${middle}</div>
+        <div class="co-col">${strong}</div>
+        <div class="co-col weak">${weakCol}</div>
       </div>
-      ${metrics}
-      ${aiHtml}
+      ${detail}
     </article>`;
 }
 
@@ -1875,20 +1903,23 @@ function renderCompanyRoot() {
   const ai = companyState.ai;
   const note = ai?.generated_at
     ? `Đánh giá do Gemini AI tạo từ sheet <code>${RATIO_SHEET_NAME}</code> · chỉ đánh giá lại khi dữ liệu mã đó thay đổi · lần đánh giá gần nhất ${escHtml(String(ai.generated_at).replace('T', ' '))} · chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.`
-    : `Chưa có đánh giá AI (cần <code>GEMINI_API_KEY</code> và chạy workflow Update Portfolio). Bấm vào một ô để xem bảng số liệu.`;
+    : `Chưa có đánh giá AI (cần <code>GEMINI_API_KEY</code> và chạy workflow Update Portfolio). Bấm "Xem bảng số liệu" để mở dữ liệu từng mã.`;
   wrap.innerHTML = `
     <div class="table-panel">
       <div class="table-title"><span>Doanh nghiệp theo dõi</span><span class="table-hint">${note}</span></div>
-      <div class="co-grid">${tickers.map(coCardHtml).join('')}</div>
+      <div class="co-rows">${tickers.map(coRowHtml).join('')}</div>
     </div>`;
-  const open = el => {
-    companyState.ticker = el.dataset.ticker;
-    companyState.sheet = null;
-    renderCompanySheetList();
-  };
-  wrap.querySelectorAll('.co-card').forEach(card => {
-    card.addEventListener('click', () => open(card));
-    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); } });
+  wrap.querySelectorAll('.co-row').forEach(row => {
+    row.querySelector('.co-open').addEventListener('click', () => {
+      companyState.ticker = row.dataset.ticker;
+      companyState.sheet = null;
+      renderCompanySheetList();
+    });
+    const tg = row.querySelector('.co-toggle');
+    if (tg) tg.addEventListener('click', () => {
+      const on = row.classList.toggle('open');
+      tg.textContent = on ? 'Thu gọn ▴' : 'Chi tiết 6 nhóm ▾';
+    });
   });
 }
 
