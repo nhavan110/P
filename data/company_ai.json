@@ -1,6 +1,130 @@
 {
- "generated_at": "2026-12-10T09:50+07:00",
+ "generated_at": "2026-12-10T10:21+07:00",
  "companies": {
+  "BMP": {
+   "overall": "Tốt",
+   "summary": "BMP là doanh nghiệp sản xuất nhựa đầu ngành với sức khỏe tài chính đặc biệt lành mạnh, gần như không nợ vay và dòng tiền tự do dồi dào. ROE liên tục duy trì ở mức xuất sắc trên 36% trong 3 năm gần nhất, đạt 44,0% vào năm 2025. Biên lợi nhuận gộp mở rộng ấn tượng lên tới 46,1% nhờ quản trị chi phí và lợi thế định vị giá bán.",
+   "scores": [
+    {
+     "group": "ROE",
+     "rating": "Tốt",
+     "comment": "ROE ở mức xuất sắc vượt trội (>35% liên tục 3 năm); điểm đứt gãy duy nhất năm 2021 (9,0%) do lợi nhuận sụt giảm mạnh vì giãn cách xã hội.",
+     "evidence": "2021: 9,0% -> 2023: 39,2% -> 2025: 44,0%"
+    },
+    {
+     "group": "Tăng trưởng",
+     "rating": "Ổn",
+     "comment": "Doanh thu biến động giảm trong 2023-2024 nhưng phục hồi tốt năm 2025 (19,4%); lợi nhuận tăng vượt trội nhờ giá vốn hạ và biên gộp nở rộng.",
+     "evidence": "DT 2024: -10,5%, 2025: 19,4%; LN 2024: -4,8%, 2025: 24,0%"
+    },
+    {
+     "group": "Biên lợi nhuận",
+     "rating": "Tốt",
+     "comment": "Biên gộp cải thiện liên tục lên mức rất cao 46,1% năm 2025; biên ròng đạt 22,3% cho thấy chi phí vận hành được kiểm soát hiệu quả.",
+     "evidence": "Biên gộp 2021: 15,5% -> 2025: 46,1%; Biên ròng: 22,3%"
+    },
+    {
+     "group": "Đòn bẩy & lãi vay",
+     "rating": "Tốt",
+     "comment": "Cơ cấu vốn siêu an toàn, D/E chỉ 1,9% và không có nợ dài hạn; chi phí lãi vay bằng 0 giúp loại bỏ hoàn toàn rủi ro tài chính.",
+     "evidence": "D/E 2025: 0,019; Nợ phải trả/VCSH: 0,174; Lãi vay/LN HĐKD: 0%"
+    },
+    {
+     "group": "Chi phí",
+     "rating": "Tốt",
+     "comment": "Tỷ lệ chi phí bán hàng và QLDN trên lợi nhuận gộp duy trì xu hướng giảm ổn định về mức 34,5%, tối ưu hóa lợi nhuận kinh doanh.",
+     "evidence": "2021: 52,4% -> 2023: 37,0% -> 2025: 34,5%"
+    },
+    {
+     "group": "Vốn lưu động & dòng tiền",
+     "rating": "Tốt",
+     "comment": "Vòng quay tiền mặt quản trị xuất sắc với DSO giảm mạnh còn 6,4 ngày; CFO đạt 1.219 tỷ đồng, FCF đạt 1.093 tỷ đồng năm 2025.",
+     "evidence": "DSO 2025: 6,4 ngày; CFO/LNST 2025: 99,2%; FCF: 1.093 tỷ"
+    }
+   ],
+   "strengths": [
+    "Cơ cấu vốn an toàn tuyệt đối với D/E chỉ 1,9% và không nợ dài hạn.",
+    "ROE đạt đỉnh 44,0% cùng biên lợi nhuận ròng ấn tượng 22,3% năm 2025.",
+    "Dòng tiền tự do dồi dào 1.093 tỷ đồng, DSO giảm mạnh còn 6,4 ngày."
+   ],
+   "weaknesses": [
+    "Doanh thu tăng trưởng không đều, từng suy giảm liên tiếp trong hai năm 2023-2024.",
+    "Số ngày tồn kho có xu hướng kéo dài lên mức 60,7 ngày năm 2025."
+   ],
+   "risks": [
+    "Giá nguyên liệu nhựa hạt biến động mạnh có thể thu hẹp biên lợi nhuận gộp.",
+    "Thị trường xây dựng dân dụng hạ nhiệt làm chậm vòng quay tiêu thụ ống nhựa."
+   ],
+   "watch": [
+    "Biên lợi nhuận gộp: dưới 35% là dấu hiệu chi phí đầu vào tăng.",
+    "Tăng trưởng doanh thu: dưới 5% cho thấy thị phần bị cạnh tranh."
+   ],
+   "hash": "8c92c785d1d6b505",
+   "updated_at": "2026-12-10T10:21+07:00",
+   "model": "gemini-3.8-flash"
+  },
+  "FOX": {
+   "overall": "Tốt",
+   "summary": "FOX duy trì hiệu quả sinh lời bền bỉ với ROE giữ vững quanh mức xấp xỉ 30% suốt giai đoạn 2019-2025. Doanh thu và lợi nhuận tăng trưởng đều đặn hai con số, biên ròng cải thiện lên 17,5% năm 2025. Dù nợ ngắn hạn chiếm tỷ trọng lớn nhưng dòng tiền kinh doanh rất mạnh, đảm bảo an toàn thanh toán.",
+   "scores": [
+    {
+     "group": "ROE",
+     "rating": "Tốt",
+     "comment": "ROE duy trì xuất sắc quanh ngưỡng 28-32% liên tục qua các năm mà không có đứt gãy, chất lượng sinh lời rất cao.",
+     "evidence": "2021: 32,0% -> 2023: 28,0% -> 2025: 31,2%"
+    },
+    {
+     "group": "Tăng trưởng",
+     "rating": "Ổn",
+     "comment": "Doanh thu tăng trưởng ổn định quanh 10-16%/năm; lợi nhuận ròng tăng tốc tốt đạt 21,9% năm 2025 nhờ đòn bẩy hoạt động phát huy tác dụng.",
+     "evidence": "DT 2024: 11,4%, 2025: 10,8%; LN 2024: 17,6%, 2025: 21,9%"
+    },
+    {
+     "group": "Biên lợi nhuận",
+     "rating": "Tốt",
+     "comment": "Biên gộp ở mức cao đặc trưng ngành viễn thông quanh 47-50%; biên ròng tăng đều đặn từ 11,9% (2018) lên 17,5% (2025).",
+     "evidence": "Biên gộp 2025: 49,8%; Biên ròng 2021: 14,3% -> 2025: 17,5%"
+    },
+    {
+     "group": "Đòn bẩy & lãi vay",
+     "rating": "Ổn",
+     "comment": "D/E giảm mạnh từ mức đỉnh 1,56 lần (2021) về 0,67 lần (2025); nợ vay hầu hết là ngắn hạn nhưng lãi vay/LN HĐKD chỉ 8,0%.",
+     "evidence": "D/E 2021: 1,56 -> 2025: 0,67; Lãi vay/LN HĐKD: 8,0%"
+    },
+    {
+     "group": "Chi phí",
+     "rating": "Tốt",
+     "comment": "Tỷ lệ (CP bán hàng + QLDN)/LN gộp liên tục được cắt giảm qua các năm, từ 67,1% năm 2018 xuống dưới 60% vào năm 2025.",
+     "evidence": "2021: 64,0% -> 2023: 63,3% -> 2025: 59,7%"
+    },
+    {
+     "group": "Vốn lưu động & dòng tiền",
+     "rating": "Tốt",
+     "comment": "CFO thặng dư lớn và luôn cao hơn LNST (3.708 tỷ năm 2025); FCF duy trì dương mạnh mẽ giúp trang trải Capex hạ tầng mạng.",
+     "evidence": "CFO 2025: 3.708 tỷ (LNST: 3.486 tỷ); FCF: 1.957 tỷ"
+    }
+   ],
+   "strengths": [
+    "ROE ổn định xuất sắc quanh mức 30% liên tục trong 7 năm qua.",
+    "Dòng tiền CFO dồi dào đạt 3.708 tỷ đồng, tự tài trợ Capex 1.751 tỷ.",
+    "Biên lợi nhuận ròng mở rộng liên tục chạm mốc 17,5% năm 2025."
+   ],
+   "weaknesses": [
+    "Cơ cấu nợ vay chủ yếu là ngắn hạn (7.360 tỷ đồng trên tổng 7.511 tỷ).",
+    "Tăng trưởng doanh thu có phần chững lại quanh mốc 10-11% gần đây."
+   ],
+   "risks": [
+    "Rủi ro tái tài trợ khi lãi suất biến động do phụ thuộc vốn vay ngắn hạn.",
+    "Cạnh tranh gay gắt từ hạ tầng viễn thông mới và dịch vụ OTT."
+   ],
+   "watch": [
+    "D/E ngắn hạn: trên 1,0 lần là tín hiệu gia tăng áp lực trả nợ.",
+    "Biên lợi nhuận gộp: giảm dưới 45% cho thấy chi phí băng thông tăng."
+   ],
+   "hash": "0b32afaf67a2352f",
+   "updated_at": "2026-12-10T10:21+07:00",
+   "model": "gemini-3.8-flash"
+  },
   "FPT": {
    "overall": "Tốt",
    "summary": "FPT duy trì hiệu quả hoạt động rất cao và ổn định với ROE liên tục trên 22% suốt giai đoạn 2021-2025 (đạt 23,6% năm 2025). Tăng trưởng doanh thu và lợi nhuận đều đặn hai chữ số kết hợp dòng tiền kinh doanh dồi dào (CFO đạt 10.136 tỷ đồng năm 2025). Bảng cân đối tài chính lành mạnh, đòn bẩy duy trì ở ngưỡng an toàn.",
@@ -124,6 +248,69 @@
    ],
    "hash": "fe6f01c0d9155b62",
    "updated_at": "2026-12-10T09:50+07:00",
+   "model": "gemini-3.8-flash"
+  },
+  "HAG": {
+   "overall": "Cảnh báo",
+   "summary": "HAG đang trong tiến trình tái cấu trúc hoạt động nông nghiệp với các chỉ số tài chính cải thiện rõ rệt nhưng vẫn còn mong manh. ROE phục hồi lên 18,1% năm 2025 nhờ lợi nhuận gộp và nỗ lực xử lý nợ vay thành công (D/E giảm về 0,56 lần). Tuy vậy, dòng tiền tự do FCF âm triền miên nhiều năm cho thấy rủi ro dòng tiền và tái đầu tư vẫn là thách thức lớn.",
+   "scores": [
+    {
+     "group": "ROE",
+     "rating": "Ổn",
+     "comment": "ROE cải thiện lên 18,1% năm 2025 sau giai đoạn đứt gãy nghiêm trọng 2019-2021 (âm tới -11,5% năm 2020) do tái cấu trúc và xóa lỗ.",
+     "evidence": "2020: -11,5% -> 2023: 28,0% -> 2025: 18,1%"
+    },
+    {
+     "group": "Tăng trưởng",
+     "rating": "Ổn",
+     "comment": "Doanh thu và LN biến động rất mạnh qua các năm; năm 2025 doanh thu tăng 28,5% và LN mẹ tăng hơn 109% nhờ quy mô mảng chuối/heo.",
+     "evidence": "DT 2024: -10,2%, 2025: 28,5%; LN 2024: -39,1%, 2025: 109,5%"
+    },
+    {
+     "group": "Biên lợi nhuận",
+     "rating": "Tốt",
+     "comment": "Biên gộp cải thiện vượt bậc từ đáy 6,5% năm 2020 lên 36,4% năm 2025; biên ròng đạt 28,6% nhờ giảm áp lực trích lập chi phí.",
+     "evidence": "Biên gộp 2020: 6,5% -> 2024: 37,6% -> 2025: 36,4%"
+    },
+    {
+     "group": "Đòn bẩy & lãi vay",
+     "rating": "Ổn",
+     "comment": "Nỗ lực cắt giảm nợ vay mang lại kết quả lớn khi D/E hạ từ 1,8 lần xuống 0,56 lần; tuy nhiên vay ngắn hạn vẫn chiếm 6.472 tỷ đồng.",
+     "evidence": "D/E 2020: 1,80 -> 2025: 0,56; Lãi vay/LN HĐKD 2025: 27,8%"
+    },
+    {
+     "group": "Chi phí",
+     "rating": "Ổn",
+     "comment": "Tỷ lệ chi phí SG&A/LN gộp giảm mạnh về mức 22,6% năm 2025, phản ánh sự bình thường hóa sau giai đoạn trích lập và hoàn nhập bất thường.",
+     "evidence": "2020: 1072,2% -> 2023: 31,7% -> 2025: 22,6%"
+    },
+    {
+     "group": "Vốn lưu động & dòng tiền",
+     "rating": "Cảnh báo",
+     "comment": "Chất lượng dòng tiền yếu kém khi FCF âm liên tục từ 2018 đến 2025 (-633 tỷ năm 2025) do gánh nặng Capex; CFO không đủ bù đắp đầu tư.",
+     "evidence": "FCF 2023: -513 tỷ, 2024: -1.577 tỷ, 2025: -633 tỷ"
+    }
+   ],
+   "strengths": [
+    "Hạ mạnh đòn bẩy D/E từ 1,80 lần xuống 0,56 lần năm 2025.",
+    "Biên lợi nhuận gộp hồi phục ấn tượng lên mức 36,4% năm 2025.",
+    "Lợi nhuận cổ đông công ty mẹ tăng trưởng 109,5% đạt 2.123 tỷ đồng."
+   ],
+   "weaknesses": [
+    "Dòng tiền tự do FCF âm liên tục suốt giai đoạn 2018-2025.",
+    "Nợ vay ngắn hạn còn lớn ở mức 6.472 tỷ đồng, gây áp lực đảo nợ.",
+    "Tiền mặt chỉ chiếm 2,6% tổng tài sản dù đã cải thiện."
+   ],
+   "risks": [
+    "Rủi ro đứt gãy dòng tiền thanh toán nếu không vay đảo nợ ngắn hạn kịp.",
+    "Dịch bệnh cây trồng/vật nuôi hoặc biến động giá nông sản ảnh hưởng biên gộp."
+   ],
+   "watch": [
+    "Dòng tiền tự do FCF: tiếp tục âm trên 1.000 tỷ là cảnh báo suy kiệt vốn.",
+    "Tỷ lệ Lãi vay/LN HĐKD: vượt quá 35% là tín hiệu rủi ro tái diễn."
+   ],
+   "hash": "0fb80b873cb37c80",
+   "updated_at": "2026-12-10T10:21+07:00",
    "model": "gemini-3.8-flash"
   },
   "HPG": {
@@ -436,6 +623,68 @@
    ],
    "hash": "ead835ecdcf8ad1a",
    "updated_at": "2026-12-10T09:50+07:00",
+   "model": "gemini-3.8-flash"
+  },
+  "VGI": {
+   "overall": "Tốt",
+   "summary": "VGI cho thấy bước chuyển mình ngoạn mục về hiệu quả kinh doanh quốc tế với ROE bứt phá lên 23,6% năm 2025 so với mức âm hoặc lẹt đẹt giai đoạn trước. Doanh thu tăng trưởng mạnh mẽ trên 25%/năm đi cùng việc giảm mạnh đòn bẩy tài chính xuống D/E chỉ 0,12 lần. Dòng tiền kinh doanh dồi dào và lượng tiền mặt vượt 18.000 tỷ đồng khẳng định nền tảng vững chắc.",
+   "scores": [
+    {
+     "group": "ROE",
+     "rating": "Ổn",
+     "comment": "ROE tăng trưởng đột phá trong hai năm 2024-2025 (đạt 23,6%); giai đoạn 2018-2023 đứt gãy và kém hiệu quả do thị trường mới và tỷ giá.",
+     "evidence": "2021: -1,3% -> 2023: 2,1% -> 2025: 23,6%"
+    },
+    {
+     "group": "Tăng trưởng",
+     "rating": "Tốt",
+     "comment": "Doanh thu tăng tốc bền bỉ trên 25%/năm trong 2 năm qua; lợi nhuận ròng tăng bằng lần nhờ các thị trường viễn thông đồng loạt sinh lời.",
+     "evidence": "DT 2024: 25,4%, 2025: 25,2%; LN 2024: 803,8%, 2025: 65,3%"
+    },
+    {
+     "group": "Biên lợi nhuận",
+     "rating": "Tốt",
+     "comment": "Biên gộp duy trì trên 50% từ 2023; biên ròng bứt phá từ mức âm những năm trước lên 21,0% năm 2025 cho thấy chi phí vận hành đã tối ưu.",
+     "evidence": "Biên gộp 2025: 51,3%; Biên ròng 2021: -1,9% -> 2025: 21,0%"
+    },
+    {
+     "group": "Đòn bẩy & lãi vay",
+     "rating": "Tốt",
+     "comment": "Chủ động trả nợ quyết liệt, hạ D/E từ 0,80 lần (2018) xuống 0,12 lần (2025); chi phí lãi vay chỉ còn chiếm 2,3% lợi nhuận HĐKD.",
+     "evidence": "D/E 2021: 0,43 -> 2025: 0,12; Lãi vay/LN HĐKD 2025: 2,3%"
+    },
+    {
+     "group": "Chi phí",
+     "rating": "Tốt",
+     "comment": "Tỷ lệ SG&A/LN gộp giảm mạnh từ gần 100% giai đoạn đầu xuống còn 48,3% năm 2025 nhờ kiểm soát tốt chi phí quản lý và dự phòng.",
+     "evidence": "2022: 84,6% -> 2024: 58,2% -> 2025: 48,3%"
+    },
+    {
+     "group": "Vốn lưu động & dòng tiền",
+     "rating": "Tốt",
+     "comment": "CFO cực kỳ mạnh mẽ đạt gần 17.000 tỷ đồng, FCF vượt 10.500 tỷ năm 2025; tiền và tương đương tiền đạt 18.198 tỷ đồng (22,3% tài sản).",
+     "evidence": "CFO 2025: 16.964 tỷ; FCF: 10.529 tỷ; Tiền/TS: 22,3%"
+    }
+   ],
+   "strengths": [
+    "Doanh thu tăng trưởng trên 25%/năm, quy mô đạt 44.271 tỷ đồng năm 2025.",
+    "Dòng tiền tự do FCF dồi dào đạt 10.529 tỷ, lượng tiền mặt tích lũy lớn.",
+    "Biên lợi nhuận gộp duy trì cao trên 50%, biên ròng chạm 21,0%."
+   ],
+   "weaknesses": [
+    "Lịch sử sinh lời biến động mạnh, ROE chỉ thực sự bứt phá từ năm 2024.",
+    "Capex đầu tư hạ tầng tiếp tục ở mức rất lớn (6.435 tỷ đồng năm 2025)."
+   ],
+   "risks": [
+    "Biến động chính trị và rủi ro tỷ giá tại các thị trường nước ngoài.",
+    "Quy định kiểm soát chuyển kiều hối và lợi nhuận về nước sở tại."
+   ],
+   "watch": [
+    "Biên lợi nhuận ròng: giảm dưới 15% là tín hiệu tổn thất tỷ giá/chi phí.",
+    "Tăng trưởng doanh thu quốc tế: rơi xuống dưới 15%/năm."
+   ],
+   "hash": "81989804fd5bea43",
+   "updated_at": "2026-12-10T10:21+07:00",
    "model": "gemini-3.8-flash"
   }
  }
