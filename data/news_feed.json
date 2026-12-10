@@ -1,21 +1,21 @@
 {
- "generated_at": "2026-12-09T23:12+07:00",
+ "generated_at": "2026-12-10T18:27+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "VN-Index bùng nổ gần 30 điểm nhờ thông tin Việt Nam hoàn tất đàm phán thương mại với Mỹ, tạo động lực tâm lý tích cực.",
-  "ADB nâng mạnh dự báo tăng trưởng GDP năm 2026 của Việt Nam lên 9%, củng cố triển vọng vĩ mô khả quan.",
-  "HPG được hai quỹ ETF dự kiến mua mạnh, trong khi MBB thu về hơn 3.000 tỷ đồng từ 6 nhà đầu tư."
+  "Vietcombank chi gần 700 tỷ đồng nâng tỷ lệ sở hữu tại MB có thể tác động đến cổ phiếu MBB.",
+  "Các phân tích về Thông tư 50 ngành ngân hàng có thể ảnh hưởng tới tâm lý nhà đầu tư với TCB.",
+  "Fed tăng 25 điểm cơ bản khiến giá USD ngân hàng đảo chiều tăng, tác động đến thị trường chung."
  ],
  "highlights": [
   {
-   "id": "2635b8994524",
+   "id": "082e3c00f403",
    "stars": 5,
-   "section": "vn_vi_mo",
-   "title": "[LIVE STREAM] VN-INDEX BÙNG NỔ GẦN 30 ĐIỂM SAU TIN VIỆT NAM HOÀN TẤT ĐÀM PHÁN THƯƠNG MẠI VỚI MỸ – NHÓM ...",
-   "source": "24HMoney",
-   "time": "2026-12-09T18:36+07:00",
-   "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQN2tueVR6TlZvUlo0cFdZOGhiSGZua3ltSFRRcmVpb3VTVDZhYzViZk1fMWJyM3V4aWw0YmMxbXNCMVFsRjhZTUhlLVQyY3psbkV2QUZOeVdEYURHNDA5Q0kwMzBzU1F6SFJISlVaYmNLX0lLbXZkUDhTcVcyVEJ2RFpRTU9VTzE1QlloajdVSmxRQ1lBcFRtdjhOX0xscTJqbHRNZzlVaFZ5X2RHY0Z1RnYtNk1XS2d5eGpSUnd1bHZUQlJiTW9aekZFRkdMNElPT0M0Q0w5RF9sUTVUS1hPUGhSd0tXTFU1SlRCVVBlVQ?oc=5",
-   "ctx": "VN-Index tăng gần 30 điểm nhờ thông tin Việt Nam hoàn tất đàm phán thương mại với Mỹ, có thể tác động tích cực tới danh mục.",
+   "section": "us_macro",
+   "title": "Fed tăng lãi suất",
+   "source": "VnExpress - Kinh doanh",
+   "time": "2026-12-10T02:06+07:00",
+   "url": "https://vnexpress.net/fed-tang-lai-suat-5154410.html",
+   "ctx": "Fed nâng lãi suất 25 điểm cơ bản lần thứ hai trong năm theo đúng dự báo thị trường.",
    "tickers": [],
    "n_sources": 2
   },
@@ -27,7 +27,7 @@
    "source": "VnEconomy",
    "time": "2026-12-09T08:49+07:00",
    "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPSWVtUmZKNVVwaXJOal9faFJ0N2pnemRHV3dDUjJZaV9nY3BsMlBRTkhldHVQYmlTOF83YXAyR2NwVzF2WHhrNFFJazU2ejJPbjR4dkFpMzcweVZpOWJDODdwMnhvRzFTd0pQVHdMbnE1UzJMQlpiM2c2cXZobFJxMng4VUl6ZlZmTnR4Zi1B?oc=5",
-   "ctx": "PNJ triển khai chương trình chuyển đổi quyền lợi mới, có thể tác động tới cổ phiếu PNJ.",
+   "ctx": "PNJ triển khai chương trình chuyển đổi quyền lợi mới có thể tác động tới cổ phiếu PNJ.",
    "tickers": [
     "PNJ"
    ],
@@ -41,7 +41,7 @@
    "source": "CafeF - Vĩ mô",
    "time": "2026-12-09T17:25+07:00",
    "url": "https://cafef.vn/adb-tang-manh-du-bao-tang-truong-gdp-viet-nam-nam-2026-188261209145837304.chn",
-   "ctx": "ADB nâng dự báo tăng trưởng GDP Việt Nam năm 2026 lên 9%, mang lại tín hiệu vĩ mô tích cực cho thị trường.",
+   "ctx": "ADB nâng dự báo tăng trưởng GDP Việt Nam năm 2026 lên 9% nhờ xuất khẩu và đầu tư công.",
    "tickers": [],
    "n_sources": 2
   },
@@ -53,7 +53,7 @@
    "source": "Reuters",
    "time": "2026-12-09T05:51+07:00",
    "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQTW1FcjQ2X05zd2t2bWJFTnBmNzRtYkFUcWVQeDEtaW5yNElTQlhZNjFjV29RR01pSFlTNEJ5VUVCRkotVk82aWlqOFN5a1FEeWhaNURibDhINEVITF9ZRnJvYVM2TEZLSDVzcDlMRlhHc1F0T1otNVhncDZpNGJ6QzhwdEctcTdEdFRUS256emhuQQ?oc=5",
-   "ctx": "Tesla và SpaceX dừng đàm phán sáp nhập do bất đồng về định giá.",
+   "ctx": "Tesla và SpaceX bất ngờ chấm dứt đàm phán sáp nhập do bất đồng về định giá.",
    "tickers": [],
    "n_sources": 4
   },
@@ -65,21 +65,21 @@
    "source": "CafeF",
    "time": "2026-12-09T00:29+07:00",
    "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxObFU1SUlBT2NfWXY2UDRLcFJkcmpQdVRVX21FRTNmbmhVVzJ2YWVxSnozUXEtYmljb1B1bjRaak0yWjdmaXVTbnZ3eWhqenpvNG05bHVfVF9OWm5QZDFVbVV4c0JCNVgzYTFtbUZlTlVBNGZmMTdCWngyWjcwcTIzSlhFVVRFTGhlZ05FbzZrMU1oN2xqOUd2S2htU1M2U2tlZXYwX1BXZw?oc=5",
-   "ctx": "Vietcombank chi gần 700 tỷ đồng mua cổ phần một ngân hàng lớn, phản ánh động thái đầu tư trong ngành ngân hàng.",
+   "ctx": "Vietcombank chi gần 700 tỷ đồng mua cổ phần một ngân hàng lớn.",
    "tickers": [
     "MBB"
    ],
    "n_sources": 4
   },
   {
-   "id": "b6a48b699313",
+   "id": "527475587d52",
    "stars": 4,
    "section": "ma_theo_doi",
    "title": "PNJ bổ nhiệm Phó Tổng Giám đốc mới",
-   "source": "CafeF - Doanh nghiệp",
+   "source": "CafeF",
    "time": "2026-12-08T18:47+07:00",
-   "url": "https://cafef.vn/pnj-bo-nhiem-pho-tong-giam-doc-moi-188261208184754767.chn",
-   "ctx": "PNJ bổ nhiệm ông Đặng Hải Anh làm Phó Tổng Giám đốc mới từ ngày 12/12/2026, có thể tác động tới PNJ.",
+   "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1MMEcwYnR4ZmN0S2doMzJDTUVjUzJULVdacThCeWFHR18xM0ZpczlLRWZOakxQbU5XdHQ1YnUxMGQ5MjlsZk10azhERkxnTkdwdmRFMFNQX2xJM1JpZ0Q4dHpocWxMblo1SVNoelNDbVNiak5ONnctdThfZUxiZkk?oc=5",
+   "ctx": "PNJ bổ nhiệm Phó Tổng Giám đốc mới có thể ảnh hưởng tới hoạt động điều hành PNJ.",
    "tickers": [
     "PNJ"
    ],
@@ -92,14 +92,40 @@
    "title": "Cổ phiếu theo dõi",
    "items": [
     {
-     "id": "467eba50b009",
+     "id": "09c42f479a26",
      "stars": 4,
      "section": "ma_theo_doi",
-     "title": "MBB 'bỏ túi' hơn 3.000 tỷ đồng từ 6 nhà đầu tư, bao gồm VCB",
+     "title": "Cổ phiếu TCB, SHB, ACB, VCB - Có nên mua? THÔNG TƯ 50 ảnh hưởng đến ngành ngân hàng năm 2027 thế nào?",
      "source": "24HMoney",
-     "time": "2026-12-09T14:10+07:00",
-     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQbXYxS3kwMjFickR5Yi1DQ2pOcmFQYjZiV3IwbGkyc09qTlc4d3FuMlV4b0Znel81Tld1cnhRRkVENXp2UkI5bjJEZEtRTXU0OUpJaEtDT3ZEcXU0VlhwWllGV1Vpbnp0UUhnZFNhc1Rwd1lOOHVmWlJFMGVwc2RlUGVuZjVEdkdNTFR6UnFlb1VSM3BnalB4OHVSMnBpQQ?oc=5",
-     "ctx": "MBB thu về hơn 3.000 tỷ đồng từ 6 nhà đầu tư bao gồm VCB, có thể tác động tích cực tới MBB.",
+     "time": "2026-12-10T10:21+07:00",
+     "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNUV82ZUZxSFViOXJ1TTktT2dhR2hWeDVCUHpPdGlCeGF5TUJOUjhsOVh4bnNsZmYxNnJEQ2tqbXVBVHZIcmhjNGRJRXlGbW1NNUxsV0JJajRmazVZQ3JxNHd4cTdDZ2p4NmhMNFcxWDNvV3JFSnBFX0hyU0Y1X3N6WHgtdkt6MFJPZjlwU1o1Q19QaDNiOXJwVElDMFVsTU5WMXVKVGw5YmZIb25KeTR2aWZpdEVrYW4xaWZhWHdzNlloeDhnMjJ0aW5nclJvNHhOYnp0UUk4U1RnZm5BN3A0TGZqVldDMGdwUldv?oc=5",
+     "ctx": "Phân tích Thông tư 50 và khuyến nghị giao dịch ngân hàng có thể tác động tới cổ phiếu TCB.",
+     "tickers": [
+      "TCB"
+     ],
+     "n_sources": 1
+    },
+    {
+     "id": "32d5bc50007c",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Vietcombank chi gần 700 tỷ đồng, nâng tỷ lệ sở hữu tại MB",
+     "source": "Tạp chí Doanh nghiệp & Kinh tế xanh",
+     "time": "2026-12-09T21:35+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPaE1pdzVibm1IRkRmWFdza0IzcC1WOXVjOHkxSTZUcGhIaW9SLURDSjk5UjBXNnJkQldETzRsZlk4aEMwTGVLOGozYlZ5NlRieTN3UGxEZDhqY1pwSC1aVXVOUXotc1c4TmVNeEZWb3FDY1FNbTFJRnRCQ0tsbl9Rbk5nWjQ3UDNrcWxFS3VtdHpFY1M5TnBjUFpvT3RiSVVUaUxF?oc=5",
+     "ctx": "Vietcombank chi gần 700 tỷ đồng nâng sở hữu tại MB có thể tác động tới cổ phiếu MBB.",
+     "tickers": [],
+     "n_sources": 2
+    },
+    {
+     "id": "1d6f3e470699",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "MBB phân phối 199,88 triệu cổ phiếu riêng lẻ",
+     "source": "24HMoney",
+     "time": "2026-12-09T15:45+07:00",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOdUlZSy1fQXVhSEQ5ZE1LX2lQZldxMy1vaW1pN1A3Z3ZCRm9rOUhtUy1yQUNyUnFfQXViODR0MGVlSS1wLVpWTHlUZXJ0Y1pQZ2lsTFdMbk82LW5XWU5qTWg0dHFNZmpqRXhtVy1QRHdsSXduZ0ZELU1OSkNNLUtlUF9pTFdSMTJiT1o0ZnF4VmhFSlFRNVdvUDBIU3BpVkk?oc=5",
+     "ctx": "MBB phân phối 199,88 triệu cổ phiếu riêng lẻ có thể tác động tới thị giá cổ phiếu MBB.",
      "tickers": [
       "MBB"
      ],
@@ -113,21 +139,7 @@
      "source": "Tạp chí Thương trường",
      "time": "2026-12-09T10:41+07:00",
      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOdE0xTFIxQmwydmZ1Uk1YUDg0ZktlaHFCanZ3Ynk0VENmYU0tSy1obzVtMnlVTFhTQmcwSkpKdC1RMEtIUVN2emZtMnEwZjlZRjRBXzd5aHVTYkt4bnExVklPbWR2S0ZueXVkaXhoa1VtV1FYSlJ6UDBON2t1VndRcG5OSTNsejctLWlsUXAtWUQxRFNIdEdWelRDWHBKNDFwRmtLdEp6V09XQ0xCSndEVXBvWG5reklCZk1Z?oc=5",
-     "ctx": "Hai quỹ ETF ngoại dự kiến mua mạnh HPG, MSB và VHM trong kỳ cơ cấu tháng 12, có thể tác động tích cực tới HPG.",
-     "tickers": [
-      "HPG"
-     ],
-     "n_sources": 2
-    },
-    {
-     "id": "f972e58a3912",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "Mexico chốt thuế chống bán phá giá với tôn mạ từ Hòa Phát, Nam Kim, Hoa Sen, cao nhất 224 USD/tấn",
-     "source": "Vietstock",
-     "time": "2026-12-07T15:52+07:00",
-     "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOR3JudHRFTEFrMHhMOVlDaU9kaWZicHEwYVh2MGhwVnBpU2U2VEZMYUVqMzlrUFlGd01PUmZxeVZ5UGVoNUxCeHMxWjRJRkZxOGE2YktxY0lKN0dQUVVPTkJsNGFBYzYxMFNldEUzYlFjbldHUDRnbVQ3NHAtak1PaGFlaEhTSl96Y2FLMEpzLU54c3N3OGhvQXlQQTlhS0k2UTMxNk43cE1LVEw3U0toUUw1NXFxZXpoZWdMRU5NdkVhdGltcmxQNkFPZFliN0g1R0pBbA?oc=5",
-     "ctx": "Mexico áp thuế chống bán phá giá tôn mạ với Hòa Phát và các doanh nghiệp, có thể tác động tới HPG.",
+     "ctx": "Hai quỹ ETF ngoại dự kiến mua mạnh HPG trong kỳ cơ cấu có thể hỗ trợ giá HPG.",
      "tickers": [
       "HPG"
      ],
@@ -141,11 +153,11 @@
      "source": "Báo Pháp Luật Việt Nam",
      "time": "2026-12-07T07:21+07:00",
      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPcnBuZGJkR0FvYTEtMlNVWmtkaTVGRzZkdnF6aWxHMGp2OGoycThyenRZeWtEdkpPWlY4YzVLSV9FSElXa0s2RGRDeW4wTWU0TzVtZnR5YzJpWF8wUWJMaUVXT01XSW43dGJvN1VNLVNNdl9Oc2JIUW5UaDF5SW9pajR3dGZVQ213bnFxUGJVMVQ1V1k2V1VseHJJYWdMcHJIdWRoRWZUYWo4NjNlLVRhSWtzWTRMT2RYV2swMWJ4cw?oc=5",
-     "ctx": "Điện Máy Xanh lùi ngày chốt danh sách tạm ứng cổ tức 20%, có thể tác động tới MWG.",
+     "ctx": "Điện Máy Xanh lùi ngày chốt danh sách cổ tức 20% có thể tác động tới cổ phiếu MWG.",
      "tickers": [
       "MWG"
      ],
-     "n_sources": 3
+     "n_sources": 2
     },
     {
      "id": "d2f38bf403ba",
@@ -155,26 +167,12 @@
      "source": "CafeF",
      "time": "2026-12-04T15:21+07:00",
      "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxQaGpHSWt2bTlYUVNLMlAtRnAzQ2NBcGpVRndYU3RvVEtvejhKNThObjhzOEpwM1FXLS10ci1jUE9NYjRwTmRzVzNSZmgzSXRPZEFNMUJlVkI3cF9PSWxiTHRMSk1mQkxlVmM5SV9FVmFOOUhiR01VbHJfVjlOWnc0ckhjdV9MdUdidHl2OVBiYXdWTVBzeEhhSHBzMWYzeWlaTnd3c0p4dkRPZjlfNGxBdWIzQnpPbWUwMFRremFjWm1mNWtPdmlxdTg2cTY2NEZYQ3poX2pzRmQtc0RMb0RhMzQyUWhpQl9mMFQxS0J3?oc=5",
-     "ctx": "Cổ phiếu FRT tăng kịch trần và FPT bứt phá mạnh, có thể tác động tới FRT và FPT.",
+     "ctx": "Cổ phiếu Long Châu trần và FPT tăng kỳ vọng có thể tác động tích cực tới FRT và FPT.",
      "tickers": [
       "FPT",
       "FRT"
      ],
      "n_sources": 1
-    },
-    {
-     "id": "2e85748eb6a7",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "Techcombank huy động thành công khoản vay hợp vốn quốc tế lên tới 1,45 tỷ USD",
-     "source": "Vietnam+ (VietnamPlus)",
-     "time": "2026-12-03T09:18+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPVVZ0WG1NZnJVbGtSVVFHS0JEd3FUTWZRb0w1enVta2NZU1p5LXRmeDVGNnNsdnRSVTEzQ2dST3pzSkhWNHQ3bU9EdUxHMlRSM2s3TTVuZDhqYW9YNk9OZzFCYXNHS0Y1T2VTZkg1MG9nODdLRjFtRmZvay01SlowYTF6Yk5Rd1Z0bFQ3NUtYQnRBb3h3RzVmcHFwSVBTWkZia01EdVdCdi1MblMwUVFJblM2c2x0WDdNLTA4?oc=5",
-     "ctx": "Techcombank huy động thành công khoản vay hợp vốn quốc tế 1,45 tỷ USD, có thể tác động tích cực tới TCB.",
-     "tickers": [
-      "TCB"
-     ],
-     "n_sources": 2
     }
    ]
   },
@@ -183,6 +181,30 @@
    "title": "Vĩ mô Việt Nam & ngành",
    "items": [
     {
+     "id": "a48c6c692ecd",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "Giá USD ngân hàng đảo chiều tăng khi Fed nâng lãi suất",
+     "source": "VnExpress - Kinh doanh",
+     "time": "2026-12-10T15:54+07:00",
+     "url": "https://vnexpress.net/gia-usd-ngan-hang-dao-chieu-tang-khi-fed-nang-lai-suat-5154704.html",
+     "ctx": "Tỷ giá USD ngân hàng tăng trở lại ngay sau khi Fed quyết định tăng lãi suất thêm 0,25%.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "29437a25a266",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "Ngân hàng thứ ba giảm lãi suất trong hai tuần",
+     "source": "VnExpress - Kinh doanh",
+     "time": "2026-12-10T12:40+07:00",
+     "url": "https://vnexpress.net/ngan-hang-thu-ba-giam-lai-suat-trong-hai-tuan-5154565.html",
+     "ctx": "VIB giảm 0,5% lãi suất tiền gửi trực tuyến kỳ hạn từ 6 tháng sau nửa năm giữ nguyên.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "309e23f95add",
      "stars": 4,
      "section": "vn_vi_mo",
@@ -190,7 +212,7 @@
      "source": "CafeF - Chứng khoán",
      "time": "2026-12-09T14:30+07:00",
      "url": "https://cafef.vn/thu-tuong-viet-nam-da-hoan-tat-dam-phan-hiep-dinh-thuong-mai-doi-ung-voi-hoa-ky-18826120914390059.chn",
-     "ctx": "Việt Nam hoàn tất đàm phán Hiệp định Thương mại đối ứng với Hoa Kỳ, hỗ trợ tâm lý tích cực toàn thị trường.",
+     "ctx": "Việt Nam hoàn tất đàm phán Hiệp định Thương mại đối ứng với Mỹ và chuẩn bị công bố.",
      "tickers": [],
      "n_sources": 2
     },
@@ -202,33 +224,9 @@
      "source": "VnEconomy - Tài chính",
      "time": "2026-12-08T13:16+07:00",
      "url": "https://vneconomy.vn/chinh-phu-yeu-cau-xay-dung-kich-ban-huy-dong-von-dau-tu-tu-nguon-tin-dung-nam-2027.htm",
-     "ctx": "Chính phủ yêu cầu xây dựng kịch bản huy động vốn tín dụng năm 2027 nhằm chủ động nguồn vốn đầu tư.",
+     "ctx": "Chính phủ yêu cầu xây dựng kịch bản huy động vốn đầu tư từ tín dụng cho năm 2027.",
      "tickers": [],
      "n_sources": 1
-    },
-    {
-     "id": "1515c9b05772",
-     "stars": 4,
-     "section": "vn_vi_mo",
-     "title": "Thanh khoản ngân hàng cuối năm: NHNN chủ động tăng nguồn lực, đón cao điểm dòng tiền",
-     "source": "Thuonghieucongluan.com.vn",
-     "time": "2026-12-03T05:56+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPVTg0QVU2YzVBdmZJdXRFNlZTckRkcW9ZeXNKdGRtTE5OVlRvOUt3MlFna2NsT2c5Q001cEpLVXhmR0Z5SC1OSTZELTZMYWdsN3lidFJmNE1DR1NJYklEdlI3cU9vcmFFNzlOZFlhaFNocllGRElFNG5vTzBIdlJxSHQtTWJMMGp4WWJQUmwwVmF6UnpHb2J6VWtWanByTk1vbURnM04wdER2WVFGenpXTW1HX280dTU4cEk5ZkdkeUlHNlVCZGNDRw?oc=5",
-     "ctx": "NHNN chủ động tăng nguồn lực hỗ trợ thanh khoản ngân hàng dịp cao điểm cuối năm.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "5cadc51934a2",
-     "stars": 3,
-     "section": "vn_vi_mo",
-     "title": "World Bank và ADB đồng loạt báo tin vui lớn cho Việt Nam",
-     "source": "CafeF - Vĩ mô",
-     "time": "2026-12-09T20:50+07:00",
-     "url": "https://cafef.vn/world-bank-va-adb-dong-loat-bao-tin-vui-lon-cho-viet-nam-188261209203250194.chn",
-     "ctx": "World Bank và ADB cùng phát tín hiệu tích cực về triển vọng kinh tế Việt Nam.",
-     "tickers": [],
-     "n_sources": 2
     }
    ]
   },
@@ -237,28 +235,28 @@
    "title": "Vĩ mô Mỹ",
    "items": [
     {
-     "id": "5f77a63ba6c6",
+     "id": "cb7d80155ed4",
      "stars": 4,
      "section": "us_macro",
-     "title": "Trump Demands Rate Cut in Reported Email Appeal to Fed Governors",
-     "source": "Bloomberg.com",
-     "time": "2026-12-09T10:58+07:00",
-     "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQenQyV2VXYnFzNFo3d1owNnlIYy15SEVsVlBHN2hRS2E2MVNRSnFSYk9WM2FMODNibk40WEJQTmpRdDIyckk1enRNVjQzaFlGcTF1TnRVRUhqRlJJVXNuZnRmeWEtNkEwQjBoUmozTDBZdXBIc21hTWtjTVVKU0JuaXZkMldoVUxrUmJfNGdBaFZHdUpLUkN0RzFvU29TR2FLc1JHcVBRMEpuWWlicDVaWQ?oc=5",
-     "ctx": "Tổng thống Trump gửi thư yêu cầu Fed giảm lãi suất trong bối cảnh chính sách tiền tệ Mỹ gây chú ý.",
+     "title": "The closely watched CPI inflation report will be released Thursday. Here's what to expect",
+     "source": "CNBC - Economy",
+     "time": "2026-12-10T04:38+07:00",
+     "url": "https://www.cnbc.com/2026/12/09/cpi-inflation-november-2026.html",
+     "ctx": "Báo cáo CPI Mỹ sắp công bố dự báo cho thấy chỉ số toàn phần giảm 0,1%.",
      "tickers": [],
-     "n_sources": 2
+     "n_sources": 1
     },
     {
-     "id": "f7b90786bb2b",
+     "id": "998d80a01f0d",
      "stars": 3,
      "section": "us_macro",
-     "title": "Trump Demands Rate Cut as Fed Prepares to Hike",
-     "source": "Bloomberg.com",
-     "time": "2026-12-09T18:36+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOVXVFeGs3bHQyRUdKNkNQc1VCN2cyZTVPMjNha1dzZ2hoR3VxUTZOLWJHTjZncFZuc2daTjktZWRCSk1Ub1ZUYUJydmFHVnA1YzZPRWVXQU9ncXRCX1NRb1U1aDVhbWM4dUx3cTdjaFpiRHpLeFJBdmdOU2xjNDBTQms0VWZKalQ1OVlkbmllUnpZUHpXTUNVTC1tOG5JdDNuZHc?oc=5",
-     "ctx": "Ông Trump yêu cầu cắt giảm lãi suất đúng lúc Fed đang chuẩn bị tăng lãi suất.",
+     "title": "Rosenberg Sees 10-Year at 4% by End of 2027 as Fed Forced to Cut",
+     "source": "Bloomberg",
+     "time": "2026-12-09T02:42+07:00",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQaXh3NFFLZy1ibE02ZjVJTlZjYU4tdU5POVVIRU5YUGYtUG5kUlQ4cjV0T3dpR3hNNTk4eWpsajZ6eC1vZFJLRUFYVXFoOGpnc2FwZTZ5M2U3YTEtNzJFR1NSdXQ1TEN0eFREcUp4VGFrenVoTmE2WDVSbkVUTFNIMnIxMUtWNUxMY2dJX0pBeEt6V1lCcThaXy12T1BNdU5nZ3I0VEp5X0FPVzc2QkJfM3dwbDQ?oc=5",
+     "ctx": "Chuyên gia Rosenberg dự báo lợi suất trái phiếu 10 năm Mỹ giảm về 4% vào cuối 2027.",
      "tickers": [],
-     "n_sources": 2
+     "n_sources": 1
     },
     {
      "id": "887655e1a5e5",
@@ -268,7 +266,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-08T08:15+07:00",
      "url": "https://vneconomy.vn/chung-khoan-my-giam-manh-vi-co-phieu-cong-nghe-tiep-tuc-bi-ban-thao-gia-dau-truot-gan-2.htm",
-     "ctx": "Chứng khoán Mỹ giảm mạnh do cổ phiếu công nghệ bị bán tháo và giá dầu trượt dốc.",
+     "ctx": "Chứng khoán Mỹ giảm mạnh khi nhóm công nghệ bị bán tháo và giá dầu giảm 2%.",
      "tickers": [],
      "n_sources": 1
     }
@@ -284,9 +282,9 @@
      "section": "toan_cau",
      "title": "ASML warns on US bill that could curb its China sales",
      "source": "Reuters",
-     "time": "2026-12-09T21:09+07:00",
+     "time": "2026-12-10T01:02+07:00",
      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOS1B4bXY1ZU5BWldaNzIwczUxSFdMMmxGMHpVckg0Z2tpQkRQWHpVNWtVNTdmUzRlZW1oY1VqTHVQV1EzSUFmT0liZGpRZV95ZGRzUHFzcnlGdDViZkF3MzdYS05Pc09tcmVnNHoxaFRZNzVQZWZjYmM4QUdDRmZaUGdvZXpHTktOQTVoR3ZWSTZnZEVoTDdFd0dTb0NZc3c?oc=5",
-     "ctx": "ASML cảnh báo dự luật của Mỹ có thể hạn chế doanh số bán hàng của hãng sang Trung Quốc.",
+     "ctx": "ASML cảnh báo dự thảo luật của Mỹ có thể hạn chế doanh số bán hàng sang Trung Quốc.",
      "tickers": [],
      "n_sources": 1
     },
@@ -310,7 +308,7 @@
      "source": "Reuters",
      "time": "2026-12-07T19:38+07:00",
      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOY2dfWm9QdFh1aU1YZHFuYzhYaS1yYmxnVWNEc1pfNGR6eDFUR2R6OHFzeUxlaVphZ2RtYm9VdVdpUldnLTFiU0Y3QWxKVHUyTXBMZ1ZhdU1EV3EzNGd1MjhJUG5sYnVSOFdpa1dzd3lHc21ONUwwZFhrNWRLLWhiWVpIN0hRVUlYZHRFMEkyVXBfMFo5?oc=5",
-     "ctx": "Tesla và SpaceX ngừng đàm phán sáp nhập, ảnh hưởng đến kế hoạch AI của Elon Musk.",
+     "ctx": "Tesla và SpaceX dừng đàm phán sáp nhập gây ảnh hưởng đến kế hoạch AI của Elon Musk.",
      "tickers": [],
      "n_sources": 1
     }
@@ -321,26 +319,14 @@
    "title": "Hàng hóa (vàng/dầu)",
    "items": [
     {
-     "id": "87262f1aa361",
-     "stars": 4,
+     "id": "44950fa3266a",
+     "stars": 3,
      "section": "hang_hoa",
-     "title": "U.S. Tightens the Noose on Iran’s Oil Revenues",
+     "title": "China Faces Its Biggest Oil Demand Slump on Record",
      "source": "OilPrice.com",
-     "time": "2026-12-09T22:00+07:00",
-     "url": "https://oilprice.com/Geopolitics/Middle-East/US-Tightens-the-Noose-on-Irans-Oil-Revenues.html",
-     "ctx": "Mỹ siết chặt các biện pháp trừng phạt nhằm thắt chặt nguồn thu từ dầu mỏ của Iran.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "d37dff2e1b38",
-     "stars": 4,
-     "section": "hang_hoa",
-     "title": "Iran says four oil tankers hit mines, caught fire in Strait of Hormuz",
-     "source": "Reuters",
-     "time": "2026-12-08T01:09+07:00",
-     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOMTF4Wm9JVnVjMWJ4c3VBWm5UMzduMVpPMUkzRnZsVVRSbHlTTmg2S191cUJ1cXhSWnRXdGlscWxreFluMG1OSnRzWmtuaERRVUJkMzdsRGhCNm9mcjQ5dG9xX09ldGlfLWxfTjIwMlVvT1h5RHl0Zm83cXdoM1ZjTzBHdWpWRjNKbXIwRmtBcV9fMUVwYUhlLWhUdTVVSTY2ZS1DbWtmSQ?oc=5",
-     "ctx": "Iran thông báo 4 tàu chở dầu trúng thủy lôi và bốc cháy tại eo biển Hormuz.",
+     "time": "2026-12-10T15:30+07:00",
+     "url": "https://oilprice.com/Latest-Energy-News/World-News/China-Faces-Its-Biggest-Oil-Demand-Slump-on-Record.html",
+     "ctx": "Sinopec dự báo nhu cầu dầu thô Trung Quốc có thể giảm 8% trong năm nay.",
      "tickers": [],
      "n_sources": 1
     },
@@ -352,7 +338,19 @@
      "source": "Kitco",
      "time": "2026-12-09T22:01+07:00",
      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNN25KdG50bVp4SFdSMENRU1NzV1Y0VHBFUk43d2JtM1R4UFF2bWtsclVSOU1BOUpQeEcxSG9Xd0hJdzU4ZFZsVHJCaml2RmJQal9lRXdELUdYOU84V3pnZjQ5UkpLX19lWHRCazhCdlkzOEJmMWJaZ29GZWdEQWlHQ3VPYlJCNlljUXlvbkZ1dDRVMGVScThQQjY4ekU1VVhtMTdkbU1kZnJrWWs3eDNSOHFYT0t3Zw?oc=5",
-     "ctx": "Giá vàng vượt mốc 3.800 USD/ounce sau khi doanh số bán nhà cũ tại Mỹ giảm 6,2%.",
+     "ctx": "Giá vàng vượt 3.800 USD/ounce khi doanh số bán nhà cũ tại Mỹ giảm 6,2%.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "d6f11e6ccc4b",
+     "stars": 3,
+     "section": "hang_hoa",
+     "title": "US crude production to hit record high for fourth straight year in 2026, EIA says",
+     "source": "Reuters",
+     "time": "2026-12-09T14:35+07:00",
+     "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOQ2hZOEFNekZ6ajFSaHIzYnhZSHpsaFJXQ3FGam1VRWpnTmJkYmMtUDlMQ2F1N3Ata25nN0tGYkZ6UmZBdmhSTEh3UXAwSTlFZ3BUX2czVW9pVjFkZEduTVp3SDMyNzJkZ0NLOWFETXRzSEZfVlVNY0NydDFDV25yTFNiNjJyQ1BPdjd1clJFR2FrclFpbTdHcnIweEZiR1lDb1FPNG5BQ0ctclhaWkdjUHVHN3VOU0tKR0xIcUpyMA?oc=5",
+     "ctx": "EIA dự báo sản lượng dầu thô Mỹ sẽ đạt kỷ lục mới năm thứ tư liên tiếp.",
      "tickers": [],
      "n_sources": 1
     }
@@ -363,28 +361,28 @@
    "title": "Crypto",
    "items": [
     {
-     "id": "8d49e95c29ec",
-     "stars": 4,
-     "section": "crypto",
-     "title": "Crypto in 401(k)s gets new ground rules from US Labor Department",
-     "source": "Cointelegraph",
-     "time": "2026-12-09T01:14+07:00",
-     "url": "https://cointelegraph.com/news/us-labor-department-finalizes-rule-crypto-401ks?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Bộ Lao động Mỹ ban hành quy định mới về việc đưa tiền mã hóa vào danh mục hưu trí 401(k).",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
      "id": "c0999b2cf1ad",
      "stars": 4,
      "section": "crypto",
      "title": "Bitcoin steadies above near-3-year low, but worries over AI risks persist",
      "source": "Reuters",
-     "time": "2026-12-08T23:45+07:00",
+     "time": "2026-12-08T15:43+07:00",
      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNM1dYQlJkOVNtblhNVUxuT1FaTDU2NVBIaUpKRnFfUUtRbWgzeFZIZGlMMDVKVE5zeTdaS3VoVVdJajVVTzJ1aTJWR0p3V25wbXZteEx1WEFvQy1XQkFlNkJZeDlvdmNDbjNuSXRyRzlGV1YySEF1Yy1IZWNORlZWcXotRzBIbGdJVi1YQWFsS1g0SXhYN1RkcWNaTV9GcEJJMXM1V1FtZUFrSWtLMno3NXRGWQ?oc=5",
-     "ctx": "Bitcoin ổn định trên mức thấp gần 3 năm dù thị trường vẫn lo ngại về rủi ro từ AI.",
+     "ctx": "Bitcoin đi ngang gần đáy 3 năm trong bối cảnh lo ngại rủi ro ngành AI kéo dài.",
      "tickers": [],
      "n_sources": 1
+    },
+    {
+     "id": "5ab9e620624d",
+     "stars": 3,
+     "section": "crypto",
+     "title": "Google: 13 máy tính lượng tử kết hợp có thể bẻ khóa Bitcoin chỉ trong 21 giây",
+     "source": "Coin68",
+     "time": "2026-12-10T14:19+07:00",
+     "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOVElNVzZycTMzTGJsTk00SEZwd2hRWkdsRlFmQlhicWc3NzR6VEZzZjV6bG1pMG5xOFFQajBudmhWUGhlVndZaVdIOEdxblJGaUotSGs1YXlXYm1hZ1d6MVBlS0t3elVIcVh1dVJ4cXRaQU95akxBU1c4bHlOdnBOcE1LTmFQbmhpR0FIazY3QQ?oc=5",
+     "ctx": "Google cho biết dàn máy tính lượng tử có thể bẻ khóa Bitcoin trong 21 giây.",
+     "tickers": [],
+     "n_sources": 3
     },
     {
      "id": "f26becdc0933",
@@ -394,7 +392,7 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-09T10:58+07:00",
      "url": "https://vnexpress.net/lan-song-ban-thao-hang-ty-usd-sau-cu-roi-cua-bitcoin-5154060.html",
-     "ctx": "Làn sóng bán tháo hàng tỷ USD diễn ra trên thị trường tiền mã hóa sau cú lao dốc của Bitcoin.",
+     "ctx": "Làn sóng bán tháo thanh lý hàng tỷ USD vị thế sau khi Bitcoin lao dốc.",
      "tickers": [],
      "n_sources": 1
     }
@@ -402,11 +400,11 @@
   }
  ],
  "stats": {
-  "candidates": 1284,
+  "candidates": 1345,
   "models_used_for_ratings": {
-   "gemini-3.8-flash": 1232,
-   "gemini-4-hydrogen": 35,
-   "gemini-3.6-flash": 17
+   "gemini-3.8-flash": 1321,
+   "gemini-4-hydrogen": 17,
+   "gemini-3.6-flash": 7
   },
   "enrich_model": "gemini-3.6-flash",
   "regex_rated": 0,
