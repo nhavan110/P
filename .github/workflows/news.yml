@@ -112,6 +112,7 @@ jobs:
           cp data/data.json _site/data/
           [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
           [ -f data/company_ai.json ] && cp data/company_ai.json _site/data/ || echo "Không có company_ai.json, bỏ qua"
+          [ -f data/overview_ai.json ] && cp data/overview_ai.json _site/data/ || echo "Không có overview_ai.json, bỏ qua"
           [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
           touch _site/.nojekyll
 
