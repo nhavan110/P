@@ -30,5 +30,5 @@ importlib-metadata>=1.0
 tenacity
 pytz
 
-# Tab Doanh nghiệp (company_ai.py)
+# Đánh giá AI tab Tổng quan (overview_ai.py)
 google-genai
