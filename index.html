@@ -274,7 +274,8 @@
   .co-rows{display:flex; flex-direction:column; gap:10px;}
   .co-row{background:var(--bg-soft); border:1px solid transparent; border-radius:16px; padding:14px 18px; transition:border-color .15s;}
   .co-row:hover{border-color:#2c3531;}
-  .co-row-main{display:grid; grid-template-columns:190px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); gap:6px 24px; align-items:start;}
+  .co-row-main{display:grid; grid-template-columns:230px minmax(0,1fr); gap:6px 28px; align-items:start;}
+  .co-row.has-ai .co-row-main{cursor:pointer;}
   .co-id{display:flex; flex-direction:column; gap:8px; align-items:flex-start;}
   .co-ticker{font-size:20px; font-weight:700; letter-spacing:.02em;}
   .co-ai-tag{font-size:11.5px; color:var(--muted);}
@@ -306,8 +307,48 @@
   .co-sc-head{display:flex; align-items:center; gap:8px; margin-bottom:2px; font-weight:600;}
   .co-sc-ev{color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11.5px; margin-top:2px;}
   .co-risk{grid-column:1/-1; font-size:12.5px; line-height:1.5;}
-  @media (max-width:1100px){ .co-row-main{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);} .co-col.weak{grid-column:2/-1;} }
-  @media (max-width:720px){ .co-row-main{grid-template-columns:1fr;} .co-col.weak{grid-column:auto;} }
+
+  /* Tab Doanh nghiệp: tên/ngành, thẻ loại, khối chi tiết */
+  .co-name{font-size:12.5px; line-height:1.4; color:#c9d1cc;}
+  .co-sector{font-size:11.5px; color:var(--muted); line-height:1.4;}
+  .co-tags{display:flex; flex-wrap:wrap; gap:5px;}
+  .co-tag{font-size:11px; padding:2px 8px; border-radius:999px; background:var(--panel); color:var(--muted);}
+  .co-tag.star{color:var(--amber);}
+  .co-tagline{font-size:14px; font-weight:600; line-height:1.5; color:var(--text); margin-bottom:4px;}
+  .co-detail .co-sec{min-width:0;}
+  .co-detail .co-sec.wide{grid-column:1/-1;}
+  .co-sec > h4{font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--primary); margin-bottom:8px;}
+  .co-sec p{font-size:12.5px; line-height:1.6; color:#c9d1cc;}
+  .co-seg{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin-top:10px;}
+  .co-seg > div{background:var(--panel); border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.5;}
+  .co-seg b{display:block; font-weight:600;} .co-seg em{display:block; font-style:normal; font-size:11.5px; color:var(--amber); margin-bottom:2px;}
+  .co-seg span{color:var(--muted);}
+  .co-two{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px 22px;}
+  .co-two h5{font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em;}
+  .co-scn{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin-top:10px;}
+  .co-scn > div{background:var(--panel); border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.5; border-left:3px solid var(--muted);}
+  .co-scn .bull{border-left-color:var(--mint);} .co-scn .base{border-left-color:var(--amber);} .co-scn .bear{border-left-color:var(--coral);}
+  .co-scn b{display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:2px;}
+  .co-ms{list-style:none; font-size:12.5px; line-height:1.5; display:flex; flex-direction:column; gap:4px;}
+  .co-ms li{display:flex; gap:10px;} .co-ms li b{flex:0 0 110px; font-weight:600; color:var(--amber);}
+  .co-src{list-style:none; font-size:12px; line-height:1.5; display:flex; flex-direction:column; gap:3px;}
+  .co-src a{color:var(--primary); text-decoration:none;} .co-src a:hover{text-decoration:underline;}
+  .co-foot{grid-column:1/-1; font-size:11.5px; line-height:1.55; color:var(--muted);}
+
+  /* Khối nhận định AI trên đầu tab Tổng quan */
+  .ov-ai{background:var(--panel); border:1px solid var(--panel-border); border-radius:20px; padding:18px 22px;}
+  .ov-ai-top{display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin-bottom:8px;}
+  .ov-ai-top .ttl{font-size:13px; font-weight:600; color:var(--muted);}
+  .ov-ai-top .asof{font-size:12px; color:var(--muted); margin-left:auto;}
+  .ov-ai-head{font-size:16px; font-weight:600; line-height:1.5; margin-bottom:4px;}
+  .ov-ai-sum{font-size:13.5px; line-height:1.65; color:#c9d1cc;}
+  .ov-ai-detail{display:none; margin-top:14px; border-top:1px solid var(--panel-border); padding-top:14px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px 22px;}
+  .ov-ai.open .ov-ai-detail{display:grid;}
+  .ov-ai-pt{font-size:12.5px; line-height:1.55;}
+  .ov-ai-pt .h{display:flex; align-items:center; gap:8px; margin-bottom:3px; font-weight:600;}
+  .ov-ai-watch{grid-column:1/-1;}
+  .ov-ai-foot{margin-top:10px; font-size:11.5px; color:var(--muted); line-height:1.5;}
+  @media (max-width:720px){ .co-row-main{grid-template-columns:1fr;} }
   table.ftable{border-collapse:collapse; width:max-content; min-width:100%; font-family:'JetBrains Mono',monospace; font-size:clamp(9.5px, 0.8vw, 12px);}
   table.ftable th, table.ftable td{padding:9px 12px; text-align:right; border-bottom:1px solid var(--panel-border); white-space:nowrap; line-height:1.3;}
   table.ftable th{position:sticky; top:0; z-index:2; background:var(--bg-soft); color:var(--muted); font-weight:600; font-family:'Be Vietnam Pro', sans-serif; font-size:clamp(9px, 0.75vw, 11.5px);}
@@ -408,6 +449,7 @@
     .ov{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}
     .ov .span2{grid-column:1 / -1;}
     .ov .side-panel{grid-column:2; grid-row:2 / span 2; contain:size; overflow-y:auto; min-height:0;}
+    .ov.has-ai .side-panel{grid-row:3 / span 2;}
     #chartContainer{height:360px;}
     #chartContainer.has-cash{height:460px;}
     #riskGrid.grid{grid-template-columns:repeat(3,1fr);}
@@ -491,11 +533,22 @@
 <script>
 let PORTFOLIO_UPDATED_TEXT = '';   // nhãn "Cập nhật lúc …" của dữ liệu danh mục (tab Tin tức có nhãn riêng)
 
+// Nhận định AI cho tab Tổng quan (data/overview_ai.json do overview_ai.py tạo) — không bắt buộc, thiếu thì không hiện khối này.
+let OVERVIEW_AI = null;
+async function loadOverviewAi() {
+  try {
+    const r = await fetch('data/overview_ai.json?_=' + Date.now());
+    OVERVIEW_AI = r.ok ? await r.json() : null;
+  } catch (e) { OVERVIEW_AI = null; }
+}
+
 async function loadData() {
   try {
+    const aiLoading = loadOverviewAi();
     const res = await fetch('data/data.json?_=' + Date.now());
     if (!res.ok) throw new Error('not found');
     const json = await res.json();
+    await aiLoading;
     render(json);
   } catch (e) {
     document.getElementById('pageTabs').style.display = 'none';
@@ -528,6 +581,34 @@ function fmtPctPts(v) {         // v đã là đơn vị % (5 → +5,00%), dùng
   return (v >= 0 ? '+' : '') + fmtDec(v, 2) + '%';
 }
 
+function overviewAiHtml(ai) {
+  if (!ai || !ai.headline || !ai.summary) return '';
+  const cls = { 'Tốt': 'good', 'Ổn': 'warn', 'Cảnh báo': 'bad' };
+  const badge = t => `<span class="co-badge ${cls[t] || 'warn'}">${escHtml(t)}</span>`;
+  const points = (ai.points || []).map(p => `
+    <div class="ov-ai-pt">
+      <div class="h">${badge(p.tone)}<span>${escHtml(p.label)}</span></div>
+      <div>${escHtml(p.text)}</div>
+    </div>`).join('');
+  const watch = (ai.watch || []).length
+    ? `<div class="ov-ai-pt ov-ai-watch"><div class="h"><span style="text-transform:uppercase;font-size:11.5px;color:var(--muted)">Cần theo dõi</span></div>
+         <ul class="co-list watch">${ai.watch.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul></div>`
+    : '';
+  const hasDetail = points || watch;
+  const when = ai.generated_at ? String(ai.generated_at).replace('T', ' ') : '';
+  return `
+    <section class="ov-ai span2" id="ovAi">
+      <div class="ov-ai-top">
+        <span class="ttl">Nhận định AI về danh mục</span>${badge(ai.tone)}
+        ${ai.as_of_date ? `<span class="asof">Dữ liệu đến ${escHtml(ai.as_of_date)}</span>` : ''}
+      </div>
+      <div class="ov-ai-head">${escHtml(ai.headline)}</div>
+      <p class="ov-ai-sum">${escHtml(ai.summary)}</p>
+      ${hasDetail ? `<button type="button" class="co-toggle">Chi tiết ▾</button><div class="ov-ai-detail">${points}${watch}</div>` : ''}
+      <div class="ov-ai-foot">${ai.model ? 'Tạo bởi ' + escHtml(ai.model) : 'Tạo bởi AI'}${when ? ' · ' + escHtml(when) : ''} · chỉ dựa trên số liệu danh mục, mang tính tham khảo, không phải khuyến nghị đầu tư.</div>
+    </section>`;
+}
+
 function render(json) {
   const s = json.summary || {};
   const hist = json.history || [];
@@ -541,8 +622,10 @@ function render(json) {
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
   const arr = n => n > 0 ? '▲' : n < 0 ? '▼' : '–';
 
+  const ovAi = overviewAiHtml(OVERVIEW_AI);
   document.getElementById('page-overview').innerHTML = `
-    <div class="ov">
+    <div class="ov${ovAi ? ' has-ai' : ''}">
+    ${ovAi}
     <div class="hero span2" id="heroCard">
       <div class="hero-main">
         <div class="hero-lbl">Tổng giá trị danh mục</div>
@@ -654,6 +737,13 @@ function render(json) {
       <div class="table-scroll" id="dataTableWrap"></div>
     </div>
   `;
+
+  const ovAiEl = document.getElementById('ovAi');
+  const ovAiBtn = ovAiEl && ovAiEl.querySelector('.co-toggle');
+  if (ovAiBtn) ovAiBtn.addEventListener('click', () => {
+    const on = ovAiEl.classList.toggle('open');
+    ovAiBtn.textContent = on ? 'Thu gọn ▴' : 'Chi tiết ▾';
+  });
 
   buildTable(hist);
   initPageTabs();
@@ -1743,7 +1833,7 @@ async function ensureCompanyData() {
     if (!res.ok) throw new Error('not found');
     const json = await res.json();
     companyState.data = json.companies || {};
-    // Đánh giá AI (data/company_ai.json do company_ai.py tạo) — không bắt buộc, thiếu thì thẻ chỉ hiện chỉ số.
+    // Phân tích doanh nghiệp (data/company_ai.json, tự tổng hợp rồi commit tay) — không bắt buộc, thiếu thì thẻ chỉ hiện chỉ số.
     try {
       const r2 = await fetch('data/company_ai.json?_=' + Date.now());
       companyState.ai = r2.ok ? await r2.json() : null;
@@ -1835,59 +1925,115 @@ const escHtml = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'
 const CO_RATING_CLASS = { 'Tốt': 'good', 'Ổn': 'warn', 'Cảnh báo': 'bad', 'Không áp dụng': 'na',
   'Tích cực': 'good', 'Trung lập': 'warn', 'Thận trọng': 'bad' };
 
+// Các khối chi tiết của 1 mã (chỉ dựng khối nào có dữ liệu, nên file cũ thiếu trường vẫn hiển thị được)
+function coDetailHtml(ai) {
+  const E = escHtml;
+  const list = (arr, cls) => (arr || []).length ? `<ul class="co-list ${cls}">${arr.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : '';
+  const secs = [];
+
+  const biz = ai.business;
+  if (biz) {
+    secs.push(`<div class="co-sec wide"><h4>Mô hình kinh doanh</h4>
+      ${biz.overview ? `<p>${E(biz.overview)}</p>` : ''}
+      ${(biz.segments || []).length ? `<div class="co-seg">${biz.segments.map(g => `<div>${g.role ? `<em>${E(g.role)}</em>` : ''}<b>${E(g.name)}</b>${g.detail ? `<span>${E(g.detail)}</span>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="co-two" style="margin-top:10px">
+        ${(biz.moat || []).length ? `<div><h5>Lợi thế cạnh tranh</h5>${list(biz.moat, 'up')}</div>` : ''}
+        ${biz.position ? `<div><h5>Vị thế</h5><p>${E(biz.position)}</p></div>` : ''}
+      </div></div>`);
+  }
+
+  const lt = ai.latest;
+  if (lt && (lt.items || []).length) {
+    secs.push(`<div class="co-sec wide"><h4>Cập nhật mới nhất${lt.period ? ' · ' + E(lt.period) : ''}${lt.as_of ? ' (đến ' + E(lt.as_of) + ')' : ''}</h4>${list(lt.items, 'watch')}</div>`);
+  }
+
+  (ai.scores || []).forEach(sc => secs.push(`
+    <div class="co-sec co-sc">
+      <div class="co-sc-head"><span class="co-badge ${CO_RATING_CLASS[sc.rating] || 'na'}">${E(sc.rating)}</span><span>${E(sc.group)}</span></div>
+      <div>${E(sc.comment)}</div>
+      ${sc.evidence ? `<div class="co-sc-ev">${E(sc.evidence)}</div>` : ''}
+    </div>`));
+
+  const weak = ai.weaknesses?.length ? ai.weaknesses : [];
+  if ((ai.strengths || []).length || weak.length || (ai.risks || []).length || (ai.watch || []).length) {
+    secs.push(`<div class="co-sec wide co-two">
+      ${(ai.strengths || []).length ? `<div><h5>Điểm mạnh</h5>${list(ai.strengths, 'up')}</div>` : ''}
+      ${weak.length ? `<div><h5>Điểm yếu</h5>${list(weak, 'down')}</div>` : ''}
+      ${(ai.risks || []).length ? `<div><h5>Rủi ro phía trước</h5>${list(ai.risks, 'down')}</div>` : ''}
+      ${(ai.watch || []).length ? `<div><h5>Cần theo dõi kỳ tới</h5>${list(ai.watch, 'watch')}</div>` : ''}
+    </div>`);
+  }
+
+  const ol = ai.outlook;
+  if (ol) {
+    const sc = ol.scenarios || {};
+    const scn = [['bull', 'Lạc quan'], ['base', 'Cơ sở'], ['bear', 'Thận trọng']].filter(([k]) => sc[k]);
+    secs.push(`<div class="co-sec wide"><h4>Câu chuyện doanh nghiệp${ol.horizon ? ' · ' + E(ol.horizon) : ''}</h4>
+      ${ol.story ? `<p>${E(ol.story)}</p>` : ''}
+      <div class="co-two" style="margin-top:10px">
+        ${(ol.drivers || []).length ? `<div><h5>Động lực tăng trưởng</h5>${list(ol.drivers, 'up')}</div>` : ''}
+        ${(ol.risks || []).length ? `<div><h5>Rủi ro</h5>${list(ol.risks, 'down')}</div>` : ''}
+        ${(ol.milestones || []).length ? `<div><h5>Mốc cần theo dõi</h5><ul class="co-ms">${ol.milestones.map(m => `<li><b>${E(m.when)}</b><span>${E(m.what)}</span></li>`).join('')}</ul></div>` : ''}
+      </div>
+      ${scn.length ? `<div class="co-scn">${scn.map(([k, lbl]) => `<div class="${k}"><b>${lbl}</b>${E(sc[k])}</div>`).join('')}</div>` : ''}
+    </div>`);
+  }
+
+  if (ai.valuation_notes || (ai.data_notes || []).length) {
+    secs.push(`<div class="co-sec wide co-two">
+      ${ai.valuation_notes ? `<div><h5>Ghi chú định giá</h5><p>${E(ai.valuation_notes)}</p></div>` : ''}
+      ${(ai.data_notes || []).length ? `<div><h5>Ghi chú về dữ liệu</h5>${list(ai.data_notes, 'watch')}</div>` : ''}
+    </div>`);
+  }
+
+  const srcs = (ai.sources || []).filter(x => x && /^https?:\/\//i.test(x.url || ''));
+  if (srcs.length) {
+    secs.push(`<div class="co-sec wide"><h4>Nguồn</h4><ul class="co-src">${srcs.map(x => `<li><a href="${E(x.url)}" target="_blank" rel="noopener noreferrer">${E(x.title || x.url)}</a></li>`).join('')}</ul></div>`);
+  }
+
+  const foot = [ai.updated_at ? 'Cập nhật ' + String(ai.updated_at).replace('T', ' ') : '', ai.model ? E(ai.model) : ''].filter(Boolean).join(' · ');
+  if (foot) secs.push(`<div class="co-foot">${foot}</div>`);
+  return secs.length ? `<div class="co-detail">${secs.join('')}</div>` : '';
+}
+
 function coRowHtml(ticker) {
   const co = companyState.data[ticker];
   const ai = companyState.ai?.companies?.[ticker];
+  const E = escHtml;
   const { items, year } = coCardMetrics(co);
-  const list = (arr, cls) => (arr || []).length
-    ? `<ul class="co-list ${cls}">${arr.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>`
-    : `<div class="co-ai-tag">—</div>`;
   const metrics = items.length
-    ? `<div class="co-metrics-line">${items.map(m => `<div><span>${escHtml(m.label)}</span> <b class="${m.cls.replace('ft-', 'mt-')}">${m.text}</b></div>`).join('')}</div>
-       ${year ? `<div class="co-ai-tag">Số liệu năm ${escHtml(year)}</div>` : ''}`
+    ? `<div class="co-metrics-line">${items.map(m => `<div><span>${E(m.label)}</span> <b class="${m.cls.replace('ft-', 'mt-')}">${m.text}</b></div>`).join('')}</div>
+       ${year ? `<div class="co-ai-tag">Số liệu năm ${E(year)}</div>` : ''}`
     : '';
   const overall = ai?.overall || ai?.rating;            // 'rating' = định dạng cũ
-  const badge = overall ? `<span class="co-badge ${CO_RATING_CLASS[overall] || 'warn'}">${escHtml(overall)}</span>` : '';
+  const badge = overall ? `<span class="co-badge ${CO_RATING_CLASS[overall] || 'warn'}">${E(overall)}</span>` : '';
   const scores = ai?.scores || [];
-  const weak = ai?.weaknesses?.length ? ai.weaknesses : ai?.risks;   // định dạng cũ chỉ có risks
+  const tags = ai
+    ? [ai.quality_stars != null ? `<span class="co-tag star" title="Chất lượng doanh nghiệp">★ ${E(ai.quality_stars)}/5</span>` : '',
+       ...(ai.type || []).map(t => `<span class="co-tag">${E(t)}</span>`)].filter(Boolean).join('')
+    : '';
+  const detail = ai ? coDetailHtml(ai) : '';
 
-  let middle, strong, weakCol, detail = '';
-  if (ai) {
-    middle = `
-      ${ai.headline ? `<div class="co-sum" style="font-weight:600;color:var(--text)">${escHtml(ai.headline)}</div>` : ''}
-      <p class="co-sum">${escHtml(ai.summary)}</p>
-      ${scores.length ? `<div class="co-chips">${scores.map(sc => `<span class="co-chip ${CO_RATING_CLASS[sc.rating] || 'na'}" title="${escHtml(sc.group)}: ${escHtml(sc.rating)}"><i></i>${escHtml(sc.group)}</span>`).join('')}</div>` : ''}
-      ${scores.length ? `<button type="button" class="co-toggle">Chi tiết 6 nhóm ▾</button>` : ''}`;
-    strong = `<h5>Điểm mạnh</h5>${list(ai.strengths, 'up')}`;
-    weakCol = `<h5>Điểm yếu</h5>${list(weak, 'down')}`;
-    if (scores.length) {
-      detail = `<div class="co-detail">
-        ${scores.map(sc => `
-          <div class="co-sc">
-            <div class="co-sc-head"><span class="co-badge ${CO_RATING_CLASS[sc.rating] || 'na'}">${escHtml(sc.rating)}</span><span>${escHtml(sc.group)}</span></div>
-            <div>${escHtml(sc.comment)}</div>
-            ${sc.evidence ? `<div class="co-sc-ev">${escHtml(sc.evidence)}</div>` : ''}
-          </div>`).join('')}
-        ${ai.weaknesses?.length && ai.risks?.length ? `<div class="co-risk"><h5 class="co-ai-tag" style="text-transform:uppercase">Rủi ro phía trước</h5>${list(ai.risks, 'down')}</div>` : ''}
-        ${ai.watch?.length ? `<div class="co-risk"><h5 class="co-ai-tag" style="text-transform:uppercase">Cần theo dõi kỳ tới</h5>${list(ai.watch, 'watch')}</div>` : ''}
-      </div>`;
-    }
-  } else {
-    middle = `<div class="co-ai-tag">Chưa có đánh giá AI cho mã này.</div>`;
-    strong = ''; weakCol = '';
-  }
+  const middle = ai
+    ? `${ai.tagline ? `<div class="co-tagline">${E(ai.tagline)}</div>` : (ai.headline ? `<div class="co-tagline">${E(ai.headline)}</div>` : '')}
+       <p class="co-sum">${E(ai.summary)}</p>
+       ${scores.length ? `<div class="co-chips">${scores.map(sc => `<span class="co-chip ${CO_RATING_CLASS[sc.rating] || 'na'}" title="${E(sc.group)}: ${E(sc.rating)}"><i></i>${E(sc.group)}</span>`).join('')}</div>` : ''}
+       ${detail ? `<button type="button" class="co-toggle">Xem chi tiết ▾</button>` : ''}`
+    : `<div class="co-ai-tag">Chưa có phân tích cho mã này.</div>`;
+
   return `
-    <article class="co-row" data-ticker="${escHtml(ticker)}">
+    <article class="co-row${detail ? ' has-ai' : ''}" data-ticker="${E(ticker)}">
       <div class="co-row-main">
         <div class="co-id">
-          <span class="co-ticker">${escHtml(ticker)}</span>
+          <span class="co-ticker">${E(ticker)}</span>
+          ${ai?.name ? `<div class="co-name">${E(ai.name)}</div>` : ''}
+          ${ai?.sector ? `<div class="co-sector">${E(ai.sector)}</div>` : ''}
           ${badge}
+          ${tags ? `<div class="co-tags">${tags}</div>` : ''}
           ${metrics}
           <button type="button" class="co-open">Xem bảng số liệu →</button>
         </div>
         <div>${middle}</div>
-        <div class="co-col">${strong}</div>
-        <div class="co-col weak">${weakCol}</div>
       </div>
       ${detail}
     </article>`;
@@ -1902,23 +2048,31 @@ function renderCompanyRoot() {
   }
   const ai = companyState.ai;
   const note = ai?.generated_at
-    ? `Đánh giá do Gemini AI tạo từ sheet <code>${RATIO_SHEET_NAME}</code> · chỉ đánh giá lại khi dữ liệu mã đó thay đổi · lần đánh giá gần nhất ${escHtml(String(ai.generated_at).replace('T', ' '))} · chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.`
-    : `Chưa có đánh giá AI (cần <code>GEMINI_API_KEY</code> và chạy workflow Update Portfolio). Bấm "Xem bảng số liệu" để mở dữ liệu từng mã.`;
+    ? `Bấm vào một mã để xem chi tiết · cập nhật ${escHtml(String(ai.generated_at).replace('T', ' '))}${ai.disclaimer ? ' · ' + escHtml(ai.disclaimer) : ' · chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.'}`
+    : `Chưa có phân tích (data/company_ai.json). Bấm "Xem bảng số liệu" để mở dữ liệu từng mã.`;
   wrap.innerHTML = `
     <div class="table-panel">
       <div class="table-title"><span>Doanh nghiệp theo dõi</span><span class="table-hint">${note}</span></div>
       <div class="co-rows">${tickers.map(coRowHtml).join('')}</div>
     </div>`;
   wrap.querySelectorAll('.co-row').forEach(row => {
-    row.querySelector('.co-open').addEventListener('click', () => {
+    row.querySelector('.co-open').addEventListener('click', e => {
+      e.stopPropagation();
       companyState.ticker = row.dataset.ticker;
       companyState.sheet = null;
       renderCompanySheetList();
     });
     const tg = row.querySelector('.co-toggle');
-    if (tg) tg.addEventListener('click', () => {
+    if (!tg) return;
+    const toggle = () => {
       const on = row.classList.toggle('open');
-      tg.textContent = on ? 'Thu gọn ▴' : 'Chi tiết 6 nhóm ▾';
+      tg.textContent = on ? 'Thu gọn ▴' : 'Xem chi tiết ▾';
+    };
+    tg.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+    // Bấm vào bất kỳ chỗ nào trên phần tóm tắt cũng mở/đóng (trừ nút/liên kết)
+    row.querySelector('.co-row-main').addEventListener('click', e => {
+      if (e.target.closest('button, a')) return;
+      toggle();
     });
   });
 }

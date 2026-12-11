@@ -132,19 +132,31 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
 - **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
   `#news`, `#table`... vẫn ưu tiên hơn giá trị đã nhớ.
 
-## Tab Doanh nghiệp (đánh giá AI)
+## Đánh giá AI tab Tổng quan
 
-Tab **Doanh nghiệp** hiển thị mỗi mã 1 ô (chỉ số nhanh + đánh giá của Gemini AI); bấm vào ô để xem các sheet số liệu.
+Gemini đọc các chỉ số + biến động của danh mục (đúng những gì tab Tổng quan đang hiển thị) rồi viết nhận định ngắn;
+dự kiến hiện trên cùng khối **Tổng giá trị danh mục / Tích lũy / % Tích lũy** (phần giao diện `index.html` làm sau).
 
 ```
-fetch_company_financials.py ─► data/companies.json ─► company_ai.py ─► data/company_ai.json ─► tab Doanh nghiệp
-                                (sheet chi_so_tai_chinh, mọi mã)  (1 request Gemini)
+update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/overview_ai.json ─► tab Tổng quan
+                       (summary, history, positions, events)   (1 request Gemini)
 ```
 
-- `company_ai.py` chạy trong `update.yml` ngay sau bước fetch; **gộp tất cả mã vào đúng 1 request** (prompt chứa sheet `chi_so_tai_chinh` của từng mã).
-- Mỗi mã có hash riêng của sheet `chi_so_tai_chinh` lưu trong `company_ai.json`. Chỉ mã **mới hoặc có dữ liệu thay đổi** mới được gửi Gemini (gộp trong 1 request); mã không đổi giữ nguyên đánh giá lần gần nhất; không mã nào đổi thì 0 request. Sửa prompt/schema: đổi `PROMPT_VERSION` trong `company_ai.py` là mọi mã tự được đánh giá lại ở lần chạy kế (hash có kèm phiên bản prompt). Buộc đánh giá lại thủ công: đặt `COMPANY_AI_FORCE=1`. Mỗi mã nhận 6 nhóm chấm (ROE, Tăng trưởng, Biên lợi nhuận, Đòn bẩy & lãi vay, Chi phí, Vốn lưu động & dòng tiền) + điểm mạnh/yếu/rủi ro/cần theo dõi; tab Doanh nghiệp hiện mỗi mã 1 hàng.
-- Cần secret `GEMINI_API_KEY` (dùng chung với tab Tin tức). Thiếu key / hết hạn mức / output lỗi → giữ nguyên `company_ai.json` cũ, workflow không lỗi.
-- Chỉnh nội dung đánh giá: sửa prompt trong `build_prompt()` rồi chạy với `COMPANY_AI_FORCE=1` để đánh giá lại; chỉ số hiện trên ô nằm ở `CO_CARD_METRICS` trong `index.html`.
+- `overview_ai.py` chạy trong `update.yml` ngay sau `fetch_company_financials.py`; rút gọn `data.json` thành 1 prompt (chỉ số tổng, % theo năm so với VNINDEX, 20 phiên gần nhất, vị thế/tỷ trọng/đóng góp, sự kiện mua bán) và gọi Gemini **đúng 1 request**.
+- Hash của dữ liệu đầu vào (không gồm `last_updated`) lưu trong `overview_ai.json`. Dữ liệu không đổi → 0 request; có phiên giao dịch mới → 1 request. Sửa prompt/schema: đổi `PROMPT_VERSION` trong `overview_ai.py`. Buộc đánh giá lại: `OVERVIEW_AI_FORCE=1`. Xem prompt mà không gọi Gemini: `OVERVIEW_AI_DRY=1 python overview_ai.py`.
+- Cần secret `GEMINI_API_KEY` (dùng chung với tab Tin tức). Thiếu key / hết hạn mức / output lỗi → giữ nguyên `overview_ai.json` cũ, workflow không lỗi.
+- Schema `overview_ai.json`: `tone` (Tốt/Ổn/Cảnh báo), `headline`, `summary`, `points[]` (`label`, `tone`, `text`; 3-5 mục), `watch[]` (2-3 mục), kèm `as_of_date`, `model`, `hash`, `generated_at`.
+- Chỉ số rủi ro (Sharpe, Beta...) còn `n/a` khi số phiên chưa đủ; prompt đã dặn AI nói "chưa đủ dữ liệu" thay vì diễn giải.
+
+## Tab Doanh nghiệp
+
+Tab **Doanh nghiệp** đọc tĩnh `data/companies.json` (số liệu, do `fetch_company_financials.py` tạo) và `data/company_ai.json`.
+`company_ai.json` **không còn được workflow tạo/ghi đè**: file này do bạn tự tổng hợp (AI ngoài) rồi commit lên repository.
+Workflow chỉ copy nó lên Pages. Đã xoá `company_ai.py` và bước Gemini của tab này khỏi `update.yml`.
+
+Giao diện: mỗi mã là 1 hàng tóm tắt (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 6 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
+mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 6 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
+Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Tổng quan (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
 
 ## Lưu ý / bẫy hay gặp
 
