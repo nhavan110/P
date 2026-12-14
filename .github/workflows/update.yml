@@ -71,10 +71,6 @@ jobs:
       - name: Fetch company financials (tab Phân tích doanh nghiệp)
         run: python fetch_company_financials.py
 
-      - name: Fetch Vietcap IQ financials (BCTC năm/quý & chỉ số ngân hàng)
-        continue-on-error: true
-        run: python fetch_vietcap_financials.py
-
       # Đánh giá AI cho tab Tổng quan: gộp chỉ số + biến động trong data/data.json vào 1 request Gemini
       # -> data/overview_ai.json. Dữ liệu không đổi thì 0 request; thiếu key/lỗi thì bỏ qua, không làm lỗi workflow.
       # (Tab Doanh nghiệp: data/company_ai.json nay do bạn tự tổng hợp và commit tay, KHÔNG còn bước AI nào ghi đè nó.)
