@@ -15,28 +15,28 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Border, NamedStyle, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from scipy.optimize import brentq, newton
-from vnstock import Vnstock
+try:
+    from vnstock import Vnstock
+    # ── WORKAROUND: bug trong vnstock.core.utils.env.get_hosting_service() ──────
+    # Hàm này không có nhánh else, nên khi chạy trên môi trường không phải
+    # Colab/Codespace/Replit/Kaggle/HF Spaces (vd: GitHub Actions runner), biến
+    # `hosting_service` không được gán -> UnboundLocalError. Lỗi này bị tenacity
+    # retry rồi che thành `tenacity.RetryError` khi gọi stock.quote.history().
+    # Patch lại hàm để trả về giá trị mặc định an toàn thay vì crash.
+    import vnstock.core.utils.env as _vnstock_env
 
-# ── WORKAROUND: bug trong vnstock.core.utils.env.get_hosting_service() ──────
-# Hàm này không có nhánh else, nên khi chạy trên môi trường không phải
-# Colab/Codespace/Replit/Kaggle/HF Spaces (vd: GitHub Actions runner), biến
-# `hosting_service` không được gán -> UnboundLocalError. Lỗi này bị tenacity
-# retry rồi che thành `tenacity.RetryError` khi gọi stock.quote.history().
-# Patch lại hàm để trả về giá trị mặc định an toàn thay vì crash.
-import vnstock.core.utils.env as _vnstock_env
+    _original_get_hosting_service = _vnstock_env.get_hosting_service
 
-_original_get_hosting_service = _vnstock_env.get_hosting_service
+    def _safe_get_hosting_service():
+        try:
+            result = _original_get_hosting_service()
+        except UnboundLocalError:
+            result = None
+        return result or "Local or Unknown"
 
-
-def _safe_get_hosting_service():
-    try:
-        result = _original_get_hosting_service()
-    except UnboundLocalError:
-        result = None
-    return result or "Local or Unknown"
-
-
-_vnstock_env.get_hosting_service = _safe_get_hosting_service
+    _vnstock_env.get_hosting_service = _safe_get_hosting_service
+except Exception:  # noqa: BLE001 - vnstock chỉ dùng làm fallback cho VNINDEX
+    Vnstock = None
 
 # ── CẤU HÌNH ─────────────────────────────────────────────────────────────────
 BASE_DIR     = Path(__file__).resolve().parent
@@ -154,12 +154,52 @@ def load_price_history(path: Path) -> pd.DataFrame:
 price_hist = load_price_history(PRICE_HISTORY_FILE)
 
 
-# ── 2. LẤY GIÁ CỔ PHIẾU TỪ API ───────────────────────────────────────────────
-def fetch_stock_prices(codes: list) -> pd.DataFrame:
-    """Lấy giá đóng cửa của danh sách mã CK, trả về DataFrame indexed by date."""
+# ── 2. LẤY GIÁ CỔ PHIẾU TỪ API (VNDirect finfo chính, Simplize dự phòng) ───
+VND_FINFO_URL = "https://api-finfo.vndirect.com.vn/v4"
+VND_HEADERS = {"User-Agent": "P-portfolio-updater/1.0"}
+
+
+def _fetch_vnd_paginated(endpoint: str, query: str, size: int = 2500) -> list[dict]:
+    rows: list[dict] = []
+    page = 1
+    while True:
+        url = f"{VND_FINFO_URL}/{endpoint}?q={query}&sort=date:asc&size={size}&page={page}"
+        resp = requests.get(url, headers=VND_HEADERS, timeout=20)
+        resp.raise_for_status()
+        payload = resp.json()
+        data = payload.get("data") or []
+        rows.extend(data)
+        total_pages = int(payload.get("totalPages") or 1)
+        total_elements = int(payload.get("totalElements") or len(rows))
+        if page >= total_pages or len(rows) >= total_elements or not data:
+            break
+        page += 1
+    return rows
+
+
+def fetch_stock_prices_vndirect(codes: list, start_date: str = VNI_START) -> pd.DataFrame:
+    """Lấy giá đóng cửa điều chỉnh (adClose * 1000 VND) từ VNDirect finfo."""
+    query = f"code:{','.join(codes)}~date:gte:{start_date}"
+    rows = _fetch_vnd_paginated("stock_prices", query, size=2500)
+    if not rows:
+        return pd.DataFrame(columns=["date", *codes])
+    df = pd.DataFrame(rows)
+    df["date"] = pd.to_datetime(df["date"])
+    df["price"] = pd.to_numeric(df["adClose"], errors="coerce") * 1000.0
+    wide = (
+        df.pivot_table(index="date", columns="code", values="price", aggfunc="last")
+        .reindex(columns=codes)
+        .reset_index()
+    )
+    wide.columns.name = None
+    return wide
+
+
+def fetch_stock_prices_simplize(codes: list) -> pd.DataFrame:
+    """Nguồn dự phòng Simplize: lấy giá đóng cửa cho từng mã."""
     frames = []
     for code in codes:
-        resp = requests.get(API_TEMPLATE.format(code), timeout=10)
+        resp = requests.get(API_TEMPLATE.format(code), headers=VND_HEADERS, timeout=10)
         resp.raise_for_status()
         df = pd.DataFrame(resp.json()["data"])
         df["date"] = pd.to_datetime(df["date"], unit="s")
@@ -167,20 +207,61 @@ def fetch_stock_prices(codes: list) -> pd.DataFrame:
     return pd.concat(frames, axis=1).reset_index()   # outer join tự động
 
 
+def fetch_stock_prices(codes: list) -> pd.DataFrame:
+    """Lấy giá cổ phiếu: ưu tiên VNDirect finfo, tự động bù/dự phòng bằng Simplize."""
+    df_vnd = None
+    try:
+        df_vnd = fetch_stock_prices_vndirect(codes, start_date=VNI_START)
+        print(f"📡 VNDirect stock_prices: {len(df_vnd)} phiên")
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  VNDirect stock_prices lỗi ({exc}), chuyển sang Simplize...")
+
+    if df_vnd is None or df_vnd.empty:
+        return fetch_stock_prices_simplize(codes)
+
+    missing_codes = [c for c in codes if c not in df_vnd.columns or df_vnd[c].dropna().empty]
+    if missing_codes:
+        print(f"ℹ️  Bù mã thiếu từ Simplize: {missing_codes}")
+        try:
+            df_fb = fetch_stock_prices_simplize(missing_codes)
+            df_vnd = df_vnd.set_index("date").combine_first(df_fb.set_index("date")).reset_index()
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️  Simplize fallback lỗi cho {missing_codes}: {exc}")
+    return df_vnd
+
+
 df_prices = fetch_stock_prices(stock_codes)
 df_prices[stock_codes] = df_prices[stock_codes].replace(0, np.nan)
 
 
-# ── 3. LẤY VNINDEX ────────────────────────────────────────────────────────────
-today_str = date.today().strftime("%Y-%m-%d")
-stock = Vnstock().stock(symbol="VNINDEX", source="VCI")
-df_vni = (
-    stock.quote.history(start=VNI_START, end=today_str)
-    .rename(columns={"time": "date", "close": "VNINDEX"})
-    .assign(date=lambda x: pd.to_datetime(x["date"]))
-    .iloc[::-1]
-    [["date", "VNINDEX"]]
-)
+# ── 3. LẤY VNINDEX (VNDirect vnmarket_prices chính, vnstock dự phòng) ────────
+def fetch_vnindex(start_date: str = VNI_START) -> pd.DataFrame:
+    try:
+        rows = _fetch_vnd_paginated("vnmarket_prices", f"code:VNINDEX~date:gte:{start_date}", size=2000)
+        if rows:
+            df = pd.DataFrame(rows)
+            df["date"] = pd.to_datetime(df["date"])
+            df["VNINDEX"] = pd.to_numeric(df["close"], errors="coerce")
+            df = df[["date", "VNINDEX"]].dropna(subset=["VNINDEX"]).drop_duplicates(subset="date")
+            print(f"📡 VNDirect vnmarket_prices (VNINDEX): {len(df)} phiên")
+            return df
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  VNDirect vnmarket_prices lỗi ({exc}), thử fallback vnstock...")
+
+    if Vnstock is None:
+        raise RuntimeError("Cả VNDirect vnmarket_prices lẫn vnstock đều không khả dụng cho VNINDEX")
+    today_str = date.today().strftime("%Y-%m-%d")
+    stock = Vnstock().stock(symbol="VNINDEX", source="VCI")
+    return (
+        stock.quote.history(start=start_date, end=today_str)
+        .rename(columns={"time": "date", "close": "VNINDEX"})
+        .assign(date=lambda x: pd.to_datetime(x["date"]))
+        .iloc[::-1]
+        [["date", "VNINDEX"]]
+    )
+
+
+df_vni = fetch_vnindex(VNI_START)
 df_vni["VNINDEX"] = df_vni["VNINDEX"].replace(0, np.nan)
 
 df_prices["date"] = pd.to_datetime(df_prices["date"])

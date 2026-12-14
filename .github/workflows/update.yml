@@ -45,10 +45,12 @@ jobs:
       # dependency thật khác của nó đã nằm trong requirements.txt ở trên).
       # Khi PyPI gỡ quarantine, có thể xoá bước này và trả `vnstock` về lại
       # requirements.txt như cũ.
-      - name: Install vnai stub (PyPI quarantine workaround)
+      - name: Install vnai stub (PyPI quarantine workaround - fallback VNINDEX)
+        continue-on-error: true
         run: pip install ./vendor/vnai_stub
 
-      - name: Install vnstock from GitHub (PyPI quarantine workaround)
+      - name: Install vnstock from GitHub (PyPI quarantine workaround - fallback VNINDEX)
+        continue-on-error: true
         run: pip install --no-deps git+https://github.com/thinh-vu/vnstock.git@v4.0.4
 
       - name: Run update script
@@ -68,6 +70,10 @@ jobs:
 
       - name: Fetch company financials (tab Phân tích doanh nghiệp)
         run: python fetch_company_financials.py
+
+      - name: Fetch Vietcap IQ financials (BCTC năm/quý & chỉ số ngân hàng)
+        continue-on-error: true
+        run: python fetch_vietcap_financials.py
 
       # Đánh giá AI cho tab Tổng quan: gộp chỉ số + biến động trong data/data.json vào 1 request Gemini
       # -> data/overview_ai.json. Dữ liệu không đổi thì 0 request; thiếu key/lỗi thì bỏ qua, không làm lỗi workflow.
