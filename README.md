@@ -108,7 +108,7 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
   Vietcap IQ: BCTC quý (KQKD, CĐKT, LCTT)       market/test_stock_store.py: kiểm thử offline (chạy trong workflow)
 ```
 
-- **Mã được theo dõi** = `data/stocks/tickers.txt` ∪ các cột mã trong `data/dnse/holdings_history.csv` ∪ `data/companies.json`.
+- **Mã được theo dõi** = `data/stocks/tickers.txt` ∪ các cột mã trong `data/dnse/holdings_history.csv` ∪ danh sách theo dõi trên web (Worker KV, qua secrets `WATCHLIST_WORKER_URL` + `WATCHLIST_SECRET`). Không còn đọc `companies.json`. Không đọc được danh sách web → dùng tạm các mã đã có file trong `data/stocks/`.
   Mã ngoài danh sách vẫn xem được giá + RSI/MACD (lấy trực tiếp qua Worker) nhưng không có pane định giá.
 - **Nối, không ghi đè:** giá thô bất biến, chỉ nối thêm; giá điều chỉnh bị nguồn tính lại mỗi khi có cổ tức/chia tách nên phần trùng ngày
   lấy bản mới, phần cũ đã rời khỏi cửa sổ nguồn được nhân hệ số cho khớp. Nhờ vậy lịch sử không bị mất dù nguồn chỉ trả một khoảng thời gian.
