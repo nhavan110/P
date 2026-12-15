@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stock_store import compute_valuation, deaccumulate, merge_fin, merge_prices, empty_px, pick_fields
+from stock_store import check_events_vs_prices, dividend_events_from_source, dividend_label, free_issue_candidates, is_free_issue, merge_events, parse_event, compute_dividend_events, compute_valuation, detect_adjustments, share_schedule, shares_at, deaccumulate, merge_fin, merge_prices, empty_px, pick_fields, valid_pub
 
 # 1. merge_prices: hàng cũ nằm ngoài cửa sổ mới được nhân hệ số khi nguồn điều chỉnh lại
 old = empty_px()
@@ -52,7 +52,7 @@ for d in dates:
     px["d"].append(d); px["r"].append(20000.0); px["v"].append(1.0)
 fin = [dict(y=2025, q=q, end=f"2025-{q*3:02d}-28", seen="2025-12-01", src="estimated", **base) for q in (1, 2, 3, 4)]
 fin.append(dict(y=2026, q=1, end="2026-03-31", seen="2026-05-10", src="observed", **{**base, "np": -400, "eq": -50}))
-v = compute_valuation(px, fin)
+v = compute_valuation(px, fin, events=[])
 sh = 1e9 / 10000
 mcap = 20000 * sh
 assert v["pe"][0] == round(mcap / 400, 2) and v["pe"][1] == v["pe"][0]    # trước ngày công bố: TTM cũ (4 quý = 400)
@@ -62,7 +62,8 @@ assert v["pb"][1] == round(mcap / 1000, 2) and v["pb"][2] == round(mcap / -50, 2
 assert v["ps"][0] == round(mcap / 2000, 2)
 ev = mcap + 300 - 100
 assert v["evs"][0] == round(ev / 2000, 2) and v["eveb"][0] == round(ev / (4 * 150), 2)
-assert v["dy"][0] == 0.0
+assert v["dy"][0] == 0.0                                                  # có lịch sự kiện (rỗng) → chưa chia đợt nào = 0
+assert compute_valuation(px, fin)["dy"] == [None] * 4                      # CHƯA có lịch sự kiện → null, không suy từ BCTC
 # thiếu 1 quý trong chuỗi 4 quý → TTM None
 v2 = compute_valuation(px, [r for r in fin if (r["y"], r["q"]) != (2025, 3)])
 assert v2["pe"][0] is None and v2["pb"][0] is not None
@@ -76,4 +77,150 @@ m = [{"field": "bsa56", "titleVi": "Vay và nợ thuê tài chính ngắn hạn"
      {"field": "bsa57", "titleVi": "Vay ngắn hạn", "parent": "bsa56"},
      {"field": "bsa71", "titleVi": "Vay và nợ thuê tài chính dài hạn"}]
 assert pick_fields(m, r"^(vay|nợ thuê tài chính).*(ngắn hạn|dài hạn)") == ["bsa56", "bsa71"]
+
+# 6. KHÔNG suy đoán: thiếu lịch sự kiện của nguồn thì không có điểm cổ tức, số cp áp từ cuối quý; detect_adjustments chỉ còn để đối chiếu
+def mkpx(rows):
+    """rows: [(date, raw, adj)]"""
+    q = empty_px()
+    for d, r, c in rows:
+        for k in "ohlc": q[k].append(float(c))
+        q["d"].append(d); q["r"].append(float(r)); q["v"].append(1.0)
+    return q
+
+def mkfin(y, qn, cap, div, seen):
+    return dict(y=y, q=qn, end="", seen=seen, src="observed", np=100, eq=1000, mi=0, cap=cap, rev=500, pbt=120, int=10, da=20, debt=0, cash=0, div=div)
+
+# cổ tức tiền mặt 5%: giá thô 100 → 95 vào 2025-06-20; giá điều chỉnh các ngày trước ×0.95
+rows = [(f"2025-06-{d:02d}", 100.0, 95.0) for d in (16, 17, 18, 19)] + [(f"2025-06-{d:02d}", 95.0, 95.0) for d in (20, 23, 24, 25, 26, 27, 30)] \
+     + [("2025-09-30", 95.0, 95.0), ("2025-12-31", 95.0, 95.0)]
+pxe = mkpx(rows)
+adj = detect_adjustments(pxe)
+assert [(a["d"], round(a["rho"], 4)) for a in adj] == [("2025-06-20", 0.95)], adj
+CAP = 1e6 * 10000
+fe = [mkfin(2025, 1, CAP, 0, "2025-05-01"), mkfin(2025, 2, CAP, 5e6, "2025-08-01")]      # BCTC có khoản chi cổ tức 5 triệu và giá có bước nhảy → trước đây bị "ghép" thành 1 đợt
+assert compute_dividend_events(pxe, fe) == [] and compute_dividend_events(pxe, fe, events=None) == []   # không có lịch nguồn → rỗng
+assert compute_valuation(pxe, fe)["dy"] == [None] * len(rows)
+
+# cổ phiếu thưởng 20% nhưng KHÔNG có sự kiện nguồn: không đoán ngày GDKHQ từ giá → số cp áp từ cuối quý có vốn góp mới
+rows = [(f"2025-05-{d:02d}", 100.0, 100.0 / 1.2) for d in (12, 13, 14)] + [(f"2025-05-{d:02d}", 100.0 / 1.2, 100.0 / 1.2) for d in (15, 16, 19)] \
+     + [("2025-06-30", 100.0 / 1.2, 100.0 / 1.2)]
+pxs = mkpx(rows)
+fs = [mkfin(2025, 1, 1e6 * 10000, 0, "2025-04-01"), mkfin(2025, 2, 1.2e6 * 10000, 0, "2025-08-01")]
+assert [(x["d"], x["ex"]) for x in share_schedule(pxs, fs)] == [("2025-03-31", False), ("2025-06-30", False)]
+assert [(x["d"], x["ex"]) for x in share_schedule(pxs, fs, events=[])] == [("2025-03-31", False), ("2025-06-30", False)]
+
+# 6b. valid_pub + merge_fin dùng publicDate thật của nguồn
+assert valid_pub((2025, 1), "2025-04-18T00:00:00", "2026-01-01") == "2025-04-18"
+assert valid_pub((2025, 1), "2025-03-20", "2026-01-01") is None            # trước cuối quý
+assert valid_pub((2025, 1), "2026-04-18", "2026-12-01") is None            # quá cuối quý + 200 ngày (nguồn có thể đã cập nhật lại khi sửa BCTC)
+assert valid_pub((2025, 4), "2026-03-01", "2026-02-01") is None            # tương lai
+assert valid_pub((2025, 1), None, "2026-01-01") is None and valid_pub((2025, 1), "abc", "2026-01-01") is None
+fresh = [dict(y=2025, q=q, pub=p, **base) for q, p in ((1, "2025-04-20T00:00:00"), (2, "2025-07-25"), (3, None), (4, "2026-02-10"))]
+fin, i = merge_fin([], fresh, "2026-03-01")
+assert [(r["seen"], r["src"]) for r in fin] == [("2025-04-20", "source"), ("2025-07-25", "source"), ("2025-11-14", "estimated"), ("2026-02-10", "source")], fin
+assert "pub" not in fin[0]
+# dữ liệu đã lưu ở dạng ước lượng được nâng lên ngày công bố thật; quý 3 vẫn ước lượng; bản sửa đổi sau đó không bị kéo về trước ngày công bố
+old_est, _ = merge_fin([], [dict(y=2025, q=q, **base) for q in (1, 2, 3, 4)], "2026-03-01")
+old_est, _ = merge_fin(old_est, [dict(y=2025, q=1, **{**base, "np": 90})], "2025-12-01")        # bản sửa Q1 thấy ngày 2025-12-01
+fresh_now = [dict(r, **({"np": 90} if r["q"] == 1 else {})) for r in fresh]                   # nguồn hiện trả số Q1 đã sửa (np=90), khớp bản mới nhất đã lưu
+up, i = merge_fin(old_est, fresh_now, "2026-03-02")
+assert i["dated_from_source"] == ["Q1/2025", "Q2/2025", "Q4/2025"] and not i["revised"] and not i["new_quarters"], i
+assert [(r["seen"], r["src"]) for r in up if (r["y"], r["q"]) == (2025, 1)] == [("2025-04-20", "source"), ("2025-12-01", "observed")], up
+# ngày bot thấy sớm hơn ngày nguồn thì giữ; nhập tay luôn thắng
+keep, _ = merge_fin([dict(y=2025, q=2, end="2025-06-30", seen="2025-07-01", src="observed", **base)], [dict(y=2025, q=2, pub="2025-07-25", **base)], "2026-03-01")
+assert keep[0]["seen"] == "2025-07-01" and keep[0]["src"] == "observed"
+man, _ = merge_fin([], fresh, "2026-03-01", overrides={(2025, 1): "2025-04-10"})
+assert (man[0]["seen"], man[0]["src"]) == ("2025-04-10", "manual")
+# quý mới xuất hiện khi đã theo dõi: có publicDate hợp lệ → dùng ngày đó; không → ngày bot thấy
+n1, i1 = merge_fin(fin, fresh + [dict(y=2026, q=1, pub="2026-04-22", **base)], "2026-04-25")
+assert [(r["seen"], r["src"]) for r in n1 if (r["y"], r["q"]) == (2026, 1)] == [("2026-04-22", "source")]
+n2, _ = merge_fin(fin, fresh + [dict(y=2026, q=1, **base)], "2026-04-25")
+assert [(r["seen"], r["src"]) for r in n2 if (r["y"], r["q"]) == (2026, 1)] == [("2026-04-25", "observed")]
+
+
+# 7. Sự kiện quyền lấy từ nguồn (Vietcap IQ v1/events) — mẫu bản ghi thật trích từ test của dlck-vn
+FPT_DIV = {"id": "6afcdfed3b473589f04951cc", "ticker": "FPT", "eventCode": "DIV", "eventTitleVi": "Trả cổ tức bằng tiền mặt - Đợt 1 2026 - 1,000 VND",
+           "publicDate": "2026-11-19T00:00:00", "recordDate": "2026-11-30T00:00:00", "exrightDate": "2026-11-27T00:00:00",
+           "payoutDate": "2026-12-10T00:00:00", "valuePerShare": 1000.0, "exerciseRatio": 0.1}
+BID_STK = {"id": "68101caf", "ticker": "BID", "eventCode": "ISS", "eventTitleVi": "Phát hành cổ phiếu - Trả Cổ tức bằng Cổ phiếu tỉ lệ 18.0%",
+           "publicDate": "2026-12-03T00:00:00", "recordDate": "2026-12-09T00:00:00", "exrightDate": "2026-12-08T00:00:00", "exerciseRatio": 0.179636}
+MSB_RGT = {"id": "6ad6b3d0", "ticker": "MSB", "eventCode": "ISS", "eventTitleVi": "Phát hành cổ phiếu - Quyền mua CP cho Cổ đông hiện hữu tỉ lệ 25.0%",
+           "exrightDate": "2026-12-08T00:00:00", "exerciseRatio": 0.25}
+AGM = {"id": "x1", "ticker": "FPT", "eventCode": "AGME", "eventTitleVi": "FPT - Tổ chức ĐHĐCĐ thường niên 2026", "exrightDate": "2026-03-09T00:00:00"}
+assert parse_event(AGM) is None and parse_event({"ticker": "FPT", "eventCode": "DIV"}) is None        # loại khác / thiếu id
+d = parse_event(FPT_DIV)
+assert (d["tk"], d["c"], d["ex"], d["rec"], d["pay"], d["vps"], d["r"]) == ("FPT", "DIV", "2026-11-27", "2026-11-30", "2026-12-10", 1000.0, None), d
+assert parse_event(BID_STK)["r"] == 0.179636 and parse_event(BID_STK)["vps"] is None
+assert dividend_label(d["t"]) == "Đợt 1 2026" and dividend_label("Trả cổ tức bằng tiền mặt - Cả năm 2024 - 500 VND") == "Cả năm 2024" and dividend_label("") == "Cổ tức tiền"
+assert is_free_issue(BID_STK["eventTitleVi"]) and not is_free_issue(MSB_RGT["eventTitleVi"]) and is_free_issue("Phát hành cổ phiếu - Cổ phiếu thưởng tỉ lệ 10%")
+assert not is_free_issue("Phát hành cổ phiếu - Phát hành riêng lẻ") and not is_free_issue("Phát hành cổ phiếu - ESOP cho người lao động")
+# merge theo id: bản mới ghi đè (nguồn dời ngày), không xoá sự kiện cũ
+o, i = merge_events(None, [d]); assert i == {"added": 1, "changed": 0}
+d2 = dict(d, ex="2026-12-01")
+o, i = merge_events(o + [parse_event(BID_STK)], [d2]); assert i == {"added": 0, "changed": 1} and len(o) == 2 and [e for e in o if e["id"] == d["id"]][0]["ex"] == "2026-12-01"
+
+# 7a. tỷ suất = cổ tức/cp ÷ giá thô PHIÊN LIỀN TRƯỚC ngày GDKHQ; điểm ở ngày GDKHQ; không cần BCTC
+rows = [("2026-11-25", 44000.0, 43500.0), ("2026-11-26", 44500.0, 44000.0), ("2026-11-27", 43500.0, 43500.0), ("2026-11-30", 44000.0, 44000.0)]
+pxf = mkpx(rows)
+evs = [parse_event(FPT_DIV) | {"ex": "2026-11-27"}, parse_event(dict(FPT_DIV, id="dup", valuePerShare=1000.0)) | {"ex": "2026-11-27"},   # trùng (ngày, số tiền) → gộp
+       parse_event(dict(FPT_DIV, id="fut", exrightDate="2027-03-01T00:00:00")),                                                          # tương lai → bỏ
+       parse_event(dict(FPT_DIV, id="nov", valuePerShare=None)), parse_event(dict(FPT_DIV, id="noex", exrightDate=None)),                 # thiếu số liệu → bỏ
+       parse_event(BID_STK)]
+r = dividend_events_from_source(pxf, evs)
+assert len(r) == 1 and r[0]["d"] == "2026-11-27" and abs(r[0]["y"] - 1000 / 44500 * 100) < 1e-3 and r[0]["q"] == "Đợt 1 2026" and r[0]["amt"] == 1000.0, r
+assert r[0]["pay"] == "2026-12-10" and r[0]["rec"] == "2026-11-30"
+assert compute_dividend_events(pxf, [], events=evs) == r and compute_dividend_events(pxf, [], events=[]) == []    # có events (kể cả rỗng) → đường nguồn
+# GDKHQ rơi vào ngày không có giá (cuối tuần) → phiên kế tiếp; cách quá 10 ngày → bỏ
+assert dividend_events_from_source(pxf, [parse_event(dict(FPT_DIV, exrightDate="2026-11-28T00:00:00"))])[0]["d"] == "2026-11-30"
+assert dividend_events_from_source(pxf, [parse_event(dict(FPT_DIV, exrightDate="2026-10-01T00:00:00"))]) == []
+
+# 7b. số cổ phiếu đổi đúng ngày GDKHQ của đợt chia thưởng thật; quyền mua (MSB) KHÔNG tính; chốt về vốn góp thật ở cuối quý
+rows = [(f"2026-11-{d_:02d}", 100.0, 100.0 / 1.2) for d_ in (10, 11, 12)] + [(f"2026-11-{d_:02d}", 100.0 / 1.2, 100.0 / 1.2) for d_ in (13, 16, 17)] + [("2026-12-31", 100.0 / 1.2, 100.0 / 1.2)]
+pxb = mkpx(rows)
+fb = [mkfin(2026, 3, 1e6 * 10000, 0, "2026-08-01"), mkfin(2026, 4, 1.21e6 * 10000, 0, "2026-11-01")]        # +21%: thưởng 20% + ESOP ~0,8%
+bonus = parse_event({"id": "b1", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Phát hành cổ phiếu - Cổ phiếu thưởng tỉ lệ 20%",
+                     "exrightDate": "2026-11-13T00:00:00", "exerciseRatio": 0.2})
+rights = parse_event({"id": "r1", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Phát hành cổ phiếu - Quyền mua CP cho Cổ đông hiện hữu",
+                      "exrightDate": "2026-11-12T00:00:00", "exerciseRatio": 0.2})
+assert [c["d"] for c in free_issue_candidates(pxb, [bonus, rights])] == ["2026-11-13"]
+sb = share_schedule(pxb, fb, events=[bonus, rights])
+assert [(x["d"], x["ex"]) for x in sb] == [("2026-09-30", False), ("2026-11-13", True), ("2026-12-31", False)], sb
+assert shares_at(sb, "2026-11-12") == 1e6 and abs(shares_at(sb, "2026-11-13") - 1.2e6) < 1e-6 and shares_at(sb, "2026-12-31") == 1.21e6
+# không có sự kiện nào khớp → như cũ: áp từ cuối quý có vốn mới
+assert [(x["d"], x["ex"]) for x in share_schedule(pxb, fb, events=[rights])] == [("2026-09-30", False), ("2026-12-31", False)]
+# hai đợt cùng giữa hai quý: thưởng 10% rồi cổ tức cp 20% (×1,32)
+two = [parse_event({"id": "t1", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Cổ phiếu thưởng", "exrightDate": "2026-11-12T00:00:00", "exerciseRatio": 0.1}),
+       parse_event({"id": "t2", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Trả cổ tức bằng cổ phiếu", "exrightDate": "2026-11-16T00:00:00", "exerciseRatio": 0.2})]
+s2 = share_schedule(pxb, [mkfin(2026, 3, 1e6 * 10000, 0, "2026-08-01"), mkfin(2026, 4, 1.32e6 * 10000, 0, "2026-11-01")], events=two)
+assert [x["d"] for x in s2][1:] == ["2026-11-12", "2026-11-16"] and abs(shares_at(s2, "2026-11-12") - 1.1e6) < 1e-6 and abs(shares_at(s2, "2026-11-16") - 1.32e6) < 1e-6, s2
+# compute_valuation dùng lịch này: P/B không nhảy qua ngày GDKHQ
+vb = compute_valuation(pxb, fb, events=[bonus])
+assert vb["pb"][2] == round(100e6 / 1000, 2) and abs(vb["pb"][3] - vb["pb"][2]) < 0.01, vb["pb"]   # vốn hoá 100 triệu cả trước lẫn sau ngày GDKHQ
+
+# 7c. val.dy theo nguồn: tổng cổ tức/cp các đợt GDKHQ trong 365 ngày gần nhất ÷ giá thô cùng ngày
+pxd2 = mkpx([("2025-06-19", 100000.0, 100000.0), ("2025-06-20", 98000.0, 98000.0), ("2026-06-19", 100000.0, 100000.0),
+             ("2026-06-22", 100000.0, 100000.0), ("2026-06-23", 100000.0, 100000.0)])
+d2 = [parse_event({"id": "a", "ticker": "X", "eventCode": "DIV", "exrightDate": "2025-06-20T00:00:00", "valuePerShare": 2000.0}),
+      parse_event({"id": "b", "ticker": "X", "eventCode": "DIV", "exrightDate": "2026-06-22T00:00:00", "valuePerShare": 3000.0})]
+vd = compute_valuation(pxd2, [mkfin(2025, 1, 1e6 * 10000, 0, "2025-05-01")], events=d2)["dy"]
+assert vd[0] == 0.0                                  # trước đợt đầu: chưa có đợt nào
+assert abs(vd[1] - 2000 / 98000 * 100) < 1e-3        # ngày GDKHQ: đã tính đợt 2000đ
+assert abs(vd[2] - 2.0) < 1e-3                       # 2026-06-19: đợt 2025-06-20 còn trong 365 ngày
+assert abs(vd[3] - 3.0) < 1e-3 and abs(vd[4] - 3.0) < 1e-3   # từ 2026-06-22: đợt 2025 đã quá 365 ngày, chỉ còn đợt 3000đ
+
+# 8. Đối chiếu lịch sự kiện nguồn ↔ bước nhảy giá điều chỉnh (VNDirect): chỉ để kiểm
+rows = [(f"2026-11-{d_:02d}", 100.0, 95.0) for d_ in (2, 3, 4, 5, 6)] + [(f"2026-11-{d_:02d}", 95.0, 95.0) for d_ in (9, 10, 11, 12, 13, 16, 17, 18, 19, 20)]
+pxc = mkpx(rows)
+div5 = parse_event({"id": "d5", "ticker": "X", "eventCode": "DIV", "exrightDate": "2026-11-09T00:00:00", "valuePerShare": 5.0})
+assert check_events_vs_prices(pxc, [div5]) == {"checked": 1, "no_adjustment": [], "adjustment_no_event": []}
+c = check_events_vs_prices(pxc, [])                                              # giá nhảy mà nguồn không có sự kiện → nghi sót
+assert c["adjustment_no_event"] == ["2026-11-09"] and c["checked"] == 0, c
+ghost = parse_event({"id": "g", "ticker": "X", "eventCode": "DIV", "exrightDate": "2026-11-16T00:00:00", "valuePerShare": 5.0})
+c = check_events_vs_prices(pxc, [div5, ghost])                                  # sự kiện mà giá không nhảy → nghi sai/huỷ
+assert c["no_adjustment"] == ["2026-11-16"] and c["adjustment_no_event"] == [], c
+tiny = parse_event({"id": "t", "ticker": "X", "eventCode": "DIV", "exrightDate": "2026-11-18T00:00:00", "valuePerShare": 0.1})
+assert check_events_vs_prices(pxc, [div5, tiny])["checked"] == 1                # quá nhỏ (<0,3%) → không đối chiếu
+rightsev = parse_event({"id": "rt", "ticker": "X", "eventCode": "ISS", "eventTitleVi": "Quyền mua", "exrightDate": "2026-11-09T00:00:00", "exerciseRatio": 0.1})
+assert check_events_vs_prices(pxc, [rightsev])["adjustment_no_event"] == []     # quyền mua cũng giải thích được bước nhảy giá
+
 print("ALL STOCK STORE TESTS PASSED")

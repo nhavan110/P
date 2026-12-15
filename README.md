@@ -112,18 +112,45 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
   Mã ngoài danh sách vẫn xem được giá + RSI/MACD (lấy trực tiếp qua Worker) nhưng không có pane định giá.
 - **Nối, không ghi đè:** giá thô bất biến, chỉ nối thêm; giá điều chỉnh bị nguồn tính lại mỗi khi có cổ tức/chia tách nên phần trùng ngày
   lấy bản mới, phần cũ đã rời khỏi cửa sổ nguồn được nhân hệ số cho khớp. Nhờ vậy lịch sử không bị mất dù nguồn chỉ trả một khoảng thời gian.
-- **BCTC theo ngày công bố thực tế:** mỗi lần chạy so số liệu quý lấy về với bản đã lưu. Quý mới (hoặc quý cũ bị sửa số) được ghi kèm
-  `seen` = ngày bot thấy lần đầu, và từ ngày đó mới vào P/E, P/B... Quý có sẵn lúc bắt đầu theo dõi mã chưa biết ngày thật →
-  ước lượng cuối quý + 45 ngày (`src = estimated`). Sửa cho đúng bằng `data/stocks/publish_dates.csv` (`ticker,year,quarter,date`).
+- **BCTC theo ngày công bố thực tế:** mỗi quý Vietcap trả kèm `publicDate` → dùng làm `seen` (ngày bắt đầu vào P/E, P/B...; `src = source`).
+  Chỉ nhận khi nằm trong [cuối quý, cuối quý + 200 ngày] và không ở tương lai (nguồn có thể cập nhật lại `publicDate` khi sửa BCTC); ngoài khoảng đó
+  thì quý mới xuất hiện dùng ngày bot thấy lần đầu (`observed`), quý có sẵn lúc bắt đầu theo dõi dùng cuối quý + 45 ngày (`estimated`, không đánh dấu trên biểu đồ).
+  Quý đã lưu ở dạng `estimated`/`observed` được tự nâng lên `source` ở lần chạy sau khi nguồn có ngày hợp lệ. Quý bị sửa số vẫn thêm phiên bản mới với `seen` = ngày bot thấy.
+  Ghi đè bằng tay (ưu tiên cao nhất): `data/stocks/publish_dates.csv` (`ticker,year,quarter,date`, `src = manual`).
 - **Chuỗi định giá** (`val`: pe, pb, ps, eveb, evs, dy) được **tính lại toàn bộ** từ giá + BCTC mỗi lần chạy, nên sửa công thức là áp dụng cho cả lịch sử.
   Giá trị âm được giữ nguyên; `null` = thiếu dữ liệu hoặc mẫu số = 0. Ngân hàng/chứng khoán không có nợ vay/doanh thu thuần theo tên chỉ tiêu
   doanh nghiệp nên P/S, EV/EBITDA, EV/Sales để trống.
+- **Sự kiện quyền từ nguồn** (`ev` trong file mã; `fetch_events` ở `fetch_stocks.py`): `GET iq.vietcap.com.vn/api/iq-insight-service/v1/events?eventCode=DIV|ISS&fromDate&toDate&page&size`
+  (endpoint toàn thị trường, không lọc theo mã nên tải một lần rồi giữ các mã theo dõi). Mỗi bản ghi gọn: `id, tk, c, t (tiêu đề), ex (GDKHQ), rec, pay, pub, vps (cổ tức tiền, đồng/cp, chỉ DIV), r (cp mới/cp cũ, chỉ ISS)`.
+  Lần đầu tải từ `STOCKS_EV_FROM` (mặc định 2013-01-01), các lần sau chỉ 120 ngày gần nhất + 365 ngày tới; nối theo `id` (nguồn dời ngày vẫn cùng id, bản mới ghi đè), không xoá lịch sử.
+  Tải **theo từng năm**, mỗi cửa sổ kiểm đủ số bản ghi theo `totalElements` (thiếu trang là lỗi, như guard của dlck-vn); cửa sổ báo > 9.000 bản ghi hoặc bị nguồn từ chối thì tự **chia đôi** tới tối thiểu 7 ngày
+  (endpoint có thể có trần số bản ghi; dlck-vn chỉ dùng cửa sổ 90 ngày). Một cửa sổ hỏng hẳn → không ghi gì (không để thiếu năm).
+  Tải hỏng → giữ bản đã lưu; mã chưa từng có sự kiện thì **để trống và cảnh báo** (dòng `::warning::` ở cuối log), không suy đoán.
+- **Tỷ suất cổ tức từng lần chia** (`dy_events`: `{d, y, q, amt, rec, pay}`): mỗi sự kiện DIV có `ex` và `vps` → `d` = phiên giao dịch đầu tiên ≥ `ex`,
+  `y = vps ÷ giá đóng cửa THÔ phiên liền trước d × 100` (= tổng cổ tức ÷ vốn hoá phiên liền trước, không cần BCTC). Bỏ sự kiện tương lai, thiếu `ex`/`vps`, hoặc `ex` không có giá quanh đó
+  (cách phiên gần nhất > 10 ngày). Không cộng dồn 4 quý như `val.dy`. Biểu đồ vẽ dạng điểm.
+- **Số cổ phiếu theo ngày** (`share_schedule`): vốn góp ÷ mệnh giá chỉ biết ở cuối quý, nhưng giá thô tụt ngay ngày không hưởng quyền. Khi số cp đổi ≥ 3% giữa hai quý (s = vốn quý sau ÷ vốn quý trước),
+  ghép với 1–2 đợt **phát hành miễn phí** (ISS có tiêu đề cổ tức bằng cổ phiếu / cổ phiếu thưởng / chia tách; quyền mua, riêng lẻ, ESOP không tính) có `ex` trong khoảng 150 ngày trước quý trước đến cuối quý sau
+  sao cho Π(1 + r) ≈ s (sai ≤ 5%); số cp nhân đúng tỷ lệ **từ ngày `ex`** rồi chốt về vốn góp thật ở cuối quý. Không ghép được thì áp từ cuối quý. Nhờ vậy vốn hoá, P/E, P/B không nhảy bậc đầu quý sau.
+- **Không suy đoán khi thiếu sự kiện** (mã chưa từng tải được `ev`; `meta.ev_status = "missing"`): `dy_events` rỗng, `val.dy = null`, số cổ phiếu áp từ cuối quý có vốn góp mới.
+  (Trước đây có đường dự phòng suy ngày không hưởng quyền từ bước nhảy giá và khoản cổ tức đã chi trên BCTC; đã bỏ vì chỉ là xấp xỉ.)
+- **Đối chiếu sự kiện ↔ giá điều chỉnh** (`meta.ev_check`, in ở log từng mã, hiện thành ghi chú dưới biểu đồ nếu có lệch): với mỗi đợt cổ tức/phát hành đủ lớn (≥ 0,3%) kiểm giá điều chỉnh của VNDirect có nhảy bậc quanh `ex` (± 2 phiên) không,
+  và ngược lại mỗi bước nhảy của hệ số điều chỉnh có sự kiện giải thích không. Chỉ để kiểm, không sinh dữ liệu.
+- **Biểu đồ** (`index.html`, giao diện tối kiểu TradingView; thư viện `lightweight-charts`): một thanh trên gọn (chọn chu kỳ nến + nút **Chỉ báo**),
+  cột công cụ vẽ bên trái, thanh dưới chọn khoảng xem (3T · 6T · 1N · 3N · 5N · Tất cả) và thang Log.
+  - **Chỉ báo nhập tay số bất kỳ**: bấm **Chỉ báo** → SMA, EMA (chu kỳ), Bollinger (chu kỳ + độ lệch), RSI (chu kỳ), MACD (nhanh/chậm/tín hiệu); thêm nhiều đường cùng loại
+    (vd SMA 13 + SMA 50). Mỗi chỉ báo đổi được tham số và màu ngay trong bảng, hoặc bấm biểu tượng bánh răng / ✕ hiện khi rê chuột lên chú giải trên biểu đồ.
+    Định giá P/E · P/B · P/S · EV/EBITDA · EV/Sales · Tỷ suất cổ tức bật/tắt ở cùng bảng; pane định giá có 3 đường nét đứt mờ (trung vị, trung vị ± 1σ trên các giá trị dương trong khoảng đang xem).
+  - **Không có mặc định cứng**: mọi lựa chọn (mã, Hồ sơ/Biểu đồ, chu kỳ nến, khoảng xem, chỉ báo và tham số, khối lượng, Log, nam châm) và cả khung nhìn khi kéo/phóng to
+    được nhớ theo lần đóng gần nhất (`localStorage`, khoá `ptv1.chart2`, `ptv1.marketTicker`, `ptv1.marketStockView`). Chỉ lần đầu tiên chưa có gì mới dùng nến ngày, 1 năm, chỉ có khối lượng.
+  - **Công cụ vẽ** (đường thẳng, đường ngang, hồi quy, kênh song song, nam châm): mỗi nét có **màu và độ dày riêng** (thanh nổi trên biểu đồ khi đang vẽ hoặc chọn nét; màu/độ dày đang chọn được nhớ cho nét mới);
+    lưu theo mã trong `localStorage`. Kiểm thử phần tính toán: `node market/test_chart_tools.mjs`.
 - Log của workflow in ra **mã chỉ tiêu đã khớp theo tên** (doanh thu, khấu hao, nợ vay, tiền, cổ tức…) và chế độ lưu chuyển tiền tệ (`ytd` = cộng dồn
   đã được tách về từng quý). Sau lần chạy đầu hãy đối chiếu các dòng này với BCTC thật.
 
 ## Tab Tin tức (workflow riêng)
 
-Tab **Tin tức** (ngay sau Tổng quan) hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
+Tab **Tin tức** (ngay sau Danh mục) hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
 ("Update News") tạo ra — độc lập với workflow chính ở trên.
 
 ```
@@ -154,15 +181,15 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
   `crawl/news_preview_v6.ipynb` là notebook gốc để thử nghiệm; muốn thử bộ lọc mà không crawl lại:
   `NEWS_LOAD_FROM_JSON=crawl/_out/news_raw.json python crawl/news_pipeline.py`.
 - **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
-  `#news`, `#table`... vẫn ưu tiên hơn giá trị đã nhớ.
+  `#news`, `#table`... (id trang giữ nguyên dù tên hiển thị đã đổi: overview = Danh mục, table = Số liệu, company = Phân tích) vẫn ưu tiên hơn giá trị đã nhớ.
 
-## Đánh giá AI tab Tổng quan
+## Đánh giá AI tab Danh mục
 
-Gemini đọc các chỉ số + biến động của danh mục (đúng những gì tab Tổng quan đang hiển thị) rồi viết nhận định ngắn;
-dự kiến hiện trên cùng khối **Tổng giá trị danh mục / Tích lũy / % Tích lũy** (phần giao diện `index.html` làm sau).
+Gemini đọc các chỉ số + biến động của danh mục (đúng những gì tab Danh mục đang hiển thị) rồi viết nhận định ngắn;
+hiện trên cùng khối **Tổng giá trị danh mục / Tích lũy / % Tích lũy** .
 
 ```
-update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/overview_ai.json ─► tab Tổng quan
+update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/overview_ai.json ─► tab Danh mục
                        (summary, history, positions, events)   (1 request Gemini)
 ```
 
@@ -174,7 +201,7 @@ update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/over
 
 ## Tab Thị trường
 
-Tab **Thị trường** bổ sung bốn sub-tab: **Theo dõi** (danh sách mã cá nhân), **Cổ phiếu** (hồ sơ doanh nghiệp, phân tích kỹ thuật theo ngày, định giá P/E · P/B theo ngày), **Vĩ mô** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi) và **Rổ chỉ số**.
+Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghiệp + Biểu đồ kỹ thuật / định giá theo ngày của 1 mã), **Vĩ mô & hàng hoá** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi), **Thành phần chỉ số** (các rổ VN30, VN100…) và **Danh sách theo dõi** (mã cá nhân + đồng bộ Worker, đặt cuối). Mở lại đúng sub-tab đã xem lần gần nhất.
 
 ### Kiến trúc & file mới
 
@@ -191,7 +218,7 @@ Tab **Thị trường** bổ sung bốn sub-tab: **Theo dõi** (danh sách mã c
 
 ### Cách tính P/E, P/B theo ngày
 
-- **Vốn hoá ngày t** = giá đóng cửa **chưa điều chỉnh** (VNDirect `close`) × số cổ phiếu = `cap / 10.000` của quý gần nhất đã kết thúc trước ngày t (mệnh giá 10.000đ).
+- **Vốn hoá ngày t** = giá đóng cửa **chưa điều chỉnh** (VNDirect `close`) × số cổ phiếu = `cap / 10.000` (mệnh giá 10.000đ), đổi tại ngày không hưởng quyền của cổ phiếu thưởng/chia tách (xem trên), còn lại tại cuối quý ghi nhận vốn góp mới.
 - **P/E** = vốn hoá / **LNST cổ đông công ty mẹ 4 quý gần nhất (TTM)**. TTM âm hoặc 0 → bỏ điểm đó.
 - **P/B** = vốn hoá / **(Vốn chủ sở hữu − Lợi ích cổ đông không kiểm soát)** của quý gần nhất. BV ≤ 0 → bỏ điểm.
 - Số liệu BCTC chỉ được dùng từ **45 ngày sau ngày kết thúc quý** (hạn công bố), để không dùng số chưa công bố ở thời điểm đó.
@@ -218,7 +245,7 @@ Tab **Thị trường** bổ sung bốn sub-tab: **Theo dõi** (danh sách mã c
    ```bash
    npx wrangler deploy
    ```
-4. Lấy URL Worker vừa deploy (dạng `https://p-market-worker.<subdomain>.workers.dev`), điền vào hằng số `MARKET_WORKER_URL` trong `index.html` (hoặc nhập trực tiếp trong sub-tab **Theo dõi** của tab Thị trường).
+4. Lấy URL Worker vừa deploy (dạng `https://p-market-worker.<subdomain>.workers.dev`), điền vào hằng số `MARKET_WORKER_URL` trong `index.html` (hoặc nhập trực tiếp trong sub-tab **Danh sách theo dõi** của tab Thị trường).
 
 ### Chạy tay workflow Thị trường
 
@@ -228,15 +255,15 @@ Trên GitHub: tab **Actions** → **Update Market** → **Run workflow**.
 > Các API thị trường (SSI, VNDirect, Vietcap IQ, WiChart) là endpoint không chính thức phục vụ mục đích theo dõi cá nhân; có thể thay đổi cấu trúc hoặc giới hạn tần suất bất cứ lúc nào. Không dùng cho mục đích thương mại hoặc tự động hoá tần suất cao.
 
 
-## Tab Doanh nghiệp
+## Tab Phân tích (doanh nghiệp)
 
-Tab **Doanh nghiệp** đọc tĩnh `data/companies.json` (số liệu, do `fetch_company_financials.py` tạo) và `data/company_ai.json`.
+Tab **Phân tích** (trước đây là "Doanh nghiệp") đọc tĩnh `data/companies.json` (số liệu, do `fetch_company_financials.py` tạo) và `data/company_ai.json`.
 `company_ai.json` **không còn được workflow tạo/ghi đè**: file này do bạn tự tổng hợp (AI ngoài) rồi commit lên repository.
 Workflow chỉ copy nó lên Pages. Đã xoá `company_ai.py` và bước Gemini của tab này khỏi `update.yml`.
 
 Giao diện: mỗi mã là 1 hàng tóm tắt (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 6 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
 mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 6 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
-Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Tổng quan (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
+Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Danh mục (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
 
 ## Lưu ý / bẫy hay gặp
 

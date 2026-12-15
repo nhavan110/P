@@ -17,23 +17,32 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stock_store import (FIN_FIELDS, compute_valuation, deaccumulate, empty_px, merge_fin,  # noqa: E402
-                         merge_prices, pick_fields)
+from stock_store import (FIN_FIELDS, SHARE_STEP_MIN, _cap_by_quarter, check_events_vs_prices, compute_dividend_events, compute_valuation,  # noqa: E402
+                         deaccumulate, empty_px, merge_events, merge_fin, merge_prices, parse_event, pick_fields, share_schedule)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "stocks"
 VND_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices"
 VCI_BASE = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/company"
 VCI_ORIGIN = "https://trading.vietcap.com.vn/"
+VCI_EVENTS_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/events"
 VCI_GAP_S = 3.0
 OVERLAP_DAYS = 90
+EV_CODES = ("DIV", "ISS")        # DIV = cổ tức tiền mặt; ISS = phát hành cổ phiếu (thưởng, cổ tức bằng cp, quyền mua...)
+EV_PAGE_SIZE = 200
+EV_LOOKBACK_DAYS = 120           # các lần chạy sau: chỉ tải sự kiện công bố gần đây (nguồn dời ngày thì cùng id nên bản mới ghi đè)
+EV_LOOKAHEAD_DAYS = 365
+EV_RETRIES = (2, 4, 8)
+EV_GAP_S = 1.0                   # nhịp giữa các trang sự kiện (dlck-vn không giãn; vòng lặp từng mã mới cần ≥ 3 s)
+EV_MAX_ELEMENTS = 9000           # endpoint kiểu Elasticsearch thường cắt ở 10.000 bản ghi (from + size) → cửa sổ báo nhiều hơn thì chia đôi
+EV_MIN_SPAN_DAYS = 7             # không chia nhỏ hơn 7 ngày; hỏng ở cửa sổ này thì ném lỗi
 RESERVED_COLS = {"date", "D", "W"}
 
 _last_vci = 0.0
@@ -84,7 +93,7 @@ def load_overrides() -> dict[str, dict]:
 
 # ───────────────────────── giá (VNDirect finfo) ─────────────────────────
 def fetch_prices(ticker: str, start: str) -> list[list]:
-    rows, page = [], 1
+    rows, page, total = [], 1, None
     while True:
         url = f"{VND_URL}?q=code:{ticker}~date:gte:{start}&sort=date:asc&size=2500&page={page}"
         resp = requests.get(url, headers={"User-Agent": "P-stocks-updater/1.0"}, timeout=30)
@@ -92,9 +101,13 @@ def fetch_prices(ticker: str, start: str) -> list[list]:
         payload = resp.json()
         data = payload.get("data") or []
         rows.extend(data)
+        if payload.get("totalElements") is not None:
+            total = int(payload["totalElements"])
         if page >= int(payload.get("totalPages") or 1) or not data:
             break
         page += 1
+    if total is not None and len(rows) < total:          # VNDirect có thể cắt trang im lặng (docs/sources/market-vndirect-finfo.md của dlck-vn)
+        raise RuntimeError(f"giá {ticker}: nhận {len(rows)}/{total} dòng — thiếu trang, không ghi")
     out = []
     for r in rows:
         close = r.get("adClose") if r.get("adClose") is not None else r.get("close")
@@ -111,12 +124,16 @@ def fetch_prices(ticker: str, start: str) -> list[list]:
 
 
 # ───────────────────────── BCTC quý (Vietcap IQ) ─────────────────────────
-def vci_get(path: str) -> dict:
+def _vci_wait(gap: float | None = None) -> None:
     global _last_vci
-    wait = VCI_GAP_S - (time.time() - _last_vci)
+    wait = (VCI_GAP_S if gap is None else gap) - (time.time() - _last_vci)
     if wait > 0:
         time.sleep(wait)
     _last_vci = time.time()
+
+
+def vci_get(path: str) -> dict:
+    _vci_wait()
     resp = requests.get(f"{VCI_BASE}/{path}", timeout=30, headers={
         "User-Agent": "P-stocks-updater/1.0", "Accept": "application/json",
         "Referer": VCI_ORIGIN, "Origin": VCI_ORIGIN})
@@ -125,6 +142,83 @@ def vci_get(path: str) -> dict:
     if not j or j.get("successful") is not True:
         raise RuntimeError("Vietcap IQ trả phản hồi không hợp lệ")
     return j.get("data") or {}
+
+
+# ───────────────────────── sự kiện quyền: cổ tức + phát hành (Vietcap IQ v1/events) ─────────────────────────
+def _events_page(code: str, page: int, d0: str, d1: str) -> dict:
+    """1 trang `v1/events`; thử lại 3 lần, hỏng hẳn thì ném lỗi (không ghi nửa chừng)."""
+    params = {"fromDate": d0, "toDate": d1, "eventCode": code, "page": page, "size": EV_PAGE_SIZE}
+    err = "?"
+    for attempt in range(len(EV_RETRIES) + 1):
+        _vci_wait(EV_GAP_S)
+        try:
+            resp = requests.get(VCI_EVENTS_URL, params=params, timeout=30, headers={
+                "User-Agent": "P-stocks-updater/1.0", "Accept": "application/json",
+                "Referer": VCI_ORIGIN, "Origin": VCI_ORIGIN})
+            j = resp.json() if resp.status_code == 200 else None
+            data = (j or {}).get("data")
+            if j and j.get("successful") is True and isinstance(data, dict) and isinstance(data.get("content"), list):
+                return data
+            err = f"HTTP {resp.status_code}"
+        except (requests.RequestException, ValueError) as exc:
+            err = f"{type(exc).__name__}: {exc}"
+        if attempt < len(EV_RETRIES):
+            time.sleep(EV_RETRIES[attempt])
+    raise RuntimeError(f"v1/events {code} trang {page} hỏng sau {len(EV_RETRIES) + 1} lần ({err})")
+
+
+def _fetch_window(code: str, d0: date, d1: date, keep: dict[str, list[dict]]) -> None:
+    """Tải trọn 1 cửa sổ [d0, d1] của 1 loại sự kiện, KIỂM đủ số bản ghi theo totalElements (như guard của dlck-vn: thiếu trang là lỗi,
+    không bao giờ ghi nửa vời). Cửa sổ báo quá nhiều bản ghi (> EV_MAX_ELEMENTS) hoặc hỏng → chia đôi và thử lại từng nửa."""
+    span = (d1 - d0).days
+    got: list[dict] = []
+    try:
+        data = _events_page(code, 0, d0.isoformat(), d1.isoformat())
+        total = data.get("totalElements")
+        total = None if total is None else int(total)
+        if total is not None and total > EV_MAX_ELEMENTS and span >= EV_MIN_SPAN_DAYS:
+            raise OverflowError(f"{total} bản ghi")
+        page, n = 0, 0
+        while True:
+            content = data["content"]
+            n += len(content)
+            got.extend(ev for ev in map(parse_event, content) if ev)
+            total_pages = int(data.get("totalPages") or 1)
+            if not content or data.get("last") is True or page + 1 >= total_pages:
+                break
+            page += 1
+            data = _events_page(code, page, d0.isoformat(), d1.isoformat())
+        if total is not None and n < total:
+            raise RuntimeError(f"v1/events {code} {d0}→{d1}: nhận {n}/{total} bản ghi — thiếu trang")
+    except (OverflowError, RuntimeError) as exc:
+        if span < EV_MIN_SPAN_DAYS:
+            raise RuntimeError(f"v1/events {code} {d0}→{d1} vẫn lỗi ở cửa sổ nhỏ nhất: {exc}") from None
+        mid = d0 + timedelta(days=span // 2)
+        print(f"[events] {code} {d0}→{d1}: {exc} → chia đôi")
+        _fetch_window(code, d0, mid, keep)
+        _fetch_window(code, mid + timedelta(days=1), d1, keep)
+        return
+    for ev in got:
+        if ev["tk"] in keep:
+            keep[ev["tk"]].append(ev)
+
+
+def fetch_events(tickers: set[str], d0: str, d1: str) -> dict[str, list[dict]]:
+    """Tải TOÀN THỊ TRƯỜNG sự kiện DIV + ISS trong [d0, d1] (endpoint không lọc theo mã) rồi giữ lại các mã đang theo dõi.
+    Tải theo từng NĂM (dlck-vn chỉ dùng cửa sổ 90 ngày; một truy vấn 2013→nay có thể vượt trần số bản ghi của endpoint), mỗi cửa sổ tự chia
+    nhỏ nếu cần và được kiểm đủ trang. Một cửa sổ hỏng hẳn → ném lỗi (không trả dữ liệu thiếu năm).
+    Trả {mã: [sự kiện gọn (parse_event)]}; mã không có sự kiện nào → danh sách rỗng."""
+    out: dict[str, list[dict]] = {t: [] for t in tickers}
+    start, end = date.fromisoformat(d0), date.fromisoformat(d1)
+    for code in EV_CODES:
+        y0 = start
+        while y0 <= end:
+            y1 = min(date(y0.year, 12, 31), end)
+            _fetch_window(code, y0, y1, out)
+            y0 = y1 + timedelta(days=1)
+    for t, evs in out.items():                    # loại trùng theo id của nguồn (nếu một sự kiện lọt vào 2 cửa sổ) rồi sắp theo ngày
+        out[t] = sorted({e["id"]: e for e in evs}.values(), key=lambda e: (e.get("ex") or e.get("pub") or "", e["id"]))
+    return out
 
 
 def _num(rec: dict | None, code: str | None):
@@ -146,6 +240,12 @@ def _quarters(section: dict) -> dict[tuple, dict]:
         if isinstance(y, int) and isinstance(q, int) and 1 <= q <= 4:
             out[(y, q)] = rec
     return out
+
+
+def _pub_date(rec: dict | None) -> str | None:
+    """publicDate của 1 quý trong financial-statement (Vietcap), dạng 'YYYY-MM-DD[THH:MM:SS]'; thiếu/sai dạng → None."""
+    v = (rec or {}).get("publicDate")
+    return v[:10] if isinstance(v, str) and len(v) >= 10 and v[4] == "-" and v[7] == "-" else None
 
 
 def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
@@ -197,6 +297,7 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
             "da": absn(cf_series["da"].get(key)), "div": absn(cf_series["div"].get(key)),
             "debt": sum(d or 0 for d in debts) if fields["debt"] and b_r else None,
             "cash": None if cash is None and inv is None else (cash or 0) + (inv or 0),
+            "pub": _pub_date(i_r) or _pub_date(b_r),          # ngày công bố thật của nguồn (không lưu vào FIN_FIELDS; merge_fin kiểm tính hợp lệ)
         }
         if rec["np"] is None and rec["eq"] is None:
             continue
@@ -205,7 +306,7 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
 
 
 # ───────────────────────── từng mã ─────────────────────────
-def process(ticker: str, today: str, overrides: dict) -> dict:
+def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None) -> dict:
     path = OUT_DIR / f"{ticker}.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     px = old.get("px") or empty_px()
@@ -221,17 +322,34 @@ def process(ticker: str, today: str, overrides: dict) -> dict:
 
     fresh, fields = fetch_fundamentals(ticker)
     fin, finfo = merge_fin(old.get("fin") or [], fresh, today, overrides.get(ticker))
-    val = compute_valuation(px, fin)
+    # Sự kiện quyền: nối vào bản đã lưu. Tải hỏng (new_events=None) → dùng bản đã lưu; chưa từng có → events = None:
+    # KHÔNG suy đoán từ giá/BCTC — không có điểm cổ tức, val.dy = null, số cp áp từ cuối quý có vốn góp mới.
+    stored_ev = old.get("ev")
+    if new_events is not None:
+        events, einfo = merge_events(stored_ev, new_events)
+    else:
+        events, einfo = stored_ev, {"added": 0, "changed": 0}
+    val = compute_valuation(px, fin, events=events)
+    ev_check = check_events_vs_prices(px, events) if events is not None else None
 
     doc = {
         "ticker": ticker, "updated": today, "px": px, "fin": fin, "val": val,
+        "dy_events": compute_dividend_events(px, events=events),
+        **({"ev": events} if events is not None else {}),
         "meta": {"fields": fields, "price_first": px["d"][0], "price_last": px["d"][-1],
+                 "ev_status": "source" if events is not None else "missing",
+                 **({"ev_check": ev_check} if ev_check is not None else {}),
                  "note": "val: giá trị âm được giữ; null = không tính được (thiếu dữ liệu hoặc mẫu số = 0)"},
     }
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
-    return {"price": pinfo, "fin": finfo, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1]}
+    caps = [c for _, c in _cap_by_quarter(fin)]
+    big = sum(1 for a, b in zip(caps, caps[1:]) if abs(b / a - 1) >= SHARE_STEP_MIN)         # lần vốn góp đổi ≥ 3%
+    hit = sum(1 for x in share_schedule(px, fin, events=events) if x["ex"])                    # trong đó ghép được với đợt chia thưởng thật
+    return {"price": pinfo, "fin": finfo, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1],
+            "ev": einfo, "cap_big": big, "cap_hit": hit, "n_div": len(doc["dy_events"]), "ev_check": ev_check,
+            "ev_src": "nguồn" if events is not None else "CHƯA CÓ (không hiển thị cổ tức, không suy đoán)"}
 
 
 def main() -> int:
@@ -240,14 +358,38 @@ def main() -> int:
     tickers = load_tickers()
     overrides = load_overrides()
     print(f"[stocks] {today} · {len(tickers)} mã: {', '.join(tickers)}")
-    index, failed = {}, []
+    index, failed, no_ev = {}, [], []
+
+    # Sự kiện quyền (cổ tức tiền, cổ phiếu thưởng...) tải MỘT LẦN cho mọi mã. Có mã chưa từng lưu sự kiện → tải từ STOCKS_EV_FROM (mặc định 2013);
+    # còn lại chỉ tải cửa sổ gần đây. Tải hỏng → cảnh báo, mã nào đã có sự kiện thì dùng bản đã lưu (không làm hỏng giá/BCTC).
+    need_full = any(not (OUT_DIR / f"{t}.json").exists() or "ev" not in json.loads((OUT_DIR / f"{t}.json").read_text(encoding="utf-8"))
+                    for t in tickers)
+    d0 = os.environ.get("STOCKS_EV_FROM", "2013-01-01") if need_full else (date.fromisoformat(today) - timedelta(days=EV_LOOKBACK_DAYS)).isoformat()
+    d1 = (date.fromisoformat(today) + timedelta(days=EV_LOOKAHEAD_DAYS)).isoformat()
+    ev_by_ticker: dict[str, list[dict]] | None = None
+    try:
+        ev_by_ticker = fetch_events(set(tickers), d0, d1)
+        print(f"[events] {d0} → {d1}: " + ", ".join(f"{t} {len(v)}" for t, v in sorted(ev_by_ticker.items())))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] sự kiện quyền: {type(exc).__name__}: {exc} (dùng bản đã lưu; mã chưa có thì để trống, KHÔNG suy đoán)")
+
     for t in tickers:
         try:
-            r = process(t, today, overrides)
+            r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []))
             print(f"[OK] {t}: {r['bars']} phiên (đến {r['last']}) · giá +{r['price']['added']}/~{r['price']['updated']}"
                   f"{' · rescale k=%.4f' % r['price']['k'] if r['price']['rescaled'] else ''}"
                   f" · BCTC mới: {r['fin']['new_quarters'] or '-'} · sửa: {r['fin']['revised'] or '-'}")
             print(f"     chỉ tiêu khớp: { {k: v for k, v in r['fields'].items() if v} }")
+            print(f"     sự kiện quyền: +{r['ev']['added']} mới / ~{r['ev']['changed']} đổi · cổ tức & số cp theo {r['ev_src']}"
+                  f" · {r['n_div']} đợt cổ tức · vốn góp đổi ≥3%: {r['cap_big']} lần, ghép được với đợt thưởng/chia: {r['cap_hit']}")
+            if r["fin"]["dated_from_source"]:
+                print(f"     ngày công bố BCTC từ nguồn: {', '.join(r['fin']['dated_from_source']) or '-'}")
+            if r["ev_check"] is not None:
+                c = r["ev_check"]
+                print(f"     đối chiếu sự kiện ↔ giá điều chỉnh: {c['checked']} đợt kiểm · sự kiện không thấy giá nhảy: {c['no_adjustment'] or '-'}"
+                      f" · giá nhảy không có sự kiện: {c['adjustment_no_event'] or '-'}")
+            else:
+                no_ev.append(t)
             index[t] = {"last": r["last"], "bars": r["bars"]}
         except Exception as exc:  # noqa: BLE001 - 1 mã lỗi không làm hỏng các mã khác (giữ file cũ)
             failed.append(t)
@@ -255,6 +397,9 @@ def main() -> int:
             old = OUT_DIR / f"{t}.json"
             if old.exists():
                 index[t] = {"stale": True}
+    if no_ev:
+        print(f"::warning title=Thiếu lịch sự kiện quyền::{len(no_ev)} mã chưa có lịch cổ tức/chia thưởng từ Vietcap ({', '.join(no_ev)}) — "
+              "pane cổ tức để trống, số cổ phiếu áp từ cuối quý. Chạy lại workflow Update Stocks.")
     (OUT_DIR / "index.json").write_text(json.dumps(
         {"updated": today, "tickers": index, "failed": failed}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return 1 if tickers and len(failed) == len(tickers) else 0

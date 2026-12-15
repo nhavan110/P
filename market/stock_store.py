@@ -12,6 +12,11 @@ Mỗi mã lưu 1 file data/stocks/<MÃ>.json:
              # mỗi dòng là 1 PHIÊN BẢN số liệu của 1 quý; seen = ngày bot lần đầu thấy số liệu đó
       "val": {"pe": [], "pb": [], "ps": [], "eveb": [], "evs": [], "dy": []},
              # cùng độ dài với px.d; null = không tính được. Giá trị ÂM được giữ nguyên.
+      "dy_events": [ {d, y, q, amt, rec, pay}, ... ],
+             # tỷ suất cổ tức TỪNG LẦN chia, d = ngày không hưởng quyền, y = cổ tức ÷ vốn hoá phiên liền trước (xem compute_dividend_events)
+      "ev":  [ {id, tk, c, t, ex, rec, pay, pub, vps, r}, ... ],
+             # sự kiện quyền từ nguồn (Vietcap IQ v1/events: DIV cổ tức tiền, ISS phát hành cp) — NGUỒN DUY NHẤT của ngày GDKHQ và cổ tức;
+             # vắng khoá này = chưa tải được → KHÔNG suy đoán: dy_events rỗng, val.dy = null, số cp áp từ cuối quý có vốn góp mới
       "meta": {...}
     }
 
@@ -23,12 +28,22 @@ Nguyên tắc:
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, bisect_right
+from itertools import combinations
 from datetime import date, datetime, timedelta
 
-REPORT_LAG_DAYS = 45          # chỉ dùng để ƯỚC LƯỢNG ngày công bố cho các quý có sẵn lúc bắt đầu theo dõi
+REPORT_LAG_DAYS = 45          # CHỈ dùng khi nguồn không có ngày công bố hợp lệ (publicDate): cuối quý + 45 ngày, ghi src = 'estimated'
+PUB_MAX_LAG_DAYS = 200        # publicDate của Vietcap hợp lệ nếu nằm trong [cuối quý, cuối quý + 200 ngày] và không ở tương lai (nguồn có thể cập nhật lại khi sửa BCTC)
 FIN_FIELDS = ("np", "eq", "mi", "cap", "rev", "pbt", "int", "da", "debt", "cash", "div")
 VAL_KEYS = ("pe", "pb", "ps", "eveb", "evs", "dy")
 PAR_VALUE = 10000
+EV_SHARE_TOL = 0.05           # nguồn sự kiện: |(1+tỷ lệ)/s − 1| tối đa khi ghép thay đổi vốn góp với (các) đợt chia thưởng (phần lệch là ESOP/phát hành lẻ)
+EV_MAX_GAP_DAYS = 10          # ngày không hưởng quyền cách phiên giao dịch gần nhất > 10 ngày (thiếu giá) thì bỏ, không đoán
+EX_STEP_MIN = 0.0015          # bước nhảy tối thiểu của hệ số điều chỉnh c/r (0,15%) để coi là ngày giao dịch không hưởng quyền; nhiễu làm tròn ≤ ~0,08%
+SHARE_STEP_MIN = 0.03         # số cổ phiếu đổi ≥ 3% mới đi tìm ngày không hưởng quyền tương ứng (nhỏ hơn: ESOP/phát hành lẻ, không điều chỉnh giá)
+EX_LOOKBACK_DAYS = 150        # ngày không hưởng quyền của cổ phiếu thưởng/chia tách có thể sớm hơn quý ghi nhận vốn góp mới tới ~5 tháng
+CHECK_TOL_SESSIONS = 2        # đối chiếu sự kiện ↔ bước điều chỉnh giá: cho lệch tối đa ±2 phiên
+CHECK_MIN_STEP = 0.003        # chỉ đối chiếu sự kiện làm giá tụt ≥ 0,3% (nhỏ hơn thì lẫn trong nhiễu làm tròn của hệ số điều chỉnh)
 
 
 # ───────────────────────── tiện ích ngày ─────────────────────────
@@ -103,13 +118,31 @@ def _vals(rec: dict) -> tuple:
     return tuple(rec.get(f) for f in FIN_FIELDS)
 
 
+def valid_pub(key: tuple, pub: str | None, today: str) -> str | None:
+    """Ngày công bố từ nguồn (publicDate) nếu hợp lý: trong [cuối quý, cuối quý + PUB_MAX_LAG_DAYS] và không ở tương lai.
+    Nguồn có thể cập nhật lại publicDate khi BCTC được sửa → ngày ngoài khoảng đó không dùng, quay về ước lượng (ghi rõ)."""
+    if not isinstance(pub, str) or len(pub) < 10:
+        return None
+    pub = pub[:10]
+    end = quarter_end(*key)
+    try:
+        datetime.strptime(pub, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return pub if end <= pub <= min(add_days(end, PUB_MAX_LAG_DAYS), today) else None
+
+
 def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | None = None,
               bootstrap_lag: int = REPORT_LAG_DAYS) -> tuple[list[dict], dict]:
     """Nối số liệu quý mới lấy được (`fresh`) vào các phiên bản đã lưu (`old`).
 
-    - Quý chưa từng có / số liệu khác phiên bản gần nhất → thêm phiên bản mới, seen = hôm nay (src='observed').
-    - Lần đầu theo dõi mã (old rỗng): chưa biết ngày công bố thật → ước lượng = cuối quý + bootstrap_lag, nhưng không
-      muộn hơn hôm nay (src='estimated'). overrides {(y,q): 'YYYY-MM-DD'} ghi đè ngày công bố lần đầu (src='manual').
+    Ngày bắt đầu áp dụng (`seen`) của LẦN CÔNG BỐ ĐẦU mỗi quý, theo thứ tự ưu tiên:
+      1. overrides {(y,q): 'YYYY-MM-DD'} nhập tay                                      → src = 'manual'
+      2. `pub` trong bản ghi `fresh` (publicDate của Vietcap, qua valid_pub)            → src = 'source'
+      3. quý mới xuất hiện khi đã theo dõi: ngày bot thấy lần đầu (hôm nay)              → src = 'observed'
+      4. quý có sẵn lúc bắt đầu theo dõi, nguồn không có ngày hợp lệ: cuối quý + 45 ngày → src = 'estimated'
+    Quý đã lưu ở mức 3/4 mà nay nguồn có ngày hợp lệ thì được nâng lên mức 2 (không tính lại số liệu).
+    Số liệu sửa đổi (khác phiên bản gần nhất) luôn thêm phiên bản mới với seen = hôm nay (src = 'observed').
     """
     overrides = overrides or {}
     out = [dict(r) for r in old]
@@ -118,15 +151,18 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
         key = (r["y"], r["q"])
         if key not in latest or r["seen"] >= latest[key]["seen"]:
             latest[key] = r
+    pubs = {(r["y"], r["q"]): valid_pub((r["y"], r["q"]), r.get("pub"), today) for r in fresh}
     bootstrap = not old
-    info = {"new_quarters": [], "revised": []}
+    info = {"new_quarters": [], "revised": [], "dated_from_source": []}
     for rec in sorted(fresh, key=lambda r: (r["y"], r["q"])):
         key = (rec["y"], rec["q"])
         prev = latest.get(key)
         if prev is not None and _vals(prev) == _vals(rec):
             continue
         end = quarter_end(*key)
-        if bootstrap:
+        if prev is None and pubs.get(key):
+            seen, src = pubs[key], "source"
+        elif bootstrap:
             seen, src = min(add_days(end, bootstrap_lag), today), "estimated"
         else:
             seen, src = today, "observed"
@@ -135,6 +171,18 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
         out.append(row)
         latest[key] = row
         (info["revised"] if prev is not None else info["new_quarters"]).append(f"Q{key[1]}/{key[0]}")
+    # Nâng cấp ngày của lần công bố đầu đã lưu bằng ước lượng / ngày bot thấy → ngày công bố thật của nguồn
+    for key, pub in pubs.items():
+        vers = sorted((r for r in out if (r["y"], r["q"]) == key), key=lambda r: r["seen"])
+        if not pub or not vers or vers[0]["src"] in ("manual", "source"):
+            continue
+        first = vers[0]
+        if first["src"] == "observed" and pub >= first["seen"]:
+            continue                                   # ngày bot thấy đã sớm hơn/bằng ngày nguồn → giữ
+        first["seen"], first["src"] = pub, "source"
+        for r in vers[1:]:
+            r["seen"] = max(r["seen"], pub)
+        info["dated_from_source"].append(f"Q{key[1]}/{key[0]}")
     # Ngày công bố nhập tay áp cho LẦN CÔNG BỐ ĐẦU của quý (các bản sửa về sau không được sớm hơn ngày đó)
     for key, ds in overrides.items():
         vers = sorted((r for r in out if (r["y"], r["q"]) == key), key=lambda r: r["seen"])
@@ -174,20 +222,214 @@ def deaccumulate(series: dict[tuple, float | None]) -> tuple[dict, str]:
     return out, "ytd"
 
 
+# ───────────────────────── 2c. SỰ KIỆN QUYỀN TỪ NGUỒN (Vietcap IQ `v1/events`) ─────────────────────────
+_STAGE_RE = re.compile(r"-\s*(Đợt\s+\d+|Cả năm|Tạm ứng(?:\s+đợt\s+\d+)?)\s+(\d{4})\b", re.IGNORECASE)
+_FREE_RE = re.compile(r"cổ tức bằng cổ phiếu|cổ phiếu thưởng|thưởng|chia tách|tách cổ phiếu|stock dividend|bonus|split", re.IGNORECASE)
+_PAID_RE = re.compile(r"quyền mua|riêng lẻ|esop|người lao động|chào bán|rights|private|chuyển đổi|trái phiếu", re.IGNORECASE)
+
+
+def _iso(v) -> str | None:
+    return v[:10] if isinstance(v, str) and len(v) >= 10 and v[4] == "-" else None
+
+
+def _flt(v):
+    try:
+        return None if v in (None, "") else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_event(item: dict) -> dict | None:
+    """1 phần tử của `GET iq.vietcap.com.vn/api/iq-insight-service/v1/events` (eventCode DIV | ISS) → bản ghi gọn lưu trong file mã:
+      {id, tk, c: 'DIV'|'ISS', t: tiêu đề, ex: ngày GDKHQ, rec: ngày chốt, pay: ngày thanh toán, pub: ngày công bố,
+       vps: cổ tức tiền (đồng/cp, chỉ DIV), r: số cp MỚI trên 1 cp cũ (chỉ ISS; DIV là tỷ lệ trên mệnh giá, không lưu)}
+    Loại khác (ĐHCĐ, niêm yết...) hoặc thiếu id/mã → None."""
+    if not isinstance(item, dict):
+        return None
+    code = str(item.get("eventCode") or "").upper()
+    tk = str(item.get("ticker") or "").strip().upper()
+    eid = item.get("id")
+    if code not in ("DIV", "ISS") or not tk or not eid:
+        return None
+    return {"id": str(eid), "tk": tk, "c": code, "t": str(item.get("eventTitleVi") or ""),
+            "ex": _iso(item.get("exrightDate")), "rec": _iso(item.get("recordDate")), "pay": _iso(item.get("payoutDate")),
+            "pub": _iso(item.get("publicDate")),
+            "vps": _flt(item.get("valuePerShare")) if code == "DIV" else None,
+            "r": _flt(item.get("exerciseRatio")) if code == "ISS" else None}
+
+
+def merge_events(old: list[dict] | None, fresh: list[dict]) -> tuple[list[dict], dict]:
+    """Nối sự kiện mới lấy được vào danh sách đã lưu, khoá theo `id` của nguồn (nguồn dời ngày thì cùng id, bản mới ghi đè).
+    Không xoá sự kiện nào nằm ngoài cửa sổ vừa tải — lịch sử luôn được giữ."""
+    by_id = {e["id"]: e for e in (old or [])}
+    info = {"added": 0, "changed": 0}
+    for e in fresh:
+        prev = by_id.get(e["id"])
+        if prev is None:
+            info["added"] += 1
+        elif prev != e:
+            info["changed"] += 1
+        by_id[e["id"]] = e
+    out = sorted(by_id.values(), key=lambda e: (e.get("ex") or e.get("pub") or "", e["id"]))
+    return out, info
+
+
+def is_free_issue(title: str) -> bool:
+    """ISS là phát hành MIỄN PHÍ cho cổ đông hiện hữu (cổ tức bằng cổ phiếu, cổ phiếu thưởng, chia tách) → giá thô tụt và số cp tăng
+    đúng ngày GDKHQ. Quyền mua, chào bán riêng lẻ, ESOP... thì số cp chỉ tăng khi cổ đông nộp tiền/phát hành xong → KHÔNG tính ở đây."""
+    return bool(_FREE_RE.search(title or "")) and not _PAID_RE.search(title or "")
+
+
+def dividend_label(title: str) -> str:
+    m = _STAGE_RE.search(title or "")
+    return f"{m.group(1).strip()} {m.group(2)}" if m else "Cổ tức tiền"
+
+
+def _ex_index(dates: list[str], ex: str) -> int | None:
+    """Chỉ số phiên giao dịch đầu tiên ≥ ngày GDKHQ; None nếu chưa tới (sự kiện tương lai) hoặc thiếu giá quanh ngày đó."""
+    i = bisect_left(dates, ex)
+    if i >= len(dates) or (datetime.strptime(dates[i], "%Y-%m-%d") - datetime.strptime(ex, "%Y-%m-%d")).days > EV_MAX_GAP_DAYS:
+        return None
+    return i
+
+
+def free_issue_candidates(px: dict, events: list[dict]) -> list[dict]:
+    """Các đợt phát hành miễn phí có ngày GDKHQ trong dữ liệu giá, dạng giống detect_adjustments: [{i, d, rho = 1/(1+r)}].
+    Một đợt chia cổ phiếu có thể bị nguồn ghi 2 lần (cùng ngày, cùng tỷ lệ) → gộp."""
+    dates = px.get("d") or []
+    out, seen = [], set()
+    for e in events or []:
+        if e.get("c") != "ISS" or not e.get("ex") or not (e.get("r") or 0) > 0 or not is_free_issue(e.get("t")):
+            continue
+        key = (e["ex"], round(e["r"], 6))
+        i = _ex_index(dates, e["ex"])
+        if key in seen or i is None:
+            continue
+        seen.add(key)
+        out.append({"i": i, "d": dates[i], "rho": 1 / (1 + e["r"])})
+    out.sort(key=lambda c: c["i"])
+    return out
+
+
+# ───────────────────────── 2b. NGÀY KHÔNG HƯỞNG QUYỀN + SỐ CỔ PHIẾU THEO NGÀY ─────────────────────────
+def detect_adjustments(px: dict, min_step: float = EX_STEP_MIN) -> list[dict]:
+    """Tìm các ngày giao dịch KHÔNG HƯỞNG QUYỀN từ hệ số điều chỉnh k = c/r.
+
+    c (giá điều chỉnh) và r (giá thô) chỉ khác nhau bởi một hệ số k KHÔNG ĐỔI giữa hai ngày không hưởng quyền liên tiếp, và k
+    nhảy bậc đúng vào ngày không hưởng quyền. Với ngày i có bước nhảy: ρ = k[i-1] / k[i]
+      - cổ tức tiền mặt D:            ρ ≈ 1 − D / giá_đóng_cửa_hôm_trước
+      - cổ phiếu thưởng / chia tách:  ρ ≈ 1 / (1 + b)   (tỷ lệ b = số cp mới trên 1 cp cũ)
+      - cả hai:                        ρ ≈ (1 − D/P) / (1 + b)
+    Trả về [{"i": chỉ số ngày, "d": ngày, "rho": ρ}] theo thứ tự thời gian.
+    """
+    d, c, r = px.get("d") or [], px.get("c") or [], px.get("r") or []
+    out, prev_k = [], None
+    for i in range(len(d)):
+        if not r[i] or r[i] <= 0 or not c[i] or c[i] <= 0:
+            continue
+        k = c[i] / r[i]
+        if prev_k is not None and abs(prev_k / k - 1) >= min_step:
+            out.append({"i": i, "d": d[i], "rho": prev_k / k})
+        prev_k = k
+    return out
+
+
+def _cap_by_quarter(fin: list[dict]) -> list[tuple]:
+    """[(quý_key, vốn góp)] theo thứ tự thời gian, dùng bản BCTC mới nhất của mỗi quý, chỉ quý có vốn góp > 0."""
+    latest: dict[tuple, dict] = {}
+    for r in fin:
+        key = (r["y"], r["q"])
+        if key not in latest or r["seen"] >= latest[key]["seen"]:
+            latest[key] = r
+    return [(k, latest[k]["cap"]) for k in sorted(latest) if (latest[k].get("cap") or 0) > 0]
+
+
+def share_schedule(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list[dict] | None = None) -> list[dict]:
+    """Số cổ phiếu lưu hành theo NGÀY, dạng bậc thang: [{"d": từ ngày, "sh": số cp, "ex": đã khớp ngày không hưởng quyền?, ...}].
+
+    Vốn góp (BCTC) / mệnh giá chỉ biết ở cuối quý, nhưng giá thô tụt ngay ngày không hưởng quyền của cổ phiếu thưởng/chia tách
+    (và vốn góp mới thường được ghi nhận sau đó vài tuần). Nếu số cp đổi ≥ SHARE_STEP_MIN giữa hai quý a → b (s = vốn_b / vốn_a),
+    ghép với 1–2 đợt phát hành miễn phí CỦA NGUỒN (free_issue_candidates, Vietcap `v1/events`) có ngày GDKHQ trong
+    [cuối_quý_a − EX_LOOKBACK_DAYS, cuối_quý_b] sao cho Π(1 + tỷ lệ) ≈ s (sai ≤ EV_SHARE_TOL, phần lệch là ESOP/phát hành lẻ).
+    Số cp nhân đúng tỷ lệ TỪ ngày GDKHQ của từng đợt, rồi chốt về vốn góp thật ở cuối quý b.
+
+    Không có sự kiện nguồn (`events` None/rỗng) hoặc không ghép được → áp số cp mới từ cuối quý b. KHÔNG suy ngày GDKHQ từ giá.
+    """
+    caps = _cap_by_quarter(fin)
+    if not caps:
+        return []
+    cands = free_issue_candidates(px, events or [])
+    first_end = quarter_end(*caps[0][0])
+    steps = [{"d": first_end, "sh": caps[0][1] / par, "ex": False, "s": 1.0, "i": None}]
+    used: set[int] = set()
+
+    def add(d: str, sh: float, **kw):
+        if d <= steps[-1]["d"]:
+            d = add_days(steps[-1]["d"], 1)
+        steps.append({"d": d, "sh": sh, "ex": False, "s": 1.0, "i": None, **kw})
+
+    for (ka, ca), (kb, cb) in zip(caps, caps[1:]):
+        if cb == ca:
+            continue
+        s = cb / ca
+        end_b = quarter_end(*kb)
+        chosen: list[dict] = []
+        if abs(s - 1) >= SHARE_STEP_MIN:
+            lo = add_days(quarter_end(*ka), -EX_LOOKBACK_DAYS)
+            pool = [e for e in cands if e["i"] not in used and lo <= e["d"] <= end_b and e["d"] > steps[-1]["d"]]
+            best_err = EV_SHARE_TOL
+            for n in (1, 2):                                  # cho phép 2 đợt cùng giữa hai quý (vd thưởng + cổ tức CP)
+                for combo in combinations(pool, n):
+                    prod = 1.0
+                    for e in combo:
+                        prod /= e["rho"]
+                    err = abs(prod / s - 1)
+                    if err < best_err:
+                        best_err, chosen = err, list(combo)
+                if chosen:
+                    break
+        if not chosen:
+            add(end_b, cb / par)
+            continue
+        for e in chosen:
+            used.add(e["i"])
+        sh = steps[-1]["sh"]
+        for e in sorted(chosen, key=lambda e: e["i"]):
+            sh /= e["rho"]
+            add(e["d"], sh, ex=True, s=1 / e["rho"], i=e["i"])
+        if abs(cb / par / sh - 1) > 1e-3:                       # chốt về vốn góp thật (ESOP/phát hành lẻ cùng kỳ)
+            add(end_b, cb / par)
+    return steps
+
+
+def shares_at(steps: list[dict], t: str):
+    """Số cổ phiếu có hiệu lực tại ngày t (None nếu t trước quý đầu tiên có vốn góp)."""
+    lo, hi = 0, len(steps)
+    while lo < hi:                       # bisect_right trên steps[*]["d"]
+        mid = (lo + hi) // 2
+        if steps[mid]["d"] <= t:
+            lo = mid + 1
+        else:
+            hi = mid
+    return steps[lo - 1]["sh"] if lo else None
+
+
 # ───────────────────────── 3. ĐỊNH GIÁ THEO NGÀY ─────────────────────────
 def _round(x, n=2):
     return None if x is None else round(x, n)
 
 
-def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE) -> dict:
+def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list[dict] | None = None) -> dict:
     """Tính 6 chuỗi định giá cho từng ngày trong px.d.
 
     Tại ngày t:
       - Mỗi quý lấy phiên bản mới nhất có seen ≤ t (số liệu đã công bố ở thời điểm đó).
       - Quý mới nhất đã công bố = L. TTM = tổng 4 quý liên tiếp kết thúc ở L (thiếu 1 quý → None).
       - Bảng cân đối (VCSH, CĐKKS, nợ vay, tiền) lấy ở L.
-      - Số cổ phiếu = vốn góp / mệnh giá của quý gần nhất ĐÃ KẾT THÚC (end ≤ t) — để bắt kịp chia tách/cổ phiếu thưởng
-        sớm hơn ngày công bố BCTC (số cổ phiếu là thông tin công khai trước đó).
+      - Số cổ phiếu = vốn góp / mệnh giá (xem share_schedule): đổi vào đúng NGÀY GIAO DỊCH KHÔNG HƯỞNG QUYỀN của cổ phiếu
+        thưởng/chia tách THEO LỊCH SỰ KIỆN CỦA NGUỒN — để vốn hoá = giá thô × số cp không bị lệch giữa ngày đó và
+        cuối quý; thay đổi nhỏ không điều chỉnh giá (ESOP, phát hành lẻ) hoặc không có sự kiện nguồn: áp từ cuối quý ghi nhận.
+      - Tỷ suất cổ tức (dy) chỉ tính từ lịch cổ tức của nguồn; chưa có lịch (`events` None) → null, không suy từ BCTC.
       - Vốn hoá = giá đóng cửa THÔ × số cổ phiếu.
     Giá trị âm (lỗ, VCSH âm, EBITDA âm...) được GIỮ NGUYÊN; chỉ để None khi mẫu số = 0 hoặc thiếu dữ liệu.
     """
@@ -203,7 +445,6 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE) -> dict:
         v.sort(key=lambda r: r["seen"])
     qkeys = sorted(by_q)
     qidx = lambda y, q: y * 4 + q - 1
-    last_ver = {k: by_q[k][-1] for k in qkeys}   # bản mới nhất, chỉ dùng cho số cổ phiếu
 
     def version_at(key, t):
         ver = None
@@ -237,7 +478,21 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE) -> dict:
             ttm[f] = None if any(v is None for v in vals) else sum(vals)
         return L, ttm, avail[L]
 
-    shares_keys = [k for k in qkeys if (last_ver[k].get("cap") or 0) > 0]
+    steps = share_schedule(px, fin, par, events=events)
+    # Tỷ suất 12 tháng = tổng cổ tức/cp của các đợt có GDKHQ trong (t − 365, t] ÷ giá thô t (cùng nguồn với dy_events)
+    div_ex = sorted((e["ex"], e["vps"]) for e in (events or []) if e.get("c") == "DIV" and e.get("ex") and (e.get("vps") or 0) > 0) \
+        if events is not None else None
+    div_cum, acc = [], 0.0
+    for _, v in div_ex or []:
+        acc += v
+        div_cum.append(acc)
+
+    def dps_12m(t: str) -> float:
+        hi = bisect_right(div_keys, t)
+        lo = bisect_right(div_keys, add_days(t, -365))
+        return (div_cum[hi - 1] if hi else 0.0) - (div_cum[lo - 1] if lo else 0.0)
+
+    div_keys = [x[0] for x in div_ex or []]
 
     for i, t in enumerate(px["d"]):
         raw = px["r"][i]
@@ -249,11 +504,7 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE) -> dict:
         if snap is None:
             continue
         L, ttm, bs = snap
-        sh = None
-        for k in reversed(shares_keys):
-            if quarter_end(*k) <= t:
-                sh = last_ver[k]["cap"] / par
-                break
+        sh = shares_at(steps, t)
         if not sh:
             continue
         mcap = raw * sh
@@ -273,9 +524,79 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE) -> dict:
                 val["eveb"][i] = _round(ev / ebitda)
             if ttm["rev"]:
                 val["evs"][i] = _round(ev / ttm["rev"])
-        if ttm["div"] is not None:
-            val["dy"][i] = _round(abs(ttm["div"]) / mcap * 100, 3)
+        if div_ex is not None:
+            val["dy"][i] = _round(dps_12m(t) / raw * 100, 3)
     return val
+
+
+def dividend_events_from_source(px: dict, events: list[dict]) -> list[dict]:
+    """Tỷ suất cổ tức TỪNG LẦN chia, lấy thẳng từ lịch cổ tức của nguồn (Vietcap IQ `v1/events`, eventCode DIV).
+
+    Mỗi sự kiện DIV có ngày GDKHQ (`ex`) và cổ tức tiền mặt trên 1 cổ phiếu (`vps`, đồng):
+      d = phiên giao dịch đầu tiên ≥ ngày GDKHQ;  y = vps ÷ giá đóng cửa THÔ của phiên liền trước d × 100
+    (= tổng cổ tức ÷ vốn hoá phiên liền trước, vì cùng số cổ phiếu — không cần BCTC hay số cp). Bỏ sự kiện thiếu ngày GDKHQ/cổ tức,
+    sự kiện chưa tới ngày (tương lai), và ngày GDKHQ không có giá quanh đó. Không còn ngưỡng 0,1%: mỗi dòng là một đợt chia có thật.
+    """
+    dates, raw = px.get("d") or [], px.get("r") or []
+    out, seen = [], set()
+    for e in events or []:
+        vps, ex = e.get("vps"), e.get("ex")
+        if e.get("c") != "DIV" or not ex or not vps or vps <= 0:
+            continue
+        i = _ex_index(dates, ex)
+        if i is None or i < 1 or not raw[i - 1] or raw[i - 1] <= 0 or (dates[i], vps) in seen:
+            continue
+        seen.add((dates[i], vps))
+        out.append({"d": dates[i], "y": round(vps / raw[i - 1] * 100, 3), "q": dividend_label(e.get("t")), "amt": vps,
+                    "rec": e.get("rec"), "pay": e.get("pay")})
+    out.sort(key=lambda x: (x["d"], x["amt"]))
+    return out
+
+
+def compute_dividend_events(px: dict, fin: list[dict] | None = None, par: int = PAR_VALUE,
+                            events: list[dict] | None = None) -> list[dict]:
+    """Tỷ suất cổ tức TỪNG LẦN chia (không cộng dồn 4 quý, khác val['dy']), đặt đúng NGÀY KHÔNG HƯỞNG QUYỀN.
+
+    CHỈ lấy từ lịch cổ tức của nguồn (dividend_events_from_source). Chưa có lịch (`events` None) → danh sách rỗng:
+    BCTC chỉ cho biết quý chi trả và giá điều chỉnh chỉ cho biết có bước nhảy, không đủ để biết đợt chia nào → không suy đoán.
+    (`fin`, `par` giữ trong chữ ký cho tương thích với nơi gọi cũ.)
+    """
+    return dividend_events_from_source(px, events) if events is not None else []
+
+
+def check_events_vs_prices(px: dict, events: list[dict] | None) -> dict:
+    """ĐỐI CHIẾU (chỉ để kiểm, không sinh dữ liệu): lịch sự kiện của nguồn ↔ bước nhảy hệ số điều chỉnh c/r của giá VNDirect.
+
+    - no_adjustment: đợt cổ tức tiền / phát hành có ngày GDKHQ trong dữ liệu giá, đủ lớn (≥ CHECK_MIN_STEP) mà giá điều chỉnh KHÔNG nhảy
+      quanh ngày đó (± CHECK_TOL_SESSIONS phiên) → nghi sự kiện sai/đã huỷ hoặc nguồn giá chưa điều chỉnh.
+    - adjustment_no_event: ngày giá điều chỉnh nhảy bậc mà nguồn không có sự kiện nào quanh đó → nghi thiếu sự kiện (lịch bị sót).
+    """
+    dates, raw = px.get("d") or [], px.get("r") or []
+    adjs = detect_adjustments(px)
+    ev_idx: list[int] = []
+    no_adj: list[str] = []
+    checked = 0
+    for e in events or []:
+        ex = e.get("ex")
+        if not ex:
+            continue
+        i = _ex_index(dates, ex)
+        if i is None or i < 1:
+            continue
+        ev_idx.append(i)
+        prev = raw[i - 1] if raw[i - 1] and raw[i - 1] > 0 else None
+        if e.get("c") == "DIV":
+            step = (e.get("vps") or 0) / prev if prev else 0
+        else:
+            r = e.get("r") or 0
+            step = r / (1 + r)
+        if step < CHECK_MIN_STEP:
+            continue
+        checked += 1
+        if not any(abs(a["i"] - i) <= CHECK_TOL_SESSIONS for a in adjs):
+            no_adj.append(dates[i])
+    adj_no_ev = [a["d"] for a in adjs if not any(abs(a["i"] - i) <= CHECK_TOL_SESSIONS for i in ev_idx)]
+    return {"checked": checked, "no_adjustment": sorted(set(no_adj)), "adjustment_no_event": adj_no_ev}
 
 
 # ───────────────────────── 4. TÌM CHỈ TIÊU THEO TÊN (dùng ở fetch_stocks.py) ─────────────────────────
