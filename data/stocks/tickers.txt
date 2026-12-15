@@ -1,0 +1,2 @@
+# Mã theo dõi THÊM (ngoài các mã trong danh mục DNSE và data/companies.json). Mỗi dòng 1 mã.
+# Mã không có ở đây vẫn xem được giá + RSI/MACD (lấy trực tiếp qua Worker), nhưng không có các pane định giá.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p _site/data _site/data/market
+mkdir -p _site/data _site/data/market _site/data/stocks
 cp index.html _site/
 
 [ -f data/data.json ] && cp data/data.json _site/data/ || echo "Không có data.json, bỏ qua"
@@ -14,6 +14,11 @@ if compgen -G "data/market/*.json" > /dev/null; then
   cp data/market/*.json _site/data/market/
 else
   echo "Không có data/market/*.json, bỏ qua"
+fi
+if compgen -G "data/stocks/*.json" > /dev/null; then
+  cp data/stocks/*.json _site/data/stocks/
+else
+  echo "Không có data/stocks/*.json, bỏ qua"
 fi
 [ -f market/wichart_keys.json ] && cp market/wichart_keys.json _site/data/market/ || echo "Không có wichart_keys.json, bỏ qua"
 

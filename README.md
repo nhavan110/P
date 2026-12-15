@@ -97,6 +97,30 @@ Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lê
     **Google Drive API phải được enable** trong Google Cloud Console cho
     project chứa service account đó.
 
+## Dữ liệu cổ phiếu theo ngày (tab Thị trường → Cổ phiếu → Biểu đồ)
+
+Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy mỗi ngày giao dịch lúc 17:30 giờ VN (hoặc bấm Run workflow),
+độc lập với Update Portfolio / Update News / Update Market.
+
+```
+market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu đồ nhiều pane)
+  VNDirect: giá OHLCV (thô + điều chỉnh)        market/stock_store.py: nối dữ liệu + tính định giá
+  Vietcap IQ: BCTC quý (KQKD, CĐKT, LCTT)       market/test_stock_store.py: kiểm thử offline (chạy trong workflow)
+```
+
+- **Mã được theo dõi** = `data/stocks/tickers.txt` ∪ các cột mã trong `data/dnse/holdings_history.csv` ∪ `data/companies.json`.
+  Mã ngoài danh sách vẫn xem được giá + RSI/MACD (lấy trực tiếp qua Worker) nhưng không có pane định giá.
+- **Nối, không ghi đè:** giá thô bất biến, chỉ nối thêm; giá điều chỉnh bị nguồn tính lại mỗi khi có cổ tức/chia tách nên phần trùng ngày
+  lấy bản mới, phần cũ đã rời khỏi cửa sổ nguồn được nhân hệ số cho khớp. Nhờ vậy lịch sử không bị mất dù nguồn chỉ trả một khoảng thời gian.
+- **BCTC theo ngày công bố thực tế:** mỗi lần chạy so số liệu quý lấy về với bản đã lưu. Quý mới (hoặc quý cũ bị sửa số) được ghi kèm
+  `seen` = ngày bot thấy lần đầu, và từ ngày đó mới vào P/E, P/B... Quý có sẵn lúc bắt đầu theo dõi mã chưa biết ngày thật →
+  ước lượng cuối quý + 45 ngày (`src = estimated`). Sửa cho đúng bằng `data/stocks/publish_dates.csv` (`ticker,year,quarter,date`).
+- **Chuỗi định giá** (`val`: pe, pb, ps, eveb, evs, dy) được **tính lại toàn bộ** từ giá + BCTC mỗi lần chạy, nên sửa công thức là áp dụng cho cả lịch sử.
+  Giá trị âm được giữ nguyên; `null` = thiếu dữ liệu hoặc mẫu số = 0. Ngân hàng/chứng khoán không có nợ vay/doanh thu thuần theo tên chỉ tiêu
+  doanh nghiệp nên P/S, EV/EBITDA, EV/Sales để trống.
+- Log của workflow in ra **mã chỉ tiêu đã khớp theo tên** (doanh thu, khấu hao, nợ vay, tiền, cổ tức…) và chế độ lưu chuyển tiền tệ (`ytd` = cộng dồn
+  đã được tách về từng quý). Sau lần chạy đầu hãy đối chiếu các dòng này với BCTC thật.
+
 ## Tab Tin tức (workflow riêng)
 
 Tab **Tin tức** (ngay sau Tổng quan) hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
@@ -150,12 +174,11 @@ update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/over
 
 ## Tab Thị trường
 
-Tab **Thị trường** bổ sung theo dõi danh sách mã cá nhân, giao dịch & room khối ngoại, hồ sơ chi tiết doanh nghiệp, rổ chỉ số, biểu đồ vĩ mô (Việt Nam & Mỹ/quốc tế), phân tích kỹ thuật theo ngày và lịch sử định giá P/E, P/B.
+Tab **Thị trường** bổ sung bốn sub-tab: **Theo dõi** (danh sách mã cá nhân), **Cổ phiếu** (hồ sơ doanh nghiệp, phân tích kỹ thuật theo ngày, định giá P/E · P/B theo ngày), **Vĩ mô** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi) và **Rổ chỉ số**.
 
 ### Kiến trúc & file mới
 
 - **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` theo lịch ngày thường (`08:45 UTC` = `15:45` giờ VN) hoặc bấm tay `workflow_dispatch`, ghi dữ liệu tĩnh vào:
-  - `data/market/room_ngoai.json` (SSI `iboard-query` HOSE/HNX/UPCOM)
   - `data/market/baskets.json` (8 rổ chỉ số SSI: `VN30`, `VN100`, `VNMID`, `VNSML`, `HNX30`, `VNDIAMOND`, `VNFINLEAD`, `VNFINSELECT`)
   - `data/market/fred.json` (17 chuỗi FRED)
   - `data/market/status.json` (trạng thái từng nguồn; lỗi 1 nguồn vẫn giữ file cũ, không làm hỏng workflow)
@@ -164,6 +187,15 @@ Tab **Thị trường** bổ sung theo dõi danh sách mã cá nhân, giao dịc
 - **Cloudflare Worker (`worker/src/index.js`, `worker/wrangler.toml`)**:
   - `GET/PUT /api/watchlist`: đồng bộ danh sách theo dõi vào Cloudflare KV, khoá lưu bằng `SHA-256(mã bí mật)` (không lưu mã gốc).
   - Proxy `GET` theo whitelist + Cache API (15 phút cho giá, 12 giờ cho hồ sơ) tới VNDirect finfo (`stock_prices` nhân 1000 dùng giá điều chỉnh, `company_profiles`, `personnel` đã lọc bỏ trường nhạy cảm, `company_forecast`) và Vietcap IQ (`details`, `shareholder`, `relationship`, `statistics-financial`, giữ giãn cách tối thiểu 3 giây).
+  - `GET /api/vci/valuation-inputs?ticker=XXX`: gộp 3 lệnh Vietcap IQ (`financial-statement/metrics`, `INCOME_STATEMENT`, `BALANCE_SHEET`) rồi trả JSON gọn theo quý (`np` = LNST cổ đông công ty mẹ `isa22`, `eq` = vốn chủ sở hữu `bsa78`, `mi` = lợi ích cổ đông không kiểm soát, `cap` = vốn góp cổ phiếu phổ thông). Dùng cho biểu đồ P/E, P/B (xem bên dưới). Cache 12 giờ.
+
+### Cách tính P/E, P/B theo ngày
+
+- **Vốn hoá ngày t** = giá đóng cửa **chưa điều chỉnh** (VNDirect `close`) × số cổ phiếu = `cap / 10.000` của quý gần nhất đã kết thúc trước ngày t (mệnh giá 10.000đ).
+- **P/E** = vốn hoá / **LNST cổ đông công ty mẹ 4 quý gần nhất (TTM)**. TTM âm hoặc 0 → bỏ điểm đó.
+- **P/B** = vốn hoá / **(Vốn chủ sở hữu − Lợi ích cổ đông không kiểm soát)** của quý gần nhất. BV ≤ 0 → bỏ điểm.
+- Số liệu BCTC chỉ được dùng từ **45 ngày sau ngày kết thúc quý** (hạn công bố), để không dùng số chưa công bố ở thời điểm đó.
+- Khoản mục "Lợi ích cổ đông không kiểm soát" được nhận diện theo tên trong `financial-statement/metrics` (bỏ dòng ghi "trước 2015" vì khi đó nằm ngoài vốn chủ sở hữu), nên áp dụng được cho doanh nghiệp thường, ngân hàng, chứng khoán, bảo hiểm.
 
 ### Secret cần đặt
 

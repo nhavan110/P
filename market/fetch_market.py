@@ -1,4 +1,4 @@
-"""Tải dữ liệu thị trường cho tab Thị trường (SSI room ngoại, rổ chỉ số, FRED vĩ mô).
+"""Tải dữ liệu thị trường cho tab Thị trường (SSI rổ chỉ số, FRED vĩ mô).
 
 Chạy trong GitHub Actions (.github/workflows/market.yml) hoặc thủ công.
 Nếu 1 nguồn lỗi, giữ nguyên file JSON cũ của nguồn đó và ghi trạng thái vào data/market/status.json.
@@ -23,20 +23,6 @@ SSI_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     "Accept": "application/json",
 }
-
-EXCHANGES = ("hose", "hnx", "upcom")
-ROOM_FIELDS = (
-    "stockSymbol",
-    "exchange",
-    "tradingDate",
-    "buyForeignQtty",
-    "sellForeignQtty",
-    "buyForeignValue",
-    "sellForeignValue",
-    "remainForeignQtty",
-    "refPrice",
-    "matchedPrice",
-)
 
 BASKETS = (
     "VN30",
@@ -79,26 +65,6 @@ def _write_json(path: Path, data: dict) -> None:
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
-
-
-def fetch_room_ngoai() -> dict:
-    rows: list[dict] = []
-    counts: dict[str, int] = {}
-    for ex in EXCHANGES:
-        url = f"https://iboard-query.ssi.com.vn/stock/exchange/{ex}"
-        resp = requests.get(url, headers=SSI_HEADERS, timeout=20)
-        resp.raise_for_status()
-        payload = resp.json()
-        if payload.get("code") != "SUCCESS" or not isinstance(payload.get("data"), list):
-            raise ValueError(f"SSI {ex}: cấu trúc không hợp lệ (code={payload.get('code')})")
-        data = payload["data"]
-        counts[ex] = len(data)
-        for item in data:
-            if not isinstance(item, dict) or not item.get("stockSymbol"):
-                continue
-            rows.append({k: item.get(k) for k in ROOM_FIELDS})
-        time.sleep(0.3)
-    return {"updated_at": _now_iso(), "counts": counts, "data": rows}
 
 
 def fetch_baskets() -> dict:
@@ -175,7 +141,6 @@ def main() -> int:
     status: dict = {"updated_at": _now_iso(), "sources": {}}
 
     tasks = [
-        ("room_ngoai", OUT_DIR / "room_ngoai.json", fetch_room_ngoai),
         ("baskets", OUT_DIR / "baskets.json", fetch_baskets),
         ("fred", OUT_DIR / "fred.json", lambda: fetch_fred(os.environ.get("FRED_API_KEY", "").strip())),
     ]

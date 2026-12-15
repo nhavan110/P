@@ -2574,9 +2574,10 @@ function renderNewsBody() {
 }
 
 // ── TAB 04 · THỊ TRƯỜNG ─────────────────────────────────────────────────────
-// Gồm 7 sub-tab: Theo dõi (A), Room ngoại (B), Chi tiết 1 mã (C), Rổ chỉ số (D),
-// Vĩ mô (E), Kỹ thuật theo ngày (F), PE & PB theo thời gian (G).
+// Gồm 4 sub-tab: Theo dõi (A), Cổ phiếu (gộp Hồ sơ + Kỹ thuật + Định giá P/E-P/B của 1 mã),
+// Vĩ mô (E), Rổ chỉ số (D, đặt cuối).
 // Điền URL Worker Cloudflare của bạn vào MARKET_WORKER_URL (hoặc nhập trực tiếp trong sub-tab Theo dõi).
+const MKT_PALETTE = ['#9181f0', '#2ec4e0', '#35c78f', '#e6ac4d', '#ee6470', '#f08fc0', '#8fd14f', '#4d8be6', '#d98b5f', '#b5b5c8', '#5fd9c2', '#c9a0ff'];
 const MARKET_WORKER_URL = 'https://p-market-worker.nhavan110.workers.dev';
 const PREFS_KEY_WATCHLIST = 'ptv1.watchlist';
 const PREFS_KEY_MKT_SECRET = 'ptv1.marketSecret';
@@ -2585,9 +2586,17 @@ const PREFS_KEY_MKT_SUB = 'ptv1.marketSubTab';
 
 const mktState = {
   loaded: false,
-  subTab: loadPref(PREFS_KEY_MKT_SUB) || 'room',
+  subTab: (() => {
+    const v = loadPref(PREFS_KEY_MKT_SUB);
+    // Tương thích tên sub-tab cũ: detail/tech/pepb đã gộp vào 'stock'; room đã bỏ
+    if (v === 'detail' || v === 'tech' || v === 'pepb') return 'stock';
+    return ['watchlist', 'stock', 'macro', 'baskets'].includes(v) ? v : 'watchlist';
+  })(),
+  stockView: (() => {
+    const v = loadPref(PREFS_KEY_MKT_SUB);
+    return (v === 'tech' || v === 'pepb') ? 'chart' : 'overview';
+  })(), // 'overview' | 'chart'
   ticker: 'FPT',
-  room: null,
   baskets: null,
   fred: null,
   status: null,
@@ -2599,18 +2608,14 @@ const mktState = {
     } catch { return []; }
   })(),
   syncStatus: { kind: 'warn', text: 'Chưa đồng bộ Worker' },
-  roomFilter: 'all', // 'all' | 'watchlist' | 'portfolio'
-  roomSearch: '',
-  roomSort: { col: 'netVal', dir: -1 },
   basketName: 'VN30',
   detailCache: {},
   detailLang: 'vi',
   macroSelected: [{ source: 'fred', id: 'DGS10' }, { source: 'wichart', key: 'cpi', idx: 0 }],
   macroRange: '3Y',
+  macroRebase: false,
   macroCache: {},
-  techCache: {},
   techSma: { 20: true, 50: true, 200: false },
-  pepbMode: 'both', // 'pe' | 'pb' | 'both'
   charts: [],
 };
 
@@ -2673,6 +2678,20 @@ function mktFmtNum(v, dec = 0) {
 function mktFmtPct(v, dec = 2) {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
   return Number(v).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
+}
+
+function mktFmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const g = t => (parts.find(p => p.type === t) || {}).value || '';
+  return `${g('year')}-${g('month')}-${g('day')} ${g('hour')}:${g('minute')}:${g('second')}`;
 }
 
 function mktEpochToVnDate(ms) {
@@ -2814,14 +2833,12 @@ async function ensureMarketData() {
       return r.ok ? await r.json() : null;
     } catch { return null; }
   };
-  const [room, baskets, fred, status, wkeys] = await Promise.all([
-    loadOpt('data/market/room_ngoai.json'),
+  const [baskets, fred, status, wkeys] = await Promise.all([
     loadOpt('data/market/baskets.json'),
     loadOpt('data/market/fred.json'),
     loadOpt('data/market/status.json'),
-    loadOpt('data/market/wichart_keys.json'),
+    loadOpt('data/market/wichart_keys.json').then(d => d || loadOpt('market/wichart_keys.json')),
   ]);
-  mktState.room = room;
   mktState.baskets = baskets;
   mktState.fred = fred;
   mktState.status = status;
@@ -2838,8 +2855,9 @@ function mktSetSubTab(sub, ticker = null) {
   renderMarketRoot();
 }
 
-function mktOpenTicker(ticker) {
-  mktSetSubTab('detail', ticker);
+function mktOpenTicker(ticker, view = 'overview') {
+  mktState.stockView = view;
+  mktSetSubTab('stock', ticker);
 }
 
 function mktToggleWatchlist(ticker) {
@@ -2860,12 +2878,9 @@ function renderMarketRoot() {
   if (!wrap) return;
   const tabs = [
     ['watchlist', 'Theo dõi'],
-    ['room', 'Room ngoại'],
-    ['detail', 'Chi tiết mã'],
-    ['baskets', 'Rổ chỉ số'],
+    ['stock', 'Cổ phiếu'],
     ['macro', 'Vĩ mô'],
-    ['tech', 'Kỹ thuật'],
-    ['pepb', 'P/E & P/B'],
+    ['baskets', 'Rổ chỉ số'],
   ];
   const subHtml = `<div class="mkt-subtabs">${tabs.map(([id, lbl]) =>
     `<button type="button" class="mkt-subtab${mktState.subTab === id ? ' active' : ''}" data-msub="${id}">${lbl}</button>`
@@ -2886,12 +2901,9 @@ function renderMarketRoot() {
 
   const body = document.getElementById('mktBody');
   if (mktState.subTab === 'watchlist') renderMktWatchlist(body);
-  else if (mktState.subTab === 'room') renderMktRoom(body);
-  else if (mktState.subTab === 'detail') renderMktDetail(body);
-  else if (mktState.subTab === 'baskets') renderMktBaskets(body);
+  else if (mktState.subTab === 'stock') renderMktStock(body);
   else if (mktState.subTab === 'macro') renderMktMacro(body);
-  else if (mktState.subTab === 'tech') renderMktTech(body);
-  else if (mktState.subTab === 'pepb') renderMktPePb(body);
+  else if (mktState.subTab === 'baskets') renderMktBaskets(body);
 }
 
 // ── A. Theo dõi ──
@@ -2913,7 +2925,7 @@ function renderMktWatchlist(body) {
               <span class="rm" data-wl-rm="${mktEsc(t)}" title="Xoá">✕</span>
             </span>`).join('') : '<span class="mkt-note">Chưa có mã nào trong danh sách theo dõi.</span>'}
         </div>
-        <p class="mkt-note">Bấm vào mã để xem hồ sơ chi tiết, lãnh đạo, cổ đông và chỉ báo kỹ thuật.</p>
+        <p class="mkt-note">Bấm vào mã để xem hồ sơ, kỹ thuật và định giá P/E, P/B của mã đó (tab Cổ phiếu).</p>
       </div>
       <div class="table-panel">
         <div class="table-title">Đồng bộ Cloudflare Worker KV</div>
@@ -2972,149 +2984,51 @@ function renderMktWatchlist(body) {
   });
 }
 
-// ── B. Room ngoại ──
-function renderMktRoom(body) {
-  if (!mktState.room || !Array.isArray(mktState.room.data)) {
-    body.innerHTML = `<div class="empty">Chưa có dữ liệu <code>data/market/room_ngoai.json</code>. Hãy chạy workflow <b>Update Market</b> trên GitHub Actions.</div>`;
-    return;
-  }
-  const portSet = mktPortfolioTickers();
-  const wlSet = new Set(mktState.watchlist);
-  const q = mktState.roomSearch.trim().toUpperCase();
-  const filt = mktState.roomFilter;
-
-  const enriched = mktState.room.data
-    .map(r => {
-      const buyQ = Number(r.buyForeignQtty || 0);
-      const sellQ = Number(r.sellForeignQtty || 0);
-      const buyV = Number(r.buyForeignValue || 0);
-      const sellV = Number(r.sellForeignValue || 0);
-      return {
-        ...r,
-        sym: String(r.stockSymbol || '').toUpperCase(),
-        ex: String(r.exchange || '').toUpperCase(),
-        netQtty: buyQ - sellQ,
-        netVal: (buyV - sellV) / 1e9,
-        remainQ: Number(r.remainForeignQtty || 0),
-        matched: Number(r.matchedPrice || 0),
-        ref: Number(r.refPrice || 0),
-      };
-    })
-    .filter(r => {
-      if (filt === 'watchlist' && !wlSet.has(r.sym)) return false;
-      if (filt === 'portfolio' && !portSet.has(r.sym)) return false;
-      if (q && !r.sym.includes(q) && !r.ex.includes(q)) return false;
-      return true;
-    });
-
-  const { col, dir } = mktState.roomSort;
-  enriched.sort((a, b) => {
-    const va = a[col], vb = b[col];
-    if (typeof va === 'string') return va.localeCompare(vb) * dir;
-    return ((va || 0) - (vb || 0)) * dir;
-  });
-
-  const shown = enriched.slice(0, 200);
-  const cols = [
-    ['sym', 'Mã CK'],
-    ['ex', 'Sàn'],
-    ['matched', 'Giá khớp'],
-    ['ref', 'Tham chiếu'],
-    ['buyForeignQtty', 'NN Mua (KL)'],
-    ['sellForeignQtty', 'NN Bán (KL)'],
-    ['netQtty', 'Mua ròng (KL)'],
-    ['netVal', 'Giá trị ròng (tỷ)'],
-    ['remainQ', 'Room còn lại'],
-  ];
-
-  body.innerHTML = `
-    <div class="table-panel">
-      <div class="table-title">
-        <span>Giao dịch &amp; Room khối ngoại (${enriched.length} mã)</span>
-        <span class="table-hint">Cập nhật: ${mktEsc(mktState.room.updated_at || '—')}</span>
-      </div>
-      <div class="mkt-toolbar">
-        <input id="roomSearchInp" class="mkt-input" placeholder="Tìm mã CK hoặc sàn..." value="${mktEsc(mktState.roomSearch)}">
-        <button type="button" class="mkt-subtab${filt === 'all' ? ' active' : ''}" data-rf="all">Tất cả</button>
-        <button type="button" class="mkt-subtab${filt === 'watchlist' ? ' active' : ''}" data-rf="watchlist">Theo dõi (${wlSet.size})</button>
-        <button type="button" class="mkt-subtab${filt === 'portfolio' ? ' active' : ''}" data-rf="portfolio">Danh mục của tôi (${portSet.size})</button>
-      </div>
-      <div class="table-scroll" style="max-height:560px;">
-        <table class="mkt-table">
-          <thead><tr>${cols.map(([c, lbl]) => `<th data-rsort="${c}">${lbl}${col === c ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-          <tbody>
-            ${shown.length ? shown.map(r => `
-              <tr>
-                <td><button type="button" class="mkt-ticker-link" data-open-t="${mktEsc(r.sym)}">${mktEsc(r.sym)}</button></td>
-                <td style="text-align:right; color:var(--muted);">${mktEsc(r.ex)}</td>
-                <td>${mktFmtNum(r.matched)}</td>
-                <td style="color:var(--muted);">${mktFmtNum(r.ref)}</td>
-                <td>${mktFmtNum(r.buyForeignQtty)}</td>
-                <td>${mktFmtNum(r.sellForeignQtty)}</td>
-                <td class="${r.netQtty > 0 ? 'pos' : r.netQtty < 0 ? 'neg' : ''}">${mktFmtNum(r.netQtty)}</td>
-                <td class="${r.netVal > 0 ? 'pos' : r.netVal < 0 ? 'neg' : ''}">${mktFmtNum(r.netVal, 2)}</td>
-                <td>${mktFmtNum(r.remainQ)}</td>
-              </tr>`).join('') : '<tr><td colspan="9" style="text-align:center; padding:24px; color:var(--muted);">Không có mã nào khớp bộ lọc.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-      ${enriched.length > 200 ? `<p class="mkt-note">Đang hiển thị 200/${enriched.length} mã đầu tiên theo thứ tự sắp xếp. Dùng ô tìm kiếm hoặc bộ lọc để thu gọn.</p>` : ''}
-    </div>`;
-
-  const sInp = document.getElementById('roomSearchInp');
-  sInp.addEventListener('input', () => {
-    mktState.roomSearch = sInp.value;
-    renderMktRoom(body);
-    const nextInp = document.getElementById('roomSearchInp');
-    if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
-  });
-  body.querySelectorAll('[data-rf]').forEach(b => b.addEventListener('click', () => { mktState.roomFilter = b.dataset.rf; renderMktRoom(body); }));
-  body.querySelectorAll('[data-rsort]').forEach(th => th.addEventListener('click', () => {
-    const c = th.dataset.rsort;
-    if (mktState.roomSort.col === c) mktState.roomSort.dir *= -1;
-    else mktState.roomSort = { col: c, dir: c === 'sym' || c === 'ex' ? 1 : -1 };
-    renderMktRoom(body);
-  }));
-  body.querySelectorAll('[data-open-t]').forEach(b => b.addEventListener('click', () => mktOpenTicker(b.dataset.openT)));
-}
-
-// ── C. Chi tiết 1 mã ──
-async function renderMktDetail(body) {
+// ── B. Cổ phiếu: 1 thanh chọn mã dùng chung + 3 mục (Hồ sơ · Kỹ thuật · Định giá) ──
+function renderMktStock(body) {
+  mktDestroyCharts();
   const t = mktState.ticker || 'FPT';
-  const base = mktWorkerBase();
+  const view = mktState.stockView;
   const inWl = mktState.watchlist.includes(t);
   const quick = Array.from(new Set([...mktState.watchlist, ...mktPortfolioTickers()])).slice(0, 14);
+  const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ']];
 
   body.innerHTML = `
     <div class="table-panel" style="margin-bottom:16px;">
       <div class="mkt-toolbar" style="margin-bottom:8px;">
-        <input id="dtTickerInp" class="mkt-input" placeholder="Nhập mã CK (vd FPT)" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:130px;">
-        <button type="button" class="mkt-btn" id="dtGoBtn">Xem mã</button>
-        <button type="button" class="mkt-btn ghost" id="dtWlBtn">${inWl ? '✓ Đang theo dõi' : '+ Theo dõi'}</button>
-        <button type="button" class="mkt-btn ghost" id="dtTechBtn">Biểu đồ Kỹ thuật</button>
-        <button type="button" class="mkt-btn ghost" id="dtPepbBtn">Lịch sử P/E &amp; P/B</button>
+        <input id="stkTickerInp" class="mkt-input" placeholder="Nhập mã CK (vd FPT)" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:130px;">
+        <button type="button" class="mkt-btn" id="stkGoBtn">Xem mã</button>
+        <button type="button" class="mkt-btn ghost" id="stkWlBtn">${inWl ? '✓ Đang theo dõi' : '+ Theo dõi'}</button>
+        <span style="width:1px; height:22px; background:var(--border, rgba(255,255,255,.1)); margin:0 4px;"></span>
+        ${views.map(([id, lbl]) => `<button type="button" class="mkt-subtab${view === id ? ' active' : ''}" data-sview="${id}">${lbl}</button>`).join('')}
       </div>
-      <div class="mkt-chips">${quick.map(q => `<button type="button" class="mkt-chip" data-dt-q="${mktEsc(q)}">${mktEsc(q)}</button>`).join('')}</div>
+      ${quick.length ? `<div class="mkt-chips">${quick.map(q => `<button type="button" class="mkt-chip" data-stk-q="${mktEsc(q)}">${mktEsc(q)}</button>`).join('')}</div>` : ''}
     </div>
-    <div id="dtContent"><div class="empty">Đang tải hồ sơ ${mktEsc(t)}…</div></div>`;
+    <div id="stkContent"></div>`;
 
   const goFn = () => {
-    const v = document.getElementById('dtTickerInp').value.trim().toUpperCase();
-    if (/^[A-Z0-9]{1,10}$/.test(v)) { mktState.ticker = v; renderMktDetail(body); }
+    const v = document.getElementById('stkTickerInp').value.trim().toUpperCase();
+    if (/^[A-Z0-9]{1,10}$/.test(v)) { mktState.ticker = v; renderMktStock(body); }
   };
-  document.getElementById('dtGoBtn').addEventListener('click', goFn);
-  document.getElementById('dtTickerInp').addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
-  document.getElementById('dtWlBtn').addEventListener('click', () => mktToggleWatchlist(t));
-  document.getElementById('dtTechBtn').addEventListener('click', () => mktSetSubTab('tech', t));
-  document.getElementById('dtPepbBtn').addEventListener('click', () => mktSetSubTab('pepb', t));
-  body.querySelectorAll('[data-dt-q]').forEach(b => b.addEventListener('click', () => { mktState.ticker = b.dataset.dtQ; renderMktDetail(body); }));
+  document.getElementById('stkGoBtn').addEventListener('click', goFn);
+  document.getElementById('stkTickerInp').addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
+  document.getElementById('stkWlBtn').addEventListener('click', () => mktToggleWatchlist(t));
+  body.querySelectorAll('[data-sview]').forEach(b => b.addEventListener('click', () => { mktState.stockView = b.dataset.sview; renderMktStock(body); }));
+  body.querySelectorAll('[data-stk-q]').forEach(b => b.addEventListener('click', () => { mktState.ticker = b.dataset.stkQ; renderMktStock(body); }));
 
-  const content = document.getElementById('dtContent');
-  if (!base) {
+  const content = document.getElementById('stkContent');
+  if (!mktWorkerBase()) {
     content.innerHTML = `<div class="empty">Chưa cấu hình URL Cloudflare Worker. Vào sub-tab <b>Theo dõi</b> để nhập URL Worker hoặc đặt <code>MARKET_WORKER_URL</code> trong <code>index.html</code>.</div>`;
     return;
   }
+  if (view === 'chart') renderMktChart(content, t);
+  else renderMktDetail(content, t);
+}
 
+// ── Hồ sơ 1 mã ──
+async function renderMktDetail(content, t) {
+  const base = mktWorkerBase();
+  content.innerHTML = `<div class="empty">Đang tải hồ sơ ${mktEsc(t)}…</div>`;
   let data = mktState.detailCache[t];
   if (!data) {
     try {
@@ -3133,7 +3047,7 @@ async function renderMktDetail(body) {
       return;
     }
   }
-  if (mktState.subTab !== 'detail' || mktState.ticker !== t) return;
+  if (mktState.subTab !== 'stock' || mktState.stockView !== 'overview' || mktState.ticker !== t) return;
 
   const vci = data.details?.data || {};
   const vnd = (data.profile?.data && data.profile.data[0]) || {};
@@ -3256,7 +3170,7 @@ function renderMktBaskets(body) {
     <div class="table-panel">
       <div class="table-title">
         <span>Rổ chỉ số ${mktEsc(mktState.basketName)} (${rows.length} mã)</span>
-        <span class="table-hint">Cập nhật: ${mktEsc(mktState.baskets.updated_at || '—')}</span>
+        <span class="table-hint">Cập nhật: ${mktEsc(mktFmtTime(mktState.baskets.updated_at))}</span>
       </div>
       <div class="mkt-toolbar">
         ${names.map(n => `<button type="button" class="mkt-subtab${mktState.basketName === n ? ' active' : ''}" data-bname="${mktEsc(n)}">${mktEsc(n)}</button>`).join('')}
@@ -3326,8 +3240,10 @@ async function renderMktMacro(body) {
   body.innerHTML = `
     <div class="table-panel">
       <div class="table-title">
-        <span>Chỉ tiêu Vĩ mô &amp; Hàng hoá (so sánh tối đa 3 chuỗi)</span>
-        <div style="display:flex; gap:6px;">
+        <span>Chỉ tiêu Vĩ mô &amp; Hàng hoá (so sánh không giới hạn số chuỗi)</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="mkt-subtab${mktState.macroRebase ? ' active' : ''}" id="macroRebaseBtn" title="Quy mọi chuỗi về 100 tại điểm đầu kỳ để so sánh các chuỗi khác đơn vị">Chuẩn hoá = 100</button>
+          <span style="width:1px; background:rgba(255,255,255,.1); margin:0 2px;"></span>
           ${['1Y', '3Y', '5Y', 'MAX'].map(r => `<button type="button" class="mkt-subtab${mktState.macroRange === r ? ' active' : ''}" data-mrange="${r}">${r === 'MAX' ? 'Tối đa' : r}</button>`).join('')}
         </div>
       </div>
@@ -3335,14 +3251,15 @@ async function renderMktMacro(body) {
         <select id="macroSel" class="year-select" style="max-width:340px;">
           ${opts.map(o => `<option value="${mktEsc(o.uid)}">${mktEsc(o.label)} (${mktEsc(o.unit)})</option>`).join('')}
         </select>
-        <button type="button" class="mkt-btn" id="macroAddBtn">+ Thêm vào biểu đồ (${selUids.length}/3)</button>
+        <button type="button" class="mkt-btn" id="macroAddBtn">+ Thêm vào biểu đồ (${selUids.length})</button>
+        ${selUids.length ? '<button type="button" class="mkt-btn ghost" id="macroClearBtn">Xoá hết</button>' : ''}
       </div>
       <div class="mkt-chips" style="margin-bottom:12px;">
         ${selUids.map((uid, i) => {
           const o = opts.find(x => x.uid === uid);
-          const colors = ['#9181f0', '#2ec4e0', '#35c78f'];
-          return `<span class="mkt-chip" style="border-color:${colors[i]};">
-            <i class="dot" style="background:${colors[i]};"></i>
+          const c = MKT_PALETTE[i % MKT_PALETTE.length];
+          return `<span class="mkt-chip" style="border-color:${c};">
+            <i class="dot" style="background:${c};"></i>
             <span>${mktEsc(o ? `${o.label} (${o.unit})` : uid)}</span>
             <span class="rm" data-mrm="${i}">✕</span>
           </span>`;
@@ -3355,12 +3272,15 @@ async function renderMktMacro(body) {
   body.querySelectorAll('[data-mrange]').forEach(b => b.addEventListener('click', () => { mktState.macroRange = b.dataset.mrange; renderMktMacro(body); }));
   document.getElementById('macroAddBtn').addEventListener('click', () => {
     const uid = document.getElementById('macroSel').value;
-    if (selUids.includes(uid) || mktState.macroSelected.length >= 3) return;
+    if (selUids.includes(uid)) return;
     const o = opts.find(x => x.uid === uid);
     if (!o) return;
     mktState.macroSelected.push(o.source === 'fred' ? { source: 'fred', id: o.id } : { source: 'wichart', key: o.key, idx: o.idx });
     renderMktMacro(body);
   });
+  document.getElementById('macroRebaseBtn').addEventListener('click', () => { mktState.macroRebase = !mktState.macroRebase; renderMktMacro(body); });
+  const clr = document.getElementById('macroClearBtn');
+  if (clr) clr.addEventListener('click', () => { mktState.macroSelected = []; renderMktMacro(body); });
   body.querySelectorAll('[data-mrm]').forEach(el => el.addEventListener('click', () => {
     mktState.macroSelected.splice(Number(el.dataset.mrm), 1);
     renderMktMacro(body);
@@ -3418,9 +3338,9 @@ async function renderMktMacro(body) {
   else if (mktState.macroRange === '3Y') cutoff = new Date(now.getFullYear() - 3, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
   else if (mktState.macroRange === '5Y') cutoff = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
 
+  const rebase = mktState.macroRebase;
   const units = Array.from(new Set(resolved.map(r => r.unit).filter(Boolean)));
-  const dualAxis = units.length > 1;
-  const colors = ['#9181f0', '#2ec4e0', '#35c78f'];
+  const dualAxis = !rebase && units.length === 2;
   const LWC = window.LightweightCharts;
   const chart = LWC.createChart(chartBox, {
     layout: { background: { color: 'transparent' }, textColor: '#8d88a3' },
@@ -3433,224 +3353,289 @@ async function renderMktMacro(body) {
   mktState.charts.push(chart);
 
   resolved.forEach((r, idx) => {
-    const filtered = r.points.filter(p => p.time >= cutoff);
-    if (!filtered.length) return;
+    let pts = r.points.filter(p => p.time >= cutoff);
+    if (!pts.length) return;
+    if (rebase) {
+      const baseV = (pts.find(p => p.value !== 0) || {}).value;
+      if (!baseV) return;
+      pts = pts.map(p => ({ time: p.time, value: (p.value / baseV) * 100 }));
+    }
     const scaleId = dualAxis && r.unit !== units[0] ? 'left' : 'right';
-    const sr = chart.addSeries(LWC.LineSeries, { color: colors[idx], lineWidth: 2, priceScaleId: scaleId, title: r.unit });
-    sr.setData(filtered);
+    const sr = chart.addSeries(LWC.LineSeries, { color: MKT_PALETTE[idx % MKT_PALETTE.length], lineWidth: 2, priceScaleId: scaleId, title: rebase ? '' : r.unit });
+    sr.setData(pts);
   });
   chart.timeScale().fitContent();
-  msgBox.textContent = dualAxis
-    ? `Đang dùng trục kép (trục phải: ${units[0]}; trục trái: ${units.slice(1).join(', ')}). WiChart parse theo giờ Asia/Ho_Chi_Minh.`
-    : 'WiChart parse theo giờ Asia/Ho_Chi_Minh.';
+
+  if (rebase) msgBox.textContent = 'Chế độ chuẩn hoá: mọi chuỗi quy về 100 tại điểm đầu của khoảng thời gian đang chọn, dùng chung một trục.';
+  else if (dualAxis) msgBox.textContent = `Đang dùng trục kép (trục phải: ${units[0]}; trục trái: ${units[1]}).`;
+  else if (units.length > 2) msgBox.textContent = `Đang vẽ ${units.length} đơn vị khác nhau trên cùng một trục nên khó so sánh — bật "Chuẩn hoá = 100" để đọc xu hướng tương đối.`;
+  else msgBox.textContent = '';
 }
 
-// ── F. Kỹ thuật theo ngày ──
-async function renderMktTech(body) {
-  const t = mktState.ticker || 'FPT';
-  const base = mktWorkerBase();
-  body.innerHTML = `
+// ── Biểu đồ giá + các pane định giá / chỉ báo (kiểu TradingView) ──
+// Dữ liệu định giá đọc từ data/stocks/<MÃ>.json (workflow "Update Stocks" nối thêm mỗi ngày, tính sẵn theo ngày).
+// Mã chưa có file → vẫn vẽ giá + RSI/MACD từ Worker (chỉ không có pane định giá).
+// Giá trị định giá ÂM được giữ nguyên trên biểu đồ (đường 0 nét đứt); trung vị / phân vị chỉ tính trên các giá trị dương.
+const PREFS_KEY_CHART_PANES = 'ptv1.chartPanes';
+const PREFS_KEY_CHART_RANGE = 'ptv1.chartRange';
+const MKT_PANE_DEFS = [
+  { id: 'pe',   grp: 'val',  label: 'P/E',            color: '#9181f0', unit: 'x' },
+  { id: 'pb',   grp: 'val',  label: 'P/B',            color: '#2ec4e0', unit: 'x' },
+  { id: 'ps',   grp: 'val',  label: 'P/S',            color: '#35c78f', unit: 'x' },
+  { id: 'eveb', grp: 'val',  label: 'EV/EBITDA',      color: '#e6ac4d', unit: 'x' },
+  { id: 'evs',  grp: 'val',  label: 'EV/Sales',       color: '#ee6470', unit: 'x' },
+  { id: 'dy',   grp: 'val',  label: 'Tỷ suất cổ tức', color: '#f08fc0', unit: '%' },
+  { id: 'rsi',  grp: 'tech', label: 'RSI(14)',        color: '#9181f0' },
+  { id: 'macd', grp: 'tech', label: 'MACD(12,26,9)',  color: '#2ec4e0' },
+  { id: 'vol',  grp: 'tech', label: 'Khối lượng',     color: '#8d88a3' },
+];
+mktState.chartPanes = (() => {
+  const v = loadPref(PREFS_KEY_CHART_PANES);
+  return Array.isArray(v) ? v.filter(id => MKT_PANE_DEFS.some(d => d.id === id)) : ['pe', 'rsi'];
+})();
+mktState.chartRange = (() => { const v = loadPref(PREFS_KEY_CHART_RANGE); return ['3M', '6M', '1Y', '3Y', '5Y', 'MAX'].includes(v) ? v : '1Y'; })();
+mktState.stockCache = {};
+
+function mktRangeFrom(lastDate, range) {
+  const m = /^(\d+)([MY])$/.exec(range);
+  if (!m) return null;
+  const d = new Date(lastDate + 'T00:00:00Z');
+  if (m[2] === 'M') d.setUTCMonth(d.getUTCMonth() - Number(m[1]));
+  else d.setUTCFullYear(d.getUTCFullYear() - Number(m[1]));
+  return d.toISOString().slice(0, 10);
+}
+
+function mktMedian(sortedAsc) {
+  const n = sortedAsc.length;
+  if (!n) return null;
+  return n % 2 ? sortedAsc[(n - 1) / 2] : (sortedAsc[n / 2 - 1] + sortedAsc[n / 2]) / 2;
+}
+
+// Ưu tiên file đã lưu; không có thì lấy giá trực tiếp qua Worker (không có định giá)
+async function mktLoadStock(t) {
+  if (mktState.stockCache[t]) return mktState.stockCache[t];
+  let doc = null;
+  try {
+    const r = await fetch(`data/stocks/${t}.json?_=${Date.now()}`);
+    if (r.ok) { const j = await r.json(); if (j?.px?.d?.length) doc = j; }
+  } catch { /* chưa có file */ }
+  let bars, val = null;
+  if (doc) {
+    const p = doc.px;
+    bars = p.d.map((d, i) => ({ date: d, open: p.o[i], high: p.h[i], low: p.l[i], close: p.c[i], volume: p.v[i] }));
+    val = doc.val || null;
+  } else {
+    const res = await mktFetchJson(`${mktWorkerBase()}/api/vnd/prices?code=${t}&from=2018-01-01`, {}, 30000);
+    bars = Array.isArray(res.data) ? res.data : [];
+  }
+  return (mktState.stockCache[t] = { doc, bars, val });
+}
+
+async function renderMktChart(content, t) {
+  const defs = MKT_PANE_DEFS;
+  const chip = (d) => `<button type="button" class="mkt-subtab${mktState.chartPanes.includes(d.id) ? ' active' : ''}" data-pane="${d.id}">${d.label}</button>`;
+  content.innerHTML = `
     <div class="table-panel">
       <div class="table-title">
-        <span>Phân tích kỹ thuật theo ngày — ${mktEsc(t)}</span>
-        <span class="table-hint">Giá điều chỉnh VNDirect (VND)</span>
+        <span>Biểu đồ — ${mktEsc(t)}</span>
+        <span class="table-hint" id="chStatus">Đang tải dữ liệu…</span>
       </div>
       <div class="mkt-toolbar">
-        <input id="techTickerInp" class="mkt-input" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:120px;">
-        <button type="button" class="mkt-btn" id="techGoBtn">Tải nến</button>
+        ${['3M', '6M', '1Y', '3Y', '5Y', 'MAX'].map(r => `<button type="button" class="mkt-subtab${mktState.chartRange === r ? ' active' : ''}" data-range="${r}">${r === 'MAX' ? 'Tối đa' : r}</button>`).join('')}
+        <span style="width:1px; height:22px; background:rgba(255,255,255,.1); margin:0 4px;"></span>
         ${[20, 50, 200].map(p => `<button type="button" class="mkt-subtab${mktState.techSma[p] ? ' active' : ''}" data-sma="${p}">SMA(${p})</button>`).join('')}
       </div>
-      <div id="techStatus" class="mkt-note" style="margin-bottom:8px;"></div>
-      <div id="techCandle" class="mkt-chart-box"></div>
-      <div id="techRsi" class="mkt-chart-sub"></div>
-      <div id="techMacd" class="mkt-chart-sub"></div>
+      <div class="mkt-toolbar" style="margin-top:6px;">
+        <span class="table-hint">Định giá:</span> ${defs.filter(d => d.grp === 'val').map(chip).join('')}
+        <span style="width:1px; height:22px; background:rgba(255,255,255,.1); margin:0 4px;"></span>
+        <span class="table-hint">Chỉ báo:</span> ${defs.filter(d => d.grp === 'tech').map(chip).join('')}
+      </div>
+      <div id="chLegend" class="mkt-note" style="margin:8px 0 4px; min-height:18px;"></div>
+      <div id="chBox"></div>
+      <div id="chExtra"></div>
     </div>`;
 
-  const goFn = () => {
-    const v = document.getElementById('techTickerInp').value.trim().toUpperCase();
-    if (/^[A-Z0-9]{1,10}$/.test(v)) { mktState.ticker = v; renderMktTech(body); }
-  };
-  document.getElementById('techGoBtn').addEventListener('click', goFn);
-  document.getElementById('techTickerInp').addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
-  body.querySelectorAll('[data-sma]').forEach(b => b.addEventListener('click', () => {
-    const p = Number(b.dataset.sma);
-    mktState.techSma[p] = !mktState.techSma[p];
-    renderMktTech(body);
+  const rerender = () => { mktDestroyCharts(); renderMktChart(content, t); };
+  content.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => { mktState.chartRange = b.dataset.range; savePref(PREFS_KEY_CHART_RANGE, mktState.chartRange); rerender(); }));
+  content.querySelectorAll('[data-sma]').forEach(b => b.addEventListener('click', () => { const p = Number(b.dataset.sma); mktState.techSma[p] = !mktState.techSma[p]; rerender(); }));
+  content.querySelectorAll('[data-pane]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.pane;
+    mktState.chartPanes = mktState.chartPanes.includes(id) ? mktState.chartPanes.filter(x => x !== id) : [...mktState.chartPanes, id];
+    savePref(PREFS_KEY_CHART_PANES, mktState.chartPanes);
+    rerender();
   }));
 
-  const stEl = document.getElementById('techStatus');
-  if (!base) {
-    stEl.textContent = 'Chưa cấu hình URL Cloudflare Worker (vào sub-tab Theo dõi để thiết lập).';
-    return;
-  }
-  stEl.textContent = `Đang tải lịch sử giá ${t}…`;
-
-  let bars = mktState.techCache[t];
-  if (!bars) {
-    try {
-      const res = await mktFetchJson(`${base}/api/vnd/prices?code=${t}&from=2023-01-01`);
-      bars = Array.isArray(res.data) ? res.data : [];
-      mktState.techCache[t] = bars;
-    } catch (e) {
-      stEl.textContent = `Lỗi tải giá ${t}: ${e.message}`;
-      return;
-    }
-  }
-  if (mktState.subTab !== 'tech' || mktState.ticker !== t) return;
+  const stEl = document.getElementById('chStatus');
+  let data;
+  try { data = await mktLoadStock(t); } catch (e) { stEl.textContent = `Lỗi tải giá ${t}: ${e.message}`; return; }
+  if (mktState.subTab !== 'stock' || mktState.stockView !== 'chart' || mktState.ticker !== t) return;
+  const { doc, bars, val } = data;
   if (!bars.length) { stEl.textContent = `Không có dữ liệu giá cho ${t}.`; return; }
 
+  const dates = bars.map(b => b.date);
   const closes = bars.map(b => b.close);
-  const rsiVals = calcRSIWilder(closes, 14);
-  const { macd, signal, hist } = calcMACD(closes, 12, 26, 9);
-  const lastRsi = rsiVals[rsiVals.length - 1];
-  stEl.textContent = `${bars.length} phiên · Đóng cửa gần nhất: ${mktFmtNum(closes[closes.length - 1])} VND · RSI(14): ${lastRsi != null ? lastRsi.toFixed(1) : '—'}`;
+  const last = dates[dates.length - 1];
+  stEl.textContent = doc
+    ? `${bars.length} phiên · đã lưu đến ${last} · cập nhật ${doc.updated}`
+    : `${bars.length} phiên · lấy trực tiếp qua Worker (mã chưa được lưu)`;
 
+  // Pane được chọn nhưng không có dữ liệu → bỏ qua, báo lý do bên dưới biểu đồ
+  const missing = [];
+  const panes = [];
+  for (const id of mktState.chartPanes) {
+    const d = defs.find(x => x.id === id);
+    if (!d) continue;
+    if (d.grp === 'val') {
+      const arr = val?.[id];
+      if (!arr || !arr.some(v => v != null)) { missing.push(d.label); continue; }
+    }
+    panes.push(d);
+  }
+  panes.sort((a, b) => defs.indexOf(a) - defs.indexOf(b));
+
+  const MAIN_H = 380, SUB_H = 150;
+  const box = document.getElementById('chBox');
+  box.style.height = (MAIN_H + panes.length * SUB_H + 30) + 'px';
   const LWC = window.LightweightCharts;
-  const commonOpts = {
-    layout: { background: { color: 'transparent' }, textColor: '#8d88a3' },
-    grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
-    rightPriceScale: { borderColor: 'rgba(255,255,255,0.08)' },
-    timeScale: { borderColor: 'rgba(255,255,255,0.08)' },
+  const chart = LWC.createChart(box, {
     autoSize: true,
-  };
-
-  const cMain = LWC.createChart(document.getElementById('techCandle'), commonOpts);
-  mktState.charts.push(cMain);
-  const cs = cMain.addSeries(LWC.CandlestickSeries, {
-    upColor: '#35c78f', downColor: '#ee6470', borderVisible: false,
-    wickUpColor: '#35c78f', wickDownColor: '#ee6470',
+    layout: { background: { color: 'transparent' }, textColor: '#8d88a3', attributionLogo: false,
+      panes: { separatorColor: '#2a2340', separatorHoverColor: 'rgba(145,129,240,.30)', enableResize: true } },
+    grid: { vertLines: { color: 'rgba(255,255,255,0.03)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
+    rightPriceScale: { borderColor: 'rgba(255,255,255,0.08)' },
+    timeScale: { borderColor: 'rgba(255,255,255,0.08)', rightOffset: 3 },
+    crosshair: { mode: LWC.CrosshairMode.Normal },
   });
-  cs.setData(bars.map(b => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close })));
+  mktState.charts.push(chart);
 
+  const readouts = [];   // [{label, at(i), fmt}] — dòng số liệu theo con trỏ
+  const dateIdx = new Map(dates.map((d, i) => [d, i]));
+  const whitespace = (arr, mapFn) => dates.map((d, i) => (arr[i] == null ? { time: d } : mapFn(d, arr[i], i)));
+
+  // Pane 0: nến + SMA + dấu mốc ngày áp dụng BCTC
+  const candles = chart.addSeries(LWC.CandlestickSeries, {
+    upColor: '#35c78f', downColor: '#ee6470', borderVisible: false, wickUpColor: '#35c78f', wickDownColor: '#ee6470',
+  }, 0);
+  candles.setData(bars.map(b => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close })));
   const smaColors = { 20: '#2ec4e0', 50: '#e6ac4d', 200: '#9181f0' };
   for (const p of [20, 50, 200]) {
     if (!mktState.techSma[p]) continue;
     const sma = calcSMA(closes, p);
-    const pts = bars.map((b, i) => (sma[i] !== null ? { time: b.date, value: sma[i] } : null)).filter(Boolean);
-    if (pts.length) {
-      const s = cMain.addSeries(LWC.LineSeries, { color: smaColors[p], lineWidth: 1.5, title: `SMA${p}` });
-      s.setData(pts);
+    const s = chart.addSeries(LWC.LineSeries, { color: smaColors[p], lineWidth: 1.5, title: `SMA${p}`, priceLineVisible: false, lastValueVisible: false }, 0);
+    s.setData(whitespace(sma, (d, v) => ({ time: d, value: v })));
+  }
+  if (doc && typeof LWC.createSeriesMarkers === 'function') {
+    // Chỉ đánh dấu ngày công bố ĐÃ QUAN SÁT/nhập tay; ngày ước lượng không đánh dấu để khỏi tạo cảm giác chính xác
+    // Ngày công bố rơi vào cuối tuần/ngày lễ → đánh dấu ở phiên giao dịch kế tiếp (cũng là phiên đầu tiên áp dụng số liệu mới)
+    const nextBar = (ds) => { const i = dates.findIndex(d => d >= ds); return i < 0 ? null : dates[i]; };
+    const marks = (doc.fin || []).filter(f => f.src !== 'estimated')
+      .map(f => ({ time: nextBar(f.seen), position: 'belowBar', shape: 'arrowUp', color: '#e6ac4d', text: `BCTC Q${f.q}/${String(f.y).slice(2)}` }))
+      .filter(m => m.time)
+      .sort((a, b) => a.time.localeCompare(b.time));
+    if (marks.length) LWC.createSeriesMarkers(candles, marks);
+  }
+  readouts.push({ label: 'Giá', at: i => closes[i], fmt: v => mktFmtNum(v, 0) });
+
+  // Các pane phụ
+  const refLine = (s, price, color) => s.createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+  panes.forEach((d, k) => {
+    const idx = k + 1;
+    const opt = { color: d.color, lineWidth: 2, title: d.label, priceLineVisible: false };
+    if (d.grp === 'val') {
+      const arr = val[d.id];
+      const s = chart.addSeries(LWC.LineSeries, { ...opt, priceFormat: { type: 'custom', minMove: 0.01, formatter: v => mktFmtNum(v, 2) + d.unit } }, idx);
+      s.setData(whitespace(arr, (dt, v) => ({ time: dt, value: v })));
+      if (arr.some(v => v != null && v < 0)) refLine(s, 0, 'rgba(255,255,255,0.35)');
+      readouts.push({ label: d.label, at: i => arr[i], fmt: v => mktFmtNum(v, 2) + d.unit });
+    } else if (d.id === 'rsi') {
+      const rsi = calcRSIWilder(closes, 14);
+      const s = chart.addSeries(LWC.LineSeries, opt, idx);
+      s.setData(whitespace(rsi, (dt, v) => ({ time: dt, value: v })));
+      refLine(s, 70, 'rgba(238,100,112,0.5)'); refLine(s, 30, 'rgba(53,199,143,0.5)');
+      readouts.push({ label: 'RSI', at: i => rsi[i], fmt: v => mktFmtNum(v, 1) });
+    } else if (d.id === 'macd') {
+      const { macd, signal, hist } = calcMACD(closes, 12, 26, 9);
+      const h = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, idx);
+      h.setData(whitespace(hist, (dt, v) => ({ time: dt, value: v, color: v >= 0 ? 'rgba(53,199,143,0.55)' : 'rgba(238,100,112,0.55)' })));
+      const m = chart.addSeries(LWC.LineSeries, { color: '#2ec4e0', lineWidth: 1.5, title: 'MACD', priceLineVisible: false }, idx);
+      m.setData(whitespace(macd, (dt, v) => ({ time: dt, value: v })));
+      const sg = chart.addSeries(LWC.LineSeries, { color: '#e6ac4d', lineWidth: 1.5, title: 'Signal', priceLineVisible: false }, idx);
+      sg.setData(whitespace(signal, (dt, v) => ({ time: dt, value: v })));
+      readouts.push({ label: 'MACD', at: i => macd[i], fmt: v => mktFmtNum(v, 1) });
+    } else if (d.id === 'vol') {
+      const s = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, priceFormat: { type: 'volume' }, title: 'KL' }, idx);
+      s.setData(bars.map((b, i) => ({ time: b.date, value: b.volume || 0, color: b.close >= (i ? bars[i - 1].close : b.close) ? 'rgba(53,199,143,0.5)' : 'rgba(238,100,112,0.5)' })));
+      readouts.push({ label: 'KL', at: i => bars[i].volume, fmt: v => mktFmtNum(v, 0) });
     }
-  }
-  cMain.timeScale().fitContent();
-
-  // RSI(14) Wilder
-  const cRsi = LWC.createChart(document.getElementById('techRsi'), commonOpts);
-  mktState.charts.push(cRsi);
-  const rsiSr = cRsi.addSeries(LWC.LineSeries, { color: '#9181f0', lineWidth: 1.8, title: 'RSI(14)' });
-  rsiSr.setData(bars.map((b, i) => (rsiVals[i] !== null ? { time: b.date, value: rsiVals[i] } : null)).filter(Boolean));
-  rsiSr.createPriceLine({ price: 70, color: 'rgba(238,100,112,0.5)', lineWidth: 1, lineStyle: 2 });
-  rsiSr.createPriceLine({ price: 30, color: 'rgba(53,199,143,0.5)', lineWidth: 1, lineStyle: 2 });
-  cRsi.timeScale().fitContent();
-
-  // MACD(12,26,9)
-  const cMacd = LWC.createChart(document.getElementById('techMacd'), commonOpts);
-  mktState.charts.push(cMacd);
-  const histSr = cMacd.addSeries(LWC.HistogramSeries, { title: 'Hist' });
-  histSr.setData(bars.map((b, i) => (hist[i] !== null ? { time: b.date, value: hist[i], color: hist[i] >= 0 ? 'rgba(53,199,143,0.55)' : 'rgba(238,100,112,0.55)' } : null)).filter(Boolean));
-  const mSr = cMacd.addSeries(LWC.LineSeries, { color: '#2ec4e0', lineWidth: 1.5, title: 'MACD' });
-  mSr.setData(bars.map((b, i) => (macd[i] !== null ? { time: b.date, value: macd[i] } : null)).filter(Boolean));
-  const sSr = cMacd.addSeries(LWC.LineSeries, { color: '#e6ac4d', lineWidth: 1.5, title: 'Signal' });
-  sSr.setData(bars.map((b, i) => (signal[i] !== null ? { time: b.date, value: signal[i] } : null)).filter(Boolean));
-  cMacd.timeScale().fitContent();
-}
-
-// ── G. P/E & P/B theo thời gian ──
-async function renderMktPePb(body) {
-  const t = mktState.ticker || 'FPT';
-  const base = mktWorkerBase();
-  body.innerHTML = `
-    <div class="table-panel">
-      <div class="table-title">
-        <span>Định giá P/E &amp; P/B theo thời gian — ${mktEsc(t)}</span>
-        <div style="display:flex; gap:6px;">
-          ${[['both', 'P/E & P/B'], ['pe', 'Chỉ P/E'], ['pb', 'Chỉ P/B']].map(([m, l]) =>
-            `<button type="button" class="mkt-subtab${mktState.pepbMode === m ? ' active' : ''}" data-pm="${m}">${l}</button>`).join('')}
-        </div>
-      </div>
-      <div class="mkt-toolbar">
-        <input id="pepbTickerInp" class="mkt-input" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:120px;">
-        <button type="button" class="mkt-btn" id="pepbGoBtn">Xem định giá</button>
-      </div>
-      <div id="pepbBody"><div class="empty">Đang tải dữ liệu…</div></div>
-    </div>`;
-
-  const goFn = () => {
-    const v = document.getElementById('pepbTickerInp').value.trim().toUpperCase();
-    if (/^[A-Z0-9]{1,10}$/.test(v)) { mktState.ticker = v; renderMktPePb(body); }
-  };
-  document.getElementById('pepbGoBtn').addEventListener('click', goFn);
-  document.getElementById('pepbTickerInp').addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
-  body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { mktState.pepbMode = b.dataset.pm; renderMktPePb(body); }));
-
-  const out = document.getElementById('pepbBody');
-  if (!base) {
-    out.innerHTML = `<div class="empty">Chưa cấu hình URL Cloudflare Worker (vào sub-tab <b>Theo dõi</b> để thiết lập).</div>`;
-    return;
-  }
-
-  let statsDoc;
-  try {
-    statsDoc = await mktFetchJson(`${base}/api/vci/statistics-financial?ticker=${t}`);
-  } catch (e) {
-    out.innerHTML = `<div class="empty">Không tải được dữ liệu định giá ${mktEsc(t)}: ${mktEsc(e.message)}</div>`;
-    return;
-  }
-  if (mktState.subTab !== 'pepb' || mktState.ticker !== t) return;
-
-  const rows = (Array.isArray(statsDoc?.data) ? statsDoc.data : [])
-    .filter(r => r && r.yearReport && r.quarter)
-    .map(r => {
-      const m = Number(r.quarter) * 3;
-      const d = m === 3 || m === 12 ? 31 : 30;
-      const time = `${r.yearReport}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return { ...r, time };
-    })
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  if (!rows.length) {
-    out.innerHTML = `<div class="empty">Thiếu dữ liệu lịch sử P/E, P/B theo quý cho mã <b>${mktEsc(t)}</b> (không tự suy diễn hoặc tạo dữ liệu giả).</div>`;
-    return;
-  }
-
-  const last = rows[rows.length - 1];
-  out.innerHTML = `
-    <div class="mkt-kv" style="margin-bottom:14px;">
-      <div class="stat"><div class="lbl">P/E gần nhất (Q${mktEsc(last.quarter)}/${mktEsc(last.yearReport)})</div><div class="val">${mktFmtNum(last.pe, 2)}</div></div>
-      <div class="stat"><div class="lbl">P/B gần nhất</div><div class="val">${mktFmtNum(last.pb, 2)}</div></div>
-      <div class="stat"><div class="lbl">ROE</div><div class="val">${last.roe != null ? mktFmtPct(last.roe * 100, 1) : '—'}</div></div>
-      <div class="stat"><div class="lbl">ROA</div><div class="val">${last.roa != null ? mktFmtPct(last.roa * 100, 1) : '—'}</div></div>
-    </div>
-    <div id="pepbChart" class="mkt-chart-box"></div>
-    <p class="mkt-note">Nguồn: Vietcap IQ (<code>statistics-financial</code>, <code>RATIO_TTM</code> theo quý). Công thức: P/E = Vốn hoá / LNST 4 quý gần nhất (TTM); P/B = Vốn hoá / Vốn chủ sở hữu gần nhất.</p>`;
-
-  const LWC = window.LightweightCharts;
-  const dual = mktState.pepbMode === 'both';
-  const chart = LWC.createChart(document.getElementById('pepbChart'), {
-    layout: { background: { color: 'transparent' }, textColor: '#8d88a3' },
-    grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
-    rightPriceScale: { visible: true, borderColor: 'rgba(255,255,255,0.08)' },
-    leftPriceScale: { visible: dual, borderColor: 'rgba(255,255,255,0.08)' },
-    timeScale: { borderColor: 'rgba(255,255,255,0.08)' },
-    autoSize: true,
   });
-  mktState.charts.push(chart);
 
-  if (mktState.pepbMode === 'both' || mktState.pepbMode === 'pe') {
-    const pePts = rows.filter(r => r.pe != null && Number.isFinite(Number(r.pe))).map(r => ({ time: r.time, value: Number(r.pe) }));
-    if (pePts.length) {
-      const s = chart.addSeries(LWC.LineSeries, { color: '#9181f0', lineWidth: 2, priceScaleId: 'right', title: 'P/E' });
-      s.setData(pePts);
-    }
-  }
-  if (mktState.pepbMode === 'both' || mktState.pepbMode === 'pb') {
-    const pbPts = rows.filter(r => r.pb != null && Number.isFinite(Number(r.pb))).map(r => ({ time: r.time, value: Number(r.pb) }));
-    if (pbPts.length) {
-      const s = chart.addSeries(LWC.LineSeries, { color: '#2ec4e0', lineWidth: 2, priceScaleId: dual ? 'left' : 'right', title: 'P/B' });
-      s.setData(pbPts);
-    }
-  }
-  chart.timeScale().fitContent();
+  try {
+    const ps = chart.panes();
+    ps[0].setHeight(MAIN_H);
+    for (let i = 1; i < ps.length; i++) ps[i].setHeight(SUB_H);
+  } catch { /* phiên bản thư viện không hỗ trợ setHeight → dùng chia đều mặc định */ }
+
+  const from = mktState.chartRange === 'MAX' ? null : mktRangeFrom(last, mktState.chartRange);
+  if (from && from > dates[0]) chart.timeScale().setVisibleRange({ from, to: last }); else chart.timeScale().fitContent();
+
+  // Dòng số liệu theo con trỏ (giống legend TradingView)
+  const legend = document.getElementById('chLegend');
+  const fmtLegend = (param) => {
+    const i = param?.time ? dateIdx.get(param.time) : dates.length - 1;
+    if (i === undefined) return;
+    const date = dates[i];
+    const items = readouts.map(r => {
+      const v = r.at(i);
+      return v == null ? null : `<span style="margin-right:14px;"><span style="color:var(--muted)">${r.label}</span> <b>${r.fmt(v)}</b></span>`;
+    }).filter(Boolean);
+    legend.innerHTML = `<span style="margin-right:14px;">${date}</span>${items.join('')}`;
+  };
+  chart.subscribeCrosshairMove(fmtLegend);
+  fmtLegend(null);
+
+  // Thống kê các chỉ số định giá trong khoảng đang xem (chỉ giá trị dương) + số liệu BCTC đã dùng
+  const i0 = from ? Math.max(0, dates.findIndex(d => d >= from)) : 0;
+  const valPanes = panes.filter(d => d.grp === 'val');
+  const statRows = valPanes.map(d => {
+    const arr = val[d.id].slice(i0);
+    const cur = [...arr].reverse().find(v => v != null);
+    const pos = arr.filter(v => v != null && v > 0).sort((a, b) => a - b);
+    const neg = arr.filter(v => v != null && v < 0).length;
+    const nn = arr.filter(v => v != null).length;
+    const pct = (cur != null && cur > 0 && pos.length) ? (pos.filter(x => x <= cur).length / pos.length) * 100 : null;
+    const f = v => (v == null ? '—' : mktFmtNum(v, 2) + d.unit);
+    return `<tr><td style="text-align:left;">${d.label}</td><td>${f(cur)}</td><td>${f(mktMedian(pos))}</td><td>${f(pos[0])}</td><td>${f(pos[pos.length - 1])}</td><td>${pct == null ? '—' : pct.toFixed(0) + '%'}</td><td>${nn ? Math.round(neg / nn * 100) + '%' : '—'}</td></tr>`;
+  }).join('');
+
+  const bn = x => (x == null ? '—' : mktFmtNum(x / 1e9, 0));
+  const srcLbl = { observed: 'đã quan sát', manual: 'nhập tay', estimated: 'ước lượng (+45 ngày)' };
+  const finRows = doc ? (doc.fin || []).slice(-14).reverse().map(f => `<tr>
+      <td style="text-align:left;">Q${f.q}/${f.y}</td><td>${bn(f.np)}</td><td>${bn(f.rev)}</td><td>${bn(f.eq)}</td>
+      <td>${bn(f.debt)}</td><td>${bn(f.cash)}</td><td>${mktEsc(f.seen)}</td><td style="text-align:left;">${srcLbl[f.src] || mktEsc(f.src)}</td></tr>`).join('') : '';
+
+  const notes = [];
+  if (!doc && mktState.chartPanes.some(id => defs.find(d => d.id === id)?.grp === 'val'))
+    notes.push(`${mktEsc(t)} chưa được lưu nên chưa có pane định giá. Thêm mã vào <code>data/stocks/tickers.txt</code> rồi chạy workflow <b>Update Stocks</b>.`);
+  else if (missing.length)
+    notes.push(`Không có dữ liệu ${mktEsc(missing.join(', '))} cho ${mktEsc(t)} (thiếu chỉ tiêu trong BCTC, hoặc không áp dụng với ngân hàng/chứng khoán/bảo hiểm).`);
+
+  document.getElementById('chExtra').innerHTML = `
+    ${notes.map(n => `<p class="mkt-note" style="color:var(--warn, #e6ac4d);">${n}</p>`).join('')}
+    ${statRows ? `<div class="table-scroll" style="margin-top:12px;"><table class="mkt-table">
+      <thead><tr><th style="text-align:left;">Chỉ số (khoảng đang xem)</th><th>Hiện tại</th><th>Trung vị</th><th>Thấp</th><th>Cao</th><th>Phân vị</th><th>Số ngày âm</th></tr></thead>
+      <tbody>${statRows}</tbody></table></div>` : ''}
+    <p class="mkt-note">
+      Giá trị định giá <b>âm được giữ nguyên</b> (lỗ, vốn chủ âm, EBITDA âm); trung vị / thấp / cao / phân vị chỉ tính trên giá trị dương. Vốn hoá = giá đóng cửa chưa điều chỉnh × số cổ phiếu.
+      P/E, P/S, EV/EBITDA, EV/Sales dùng 4 quý gần nhất đã công bố (TTM); EV = vốn hoá + nợ vay + lợi ích CĐKKS − tiền và đầu tư ngắn hạn.
+      Tỷ suất cổ tức = cổ tức <b>đã chi trả</b> 4 quý (từ lưu chuyển tiền tệ) ÷ vốn hoá. BCTC được áp dụng từ <b>ngày bot phát hiện</b> (mũi tên vàng trên biểu đồ);
+      số liệu có sẵn trước khi bắt đầu theo dõi chỉ có ngày ước lượng cuối quý + 45 ngày.
+    </p>
+    ${finRows ? `<details style="margin-top:10px;">
+      <summary style="cursor:pointer; font-size:13px; color:var(--muted);">Số liệu BCTC quý đã lưu (tỷ đồng) và ngày bắt đầu áp dụng</summary>
+      <div class="table-scroll" style="max-height:340px; margin-top:8px;"><table class="mkt-table">
+        <thead><tr><th style="text-align:left;">Quý</th><th>LNST mẹ</th><th>Doanh thu</th><th>Vốn chủ SH</th><th>Nợ vay</th><th>Tiền + ĐT ngắn hạn</th><th>Áp dụng từ</th><th style="text-align:left;">Nguồn ngày</th></tr></thead>
+        <tbody>${finRows}</tbody></table></div>
+    </details>` : ''}`;
 }
 
 // ── ĐIỀU HƯỚNG TRANG (Tổng quan / Tin tức / Bảng dữ liệu / Phân tích doanh nghiệp / Thị trường) ──
@@ -3673,6 +3658,7 @@ function initPageTabs() {
     if (name === 'company') ensureCompanyData();
     if (name === 'news') ensureNewsData();
     if (name === 'market') ensureMarketData();
+    window.scrollTo(0, 0);
   }
 
   const validPages = ['overview', 'news', 'table', 'company', 'market'];

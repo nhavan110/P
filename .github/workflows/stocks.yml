@@ -1,0 +1,98 @@
+name: Update Stocks
+
+# Chạy mỗi ngày giao dịch sau giờ đóng cửa: lấy giá + BCTC quý, NỐI vào data/stocks/<MÃ>.json, tính lại định giá.
+# Nếu có BCTC mới (hoặc số liệu quý cũ bị sửa) thì ngày chạy chính là ngày bắt đầu áp dụng cho P/E, P/B, EV/EBITDA...
+# 10:30 UTC = 17:30 giờ VN, thứ Hai đến thứ Sáu. Bấm "Run workflow" để chạy tay bất cứ lúc nào
+# (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố sau 17:30).
+
+on:
+  schedule:
+    - cron: '30 10 * * 1-5'
+  workflow_dispatch: {}
+
+concurrency:
+  group: update-stocks
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  stocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Kiểm thử công thức (offline)
+        run: python market/test_stock_store.py
+
+      - name: Fetch prices + financials -> data/stocks/
+        run: python market/fetch_stocks.py | tee stocks_run.log
+
+      - name: Run summary
+        if: always()
+        run: |
+          { echo '### Update Stocks'; echo '```'; cat stocks_run.log 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit and push
+        run: |
+          git config user.name "portfolio-bot"
+          git config user.email "actions@github.com"
+          git add data/stocks/
+          git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
+          git commit -m "Auto update stocks $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
+          done
+          echo "Push thất bại sau 4 lần"; exit 1
+
+  build-site:
+    needs: stocks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Checkout latest data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Assemble site
+        run: bash scripts/assemble_site.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

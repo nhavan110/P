@@ -165,8 +165,10 @@ function normalizeVndPrices(payload) {
       const high = r.adHigh ?? r.high ?? close;
       const low = r.adLow ?? r.low ?? close;
       if (!r.date || close == null) return null;
+      const rawClose = r.close ?? close; // giá đóng cửa CHƯA điều chỉnh (dùng tính vốn hoá lịch sử)
       return {
         date: r.date,
+        rawClose: Math.round(Number(rawClose) * mul),
         open: Math.round(Number(open) * mul),
         high: Math.round(Number(high) * mul),
         low: Math.round(Number(low) * mul),
@@ -186,6 +188,127 @@ async function fetchWithTimeout(url, options, timeoutMs = 15000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ── Dữ liệu đầu vào tính P/E, P/B theo ngày (BCTC quý từ Vietcap IQ) ──
+const VAL_TTL = CACHE_TTL_PROFILE;
+
+// Gọi Vietcap IQ tuần tự, giãn cách >= 3 giây; trả về phần `data` của phong bì {successful, data}
+async function vciGetData(targetUrl) {
+  const now = Date.now();
+  const wait = VCI_MIN_GAP_MS - (now - lastVciUpstreamAt);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastVciUpstreamAt = Date.now();
+  const res = await fetchWithTimeout(targetUrl, {
+    headers: {
+      'User-Agent': 'P-market-worker/1.0',
+      'Accept': 'application/json',
+      'Referer': VCI_ORIGIN,
+      'Origin': VCI_ORIGIN,
+    },
+  }, 20000);
+  if (!res.ok) throw new Error(`Vietcap IQ trả HTTP ${res.status}`);
+  const json = await res.json();
+  if (!json || json.successful !== true) throw new Error('Vietcap IQ trả phản hồi không hợp lệ');
+  return json.data || {};
+}
+
+// Đọc giá trị theo mã chỉ tiêu, không phân biệt hoa/thường (Vietcap có lúc trả bsa78, có lúc BSA78)
+function pickNum(rec, code) {
+  if (!rec) return null;
+  const v = rec[code] ?? rec[code.toLowerCase()] ?? rec[code.toUpperCase()];
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function quarterRecords(section) {
+  const out = new Map();
+  for (const rec of (Array.isArray(section?.quarters) ? section.quarters : [])) {
+    const y = rec?.yearReport;
+    const q = rec?.lengthReport ?? rec?.quarterReport;
+    if (!Number.isInteger(y) || !(q >= 1 && q <= 4)) continue; // bỏ dòng năm (lengthReport = 5)
+    out.set(`${y}-${q}`, rec);
+  }
+  return out;
+}
+
+function buildValuationInputs(ticker, metrics, isDoc, bsDoc) {
+  // Khoản mục "Lợi ích cổ đông không kiểm soát / thiểu số" nhận theo tên (mã khác nhau giữa doanh nghiệp / ngân hàng / chứng khoán / bảo hiểm).
+  // Bỏ dòng "(trước 2015)" vì giai đoạn đó khoản này nằm NGOÀI vốn chủ sở hữu.
+  const bsMetrics = Array.isArray(metrics?.BALANCE_SHEET) ? metrics.BALANCE_SHEET : [];
+  const miCand = bsMetrics.filter((m) => {
+    const t = String(m?.titleVi || '').normalize('NFC');
+    return m?.field && /lợi ích.*(thiểu số|không kiểm soát)/i.test(t) && !/trước\s*20\d\d/i.test(t);
+  });
+  const miSet = new Set(miCand.map((m) => String(m.field).toLowerCase()));
+  // Nếu một dòng là con của dòng khác trong cùng nhóm thì chỉ giữ dòng cha (tránh cộng trùng)
+  const miFields = miCand
+    .filter((m) => !miSet.has(String(m.parent || '').toLowerCase()))
+    .map((m) => String(m.field));
+
+  const isRecs = quarterRecords(isDoc);
+  const bsRecs = quarterRecords(bsDoc);
+  const keys = Array.from(new Set([...isRecs.keys(), ...bsRecs.keys()]));
+  const quarters = [];
+  for (const k of keys) {
+    const [y, q] = k.split('-').map(Number);
+    const isR = isRecs.get(k);
+    const bsR = bsRecs.get(k);
+    const np = pickNum(isR, 'isa22');          // LNST của cổ đông công ty mẹ (mọi loại hình)
+    const eq = pickNum(bsR, 'bsa78');          // Vốn chủ sở hữu (đã gồm lợi ích CĐKKS)
+    let mi = 0;
+    for (const f of miFields) mi += pickNum(bsR, f) || 0;
+    if (eq !== null && (mi < 0 || mi > eq)) mi = 0; // dữ liệu bất thường → không trừ
+    // Vốn góp cổ phiếu phổ thông (doanh nghiệp: bsa175; ngân hàng/chứng khoán/bảo hiểm: bsa80 vốn điều lệ / vốn góp)
+    const cap = pickNum(bsR, 'bsa175') || pickNum(bsR, 'bsa80');
+    if (np === null && eq === null) continue;
+    quarters.push({ y, q, np, eq, mi, cap });
+  }
+  quarters.sort((a, b) => a.y - b.y || a.q - b.q);
+  return { ticker, par: 10000, miFields, quarters };
+}
+
+async function handleValuationInputs(url, allowOrigin) {
+  if (url.searchParams.get('ticker') === null) {
+    return jsonResponse({ error: 'Thiếu tham số ticker' }, 400, allowOrigin);
+  }
+  const ticker = sanitizeTicker(url.searchParams.get('ticker'));
+  if (!ticker) return jsonResponse({ error: 'Mã CK không hợp lệ' }, 400, allowOrigin);
+
+  const cache = caches.default;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    return new Response(await cached.text(), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Cache': 'HIT', ...corsHeaders(allowOrigin) },
+    });
+  }
+
+  let out;
+  try {
+    const base = `${VCI_BASE}/${ticker}/financial-statement`;
+    const metrics = await vciGetData(`${base}/metrics`);
+    const isDoc = await vciGetData(`${base}?section=INCOME_STATEMENT`);
+    const bsDoc = await vciGetData(`${base}?section=BALANCE_SHEET`);
+    out = buildValuationInputs(ticker, metrics, isDoc, bsDoc);
+  } catch (err) {
+    return jsonResponse({ error: `Không lấy được BCTC ${ticker}: ${err.message || err.name}` }, 502, allowOrigin);
+  }
+  if (!out.quarters.length) {
+    return jsonResponse({ error: `Vietcap IQ không có BCTC quý cho ${ticker}` }, 502, allowOrigin);
+  }
+
+  const bodyText = JSON.stringify(out);
+  await cache.put(cacheKey, new Response(bodyText, {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${VAL_TTL}` },
+  }));
+  return new Response(bodyText, {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Cache': 'MISS', ...corsHeaders(allowOrigin) },
+  });
 }
 
 async function handleProxy(request, url, allowOrigin) {
@@ -334,6 +457,10 @@ export default {
     }
     if (url.pathname === '/api/watchlist') {
       return handleWatchlist(request, env, allowOrigin);
+    }
+    if (url.pathname === '/api/vci/valuation-inputs') {
+      if (request.method !== 'GET') return jsonResponse({ error: 'Chỉ hỗ trợ GET' }, 405, allowOrigin);
+      return handleValuationInputs(url, allowOrigin);
     }
     if (url.pathname.startsWith('/api/vnd/') || url.pathname.startsWith('/api/vci/')) {
       return handleProxy(request, url, allowOrigin);

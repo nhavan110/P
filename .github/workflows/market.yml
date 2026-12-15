@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Fetch market data (SSI, FRED)
+      - name: Fetch market data (SSI baskets, FRED)
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python market/fetch_market.py
