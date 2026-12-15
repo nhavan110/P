@@ -3378,6 +3378,15 @@ async function renderMktMacro(body) {
 // Giá trị định giá ÂM được giữ nguyên trên biểu đồ (đường 0 nét đứt); trung vị / phân vị chỉ tính trên các giá trị dương.
 const PREFS_KEY_CHART_PANES = 'ptv1.chartPanes';
 const PREFS_KEY_CHART_RANGE = 'ptv1.chartRange';
+const PREFS_KEY_CHART_TF = 'ptv1.chartTf';
+// Chu kỳ mỗi cột (nến): 1 ngày / 1 tháng / 3 tháng (quý) / 6 tháng / 1 năm — gộp theo lịch
+const MKT_TF_DEFS = [
+  { id: 'D',  label: '1 ngày' },
+  { id: '1M', label: '1 tháng' },
+  { id: '3M', label: '3 tháng' },
+  { id: '6M', label: '6 tháng' },
+  { id: '1Y', label: '1 năm' },
+];
 const MKT_PANE_DEFS = [
   { id: 'pe',   grp: 'val',  label: 'P/E',            color: '#9181f0', unit: 'x' },
   { id: 'pb',   grp: 'val',  label: 'P/B',            color: '#2ec4e0', unit: 'x' },
@@ -3394,7 +3403,49 @@ mktState.chartPanes = (() => {
   return Array.isArray(v) ? v.filter(id => MKT_PANE_DEFS.some(d => d.id === id)) : ['pe', 'rsi'];
 })();
 mktState.chartRange = (() => { const v = loadPref(PREFS_KEY_CHART_RANGE); return ['3M', '6M', '1Y', '3Y', '5Y', 'MAX'].includes(v) ? v : '1Y'; })();
+mktState.chartTf = (() => { const v = loadPref(PREFS_KEY_CHART_TF); return MKT_TF_DEFS.some(d => d.id === v) ? v : 'D'; })();
 mktState.stockCache = {};
+
+function mktTfKey(date, tf) {
+  const y = date.slice(0, 4), m = Number(date.slice(5, 7));
+  if (tf === '1M') return y + '-' + m;
+  if (tf === '3M') return y + '-Q' + Math.ceil(m / 3);
+  if (tf === '6M') return y + '-H' + Math.ceil(m / 6);
+  if (tf === '1Y') return y;
+  return date;
+}
+
+// Gộp nến ngày thành nến tuần/tháng/quý/...: mở = phiên đầu, đóng = phiên cuối, cao/thấp = max/min, KL = tổng.
+// Chuỗi định giá lấy giá trị cuối cùng có dữ liệu trong kỳ. time = phiên đầu kỳ, endDate = phiên cuối kỳ.
+function mktAggregate(bars, val, tf) {
+  if (tf === 'D') return { bars: bars.map(b => ({ ...b, endDate: b.date })), val };
+  const out = [], groups = [];
+  let key = null;
+  bars.forEach((b, i) => {
+    const k = mktTfKey(b.date, tf);
+    if (k !== key) {
+      key = k;
+      out.push({ date: b.date, endDate: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 });
+      groups.push([i, i]);
+    } else {
+      const g = out[out.length - 1];
+      g.endDate = b.date; g.close = b.close; g.volume += b.volume || 0;
+      if (b.high > g.high) g.high = b.high;
+      if (b.low < g.low) g.low = b.low;
+      groups[groups.length - 1][1] = i;
+    }
+  });
+  let vAgg = null;
+  if (val) {
+    vAgg = {};
+    for (const id of Object.keys(val)) {
+      const arr = val[id];
+      if (!Array.isArray(arr)) { vAgg[id] = arr; continue; }
+      vAgg[id] = groups.map(([a, z]) => { for (let i = z; i >= a; i--) if (arr[i] != null) return arr[i]; return null; });
+    }
+  }
+  return { bars: out, val: vAgg };
+}
 
 function mktRangeFrom(lastDate, range) {
   const m = /^(\d+)([MY])$/.exec(range);
@@ -3446,6 +3497,9 @@ async function renderMktChart(content, t) {
         ${[20, 50, 200].map(p => `<button type="button" class="mkt-subtab${mktState.techSma[p] ? ' active' : ''}" data-sma="${p}">SMA(${p})</button>`).join('')}
       </div>
       <div class="mkt-toolbar" style="margin-top:6px;">
+        <span class="table-hint">Mỗi cột:</span> ${MKT_TF_DEFS.map(d => `<button type="button" class="mkt-subtab${mktState.chartTf === d.id ? ' active' : ''}" data-tf="${d.id}">${d.label}</button>`).join('')}
+      </div>
+      <div class="mkt-toolbar" style="margin-top:6px;">
         <span class="table-hint">Định giá:</span> ${defs.filter(d => d.grp === 'val').map(chip).join('')}
         <span style="width:1px; height:22px; background:rgba(255,255,255,.1); margin:0 4px;"></span>
         <span class="table-hint">Chỉ báo:</span> ${defs.filter(d => d.grp === 'tech').map(chip).join('')}
@@ -3457,6 +3511,7 @@ async function renderMktChart(content, t) {
 
   const rerender = () => { mktDestroyCharts(); renderMktChart(content, t); };
   content.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => { mktState.chartRange = b.dataset.range; savePref(PREFS_KEY_CHART_RANGE, mktState.chartRange); rerender(); }));
+  content.querySelectorAll('[data-tf]').forEach(b => b.addEventListener('click', () => { mktState.chartTf = b.dataset.tf; savePref(PREFS_KEY_CHART_TF, mktState.chartTf); rerender(); }));
   content.querySelectorAll('[data-sma]').forEach(b => b.addEventListener('click', () => { const p = Number(b.dataset.sma); mktState.techSma[p] = !mktState.techSma[p]; rerender(); }));
   content.querySelectorAll('[data-pane]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.pane;
@@ -3469,15 +3524,20 @@ async function renderMktChart(content, t) {
   let data;
   try { data = await mktLoadStock(t); } catch (e) { stEl.textContent = `Lỗi tải giá ${t}: ${e.message}`; return; }
   if (mktState.subTab !== 'stock' || mktState.stockView !== 'chart' || mktState.ticker !== t) return;
-  const { doc, bars, val } = data;
-  if (!bars.length) { stEl.textContent = `Không có dữ liệu giá cho ${t}.`; return; }
+  const { doc, bars: rawBars, val: rawVal } = data;
+  if (!rawBars.length) { stEl.textContent = `Không có dữ liệu giá cho ${t}.`; return; }
+  const rawDates = rawBars.map(b => b.date);
+  const rawLast = rawDates[rawDates.length - 1];
+  stEl.textContent = doc
+    ? `${rawBars.length} phiên · đã lưu đến ${rawLast} · cập nhật ${doc.updated}`
+    : `${rawBars.length} phiên · lấy trực tiếp qua Worker (mã chưa được lưu)`;
 
+  // Gộp theo chu kỳ đã chọn; RSI/MACD/SMA tính trên các cột đã gộp (như TradingView)
+  const { bars, val } = mktAggregate(rawBars, rawVal, mktState.chartTf);
   const dates = bars.map(b => b.date);
+  const endDates = bars.map(b => b.endDate);
   const closes = bars.map(b => b.close);
   const last = dates[dates.length - 1];
-  stEl.textContent = doc
-    ? `${bars.length} phiên · đã lưu đến ${last} · cập nhật ${doc.updated}`
-    : `${bars.length} phiên · lấy trực tiếp qua Worker (mã chưa được lưu)`;
 
   // Pane được chọn nhưng không có dữ liệu → bỏ qua, báo lý do bên dưới biểu đồ
   const missing = [];
@@ -3486,7 +3546,7 @@ async function renderMktChart(content, t) {
     const d = defs.find(x => x.id === id);
     if (!d) continue;
     if (d.grp === 'val') {
-      const arr = val?.[id];
+      const arr = rawVal?.[id];
       if (!arr || !arr.some(v => v != null)) { missing.push(d.label); continue; }
     }
     panes.push(d);
@@ -3527,7 +3587,7 @@ async function renderMktChart(content, t) {
   if (doc && typeof LWC.createSeriesMarkers === 'function') {
     // Chỉ đánh dấu ngày công bố ĐÃ QUAN SÁT/nhập tay; ngày ước lượng không đánh dấu để khỏi tạo cảm giác chính xác
     // Ngày công bố rơi vào cuối tuần/ngày lễ → đánh dấu ở phiên giao dịch kế tiếp (cũng là phiên đầu tiên áp dụng số liệu mới)
-    const nextBar = (ds) => { const i = dates.findIndex(d => d >= ds); return i < 0 ? null : dates[i]; };
+    const nextBar = (ds) => { const i = endDates.findIndex(d => d >= ds); return i < 0 ? null : dates[i]; };
     const marks = (doc.fin || []).filter(f => f.src !== 'estimated')
       .map(f => ({ time: nextBar(f.seen), position: 'belowBar', shape: 'arrowUp', color: '#e6ac4d', text: `BCTC Q${f.q}/${String(f.y).slice(2)}` }))
       .filter(m => m.time)
@@ -3575,8 +3635,10 @@ async function renderMktChart(content, t) {
     for (let i = 1; i < ps.length; i++) ps[i].setHeight(SUB_H);
   } catch { /* phiên bản thư viện không hỗ trợ setHeight → dùng chia đều mặc định */ }
 
-  const from = mktState.chartRange === 'MAX' ? null : mktRangeFrom(last, mktState.chartRange);
-  if (from && from > dates[0]) chart.timeScale().setVisibleRange({ from, to: last }); else chart.timeScale().fitContent();
+  const from = mktState.chartRange === 'MAX' ? null : mktRangeFrom(rawLast, mktState.chartRange);
+  // Khoảng xem quá ngắn so với chu kỳ cột (vd 3M với cột 1 năm) → hiển thị toàn bộ cho đủ cột
+  const visBars = from ? dates.filter(d => d >= from).length : dates.length;
+  if (from && from > dates[0] && visBars >= 8) chart.timeScale().setVisibleRange({ from, to: last }); else chart.timeScale().fitContent();
 
   // Dòng số liệu theo con trỏ (giống legend TradingView)
   const legend = document.getElementById('chLegend');
@@ -3588,16 +3650,17 @@ async function renderMktChart(content, t) {
       const v = r.at(i);
       return v == null ? null : `<span style="margin-right:14px;"><span style="color:var(--muted)">${r.label}</span> <b>${r.fmt(v)}</b></span>`;
     }).filter(Boolean);
-    legend.innerHTML = `<span style="margin-right:14px;">${date}</span>${items.join('')}`;
+    const span = (mktState.chartTf !== 'D' && endDates[i] !== date) ? `${date} → ${endDates[i]}` : date;
+    legend.innerHTML = `<span style="margin-right:14px;">${span}</span>${items.join('')}`;
   };
   chart.subscribeCrosshairMove(fmtLegend);
   fmtLegend(null);
 
   // Thống kê các chỉ số định giá trong khoảng đang xem (chỉ giá trị dương) + số liệu BCTC đã dùng
-  const i0 = from ? Math.max(0, dates.findIndex(d => d >= from)) : 0;
+  const i0 = from ? Math.max(0, rawDates.findIndex(d => d >= from)) : 0;
   const valPanes = panes.filter(d => d.grp === 'val');
   const statRows = valPanes.map(d => {
-    const arr = val[d.id].slice(i0);
+    const arr = rawVal[d.id].slice(i0);
     const cur = [...arr].reverse().find(v => v != null);
     const pos = arr.filter(v => v != null && v > 0).sort((a, b) => a - b);
     const neg = arr.filter(v => v != null && v < 0).length;
