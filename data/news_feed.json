@@ -1,12 +1,24 @@
 {
- "generated_at": "2026-12-15T18:12+07:00",
+ "generated_at": "2026-12-15T19:25+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "Việt Nam - Hoa Kỳ kết thúc đàm phán Hiệp định Thương mại đối ứng, có thể tác động tích cực tới kinh tế năm 2027.",
-  "TCB chi hơn 306 tỷ đồng triển khai AI, trong khi HPG dự kiến bao tiêu 3,5-4 triệu tấn quặng sắt mỗi năm.",
-  "Nợ xấu ngân hàng có thể đạt đỉnh giữa năm sau, còn giá vàng giảm sâu có thể tác động tới PNJ."
+  "TCB chi hơn 306 tỷ đồng trong 5 năm triển khai AI, còn MBB dự kiến lợi nhuận năm 2027 tăng 18%.",
+  "Nợ xấu ngân hàng có thể đạt đỉnh vào giữa năm sau, có thể tác động tới TCB và MBB.",
+  "HPG bao tiêu 3,5-4 triệu tấn quặng sắt mỗi năm; giá vàng giảm sâu có thể ảnh hưởng PNJ."
  ],
  "highlights": [
+  {
+   "id": "892dff3f1b38",
+   "stars": 5,
+   "section": "crypto",
+   "title": "200 tỷ USD bốc hơi khỏi crypto, Bitcoin thủng mốc 44.000 USD",
+   "source": "24HMoney",
+   "time": "2026-12-15T18:20+07:00",
+   "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQQWIyNVlSLVhTVGFpLVJjamcyYjNpVGxIcVo5SVQ3VmVfN2pDbnNVVU5XRXZrenhUcU9MNDE1RzZqb292MUZfZmR3VTYxMzRPejJXMHg5OVlvc0g3WnVDZ25aR3hId2wwZXpqbkxyWjhFel9nZjhNbjVybllXU2pHWlJUSFZvLWZabFNPV1JNSFg5RE9fVzh0bkc1UDIwNWZ3bDlR?oc=5",
+   "ctx": "Thị trường crypto bốc hơi 200 tỷ USD khi Bitcoin thủng mốc 44.000 USD.",
+   "tickers": [],
+   "n_sources": 1
+  },
   {
    "id": "eb6c3e679354",
    "stars": 5,
@@ -15,7 +27,7 @@
    "source": "CafeF - Vĩ mô",
    "time": "2026-12-15T12:18+07:00",
    "url": "https://cafef.vn/viet-nam-hoa-ky-ky-ket-tuyen-bo-chung-ket-thuc-dam-phan-hiep-dinh-thuong-mai-doi-ung-co-the-tac-dong-den-kinh-te-viet-nam-ra-sao-trong-nam-2027-188261215121900849.chn",
-   "ctx": "Việt Nam và Hoa Kỳ kết thúc đàm phán Hiệp định Thương mại đối ứng, có thể tác động tới kinh tế Việt Nam năm 2027.",
+   "ctx": "Việt Nam và Hoa Kỳ kết thúc đàm phán Hiệp định Thương mại đối ứng, có thể tác động kinh tế năm 2027.",
    "tickers": [],
    "n_sources": 3
   },
@@ -27,7 +39,7 @@
    "source": "Reuters",
    "time": "2026-12-13T22:57+07:00",
    "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNY3Fra2lfZkx4YU5Ub3JwNUIwSDhMXzhFR1dTYkc5cC1tWnBQWUkzcHFxclcyVUt5azhTTXdOdGpJQkpPMXBTLTFiak5HYmlTM1lmanZkSGhaMkxuZHJEaFBHZEUxMTB2bG1PdGJha3YtZ0FVQ2NjSnFYQVdxclFXSG9yMTN3M19UNTdncFV6RzVwUVhEOWZaWnl4WXBqbEZ6MmRHODlsNmFhblFoaUVudDk3WGExd1lrdGRR?oc=5",
-   "ctx": "Thông tin Việt Nam cắt giảm thuế hàng công nghiệp Mỹ về 0% có thể tác động tới môi trường thương mại chung.",
+   "ctx": "Mỹ cho biết Việt Nam sẽ đưa thuế nhập khẩu hàng công nghiệp Mỹ về 0%.",
    "tickers": [],
    "n_sources": 1
   },
@@ -39,7 +51,7 @@
    "source": "VnEconomy",
    "time": "2026-12-09T08:49+07:00",
    "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPSWVtUmZKNVVwaXJOal9faFJ0N2pnemRHV3dDUjJZaV9nY3BsMlBRTkhldHVQYmlTOF83YXAyR2NwVzF2WHhrNFFJazU2ejJPbjR4dkFpMzcweVZpOWJDODdwMnhvRzFTd0pQVHdMbnE1UzJMQlpiM2c2cXZobFJxMng4VUl6ZlZmTnR4Zi1B?oc=5",
-   "ctx": "PNJ triển khai chương trình chuyển đổi quyền lợi mới, có thể tác động tới hoạt động kinh doanh của doanh nghiệp.",
+   "ctx": "PNJ công bố triển khai chương trình chuyển đổi quyền lợi mới cho khách hàng.",
    "tickers": [
     "PNJ"
    ],
@@ -53,23 +65,11 @@
    "source": "VnExpress - Kinh doanh",
    "time": "2026-12-15T13:37+07:00",
    "url": "https://vnexpress.net/techcombank-chi-300-ty-cho-cong-ty-ai-do-pham-hy-hieu-lam-ceo-5156334.html",
-   "ctx": "TCB dự kiến chi hơn 306 tỷ đồng trong 5 năm cho công ty AI, có thể tác động tới cổ phiếu TCB.",
+   "ctx": "TCB dự kiến chi hơn 306 tỷ đồng trong 5 năm cho AI, có thể hỗ trợ chuyển đổi số.",
    "tickers": [
     "TCB"
    ],
    "n_sources": 2
-  },
-  {
-   "id": "f5bd45cdbcde",
-   "stars": 4,
-   "section": "vn_vi_mo",
-   "title": "'Siết' giới hạn đầu tư trái phiếu: Các công ty chứng khoán đang rót vốn ra sao?",
-   "source": "CafeF - Chứng khoán",
-   "time": "2026-12-14T17:40+07:00",
-   "url": "https://cafef.vn/siet-gioi-han-dau-tu-trai-phieu-cac-cong-ty-chung-khoan-dang-rot-von-ra-sao-188261214170105024.chn",
-   "ctx": "Đề xuất siết giới hạn đầu tư trái phiếu tại công ty chứng khoán có thể tác động tới TCX.",
-   "tickers": [],
-   "n_sources": 1
   },
   {
    "id": "8022fb3fb906",
@@ -79,7 +79,7 @@
    "source": "CafeF",
    "time": "2026-12-09T00:29+07:00",
    "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxObFU1SUlBT2NfWXY2UDRLcFJkcmpQdVRVX21FRTNmbmhVVzJ2YWVxSnozUXEtYmljb1B1bjRaak0yWjdmaXVTbnZ3eWhqenpvNG05bHVfVF9OWm5QZDFVbVV4c0JCNVgzYTFtbUZlTlVBNGZmMTdCWngyWjcwcTIzSlhFVVRFTGhlZ05FbzZrMU1oN2xqOUd2S2htU1M2U2tlZXYwX1BXZw?oc=5",
-   "ctx": "Vietcombank chi gần 700 tỷ đồng mua cổ phần một ngân hàng lớn, phản ánh diễn biến mới trong ngành ngân hàng.",
+   "ctx": "Vietcombank chi gần 700 tỷ đồng mua cổ phần một ngân hàng lớn.",
    "tickers": [
     "MBB"
    ],
@@ -99,7 +99,7 @@
      "source": "Người Quan Sát",
      "time": "2026-12-15T18:01+07:00",
      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNVk54NzhCdG4tM1JBN2hOalc1MHJ0b3ByX1M4aFNzeklEdGNkTkZGdzNidDJKeTZKcGRGdDRsYy1vSFJCaGExR181V2cyRGhIdjVmRzVKQmpwek4yUUhVNGI2Y1FCZnZkcXEwY2FHVHVpYXBSQi1XaF9jRFpNdXdZQnU3S0l5NHVidzlJYmJKVnRMazBLdU1aX1h3MTMwTGN2dF8xYmRPQkNvUXlKd3RzZ0JkSk9HalR6aEx5RjY0U29lYUdjclMzQw?oc=5",
-     "ctx": "HPG không sở hữu cổ phần mỏ Quý Xa nhưng sẽ bao tiêu 3,5-4 triệu tấn quặng sắt mỗi năm, có thể tác động tới HPG.",
+     "ctx": "HPG không sở hữu mỏ Quý Xa nhưng sẽ bao tiêu 3,5-4 triệu tấn quặng sắt mỗi năm.",
      "tickers": [
       "HPG"
      ],
@@ -113,9 +113,23 @@
      "source": "24HMoney",
      "time": "2026-12-15T08:54+07:00",
      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNeW1vd0ZTTkxsTEd1ekhobVZxZG1IeXA4WEd5SnY4cjNqLTNPQVBsbjlpTGdWdUFpZExaM0NLa0s3a1dvVmgzOElNY3BjNVhZcU9nc0ozT2FxRlZmblpOTDY3aEktaXFFX0hiMjgwSHMzZm5SN2FuVW1nQUJhZGlxSjI3UTZDRk1IVFAxOTloS2JsdnpDTnBDbG1zblp3QU9DWFZxdUJ2TUhZYm9xRDYydnVRU3VYRHhSX3dTczF2d1o4ZG9MaXk1TGZOeVJvNk5RclEwYw?oc=5",
-     "ctx": "MBB đạt tăng trưởng tín dụng gần 30% nhưng lợi nhuận 2027 chỉ dự kiến tăng 18%, có thể tác động tới MBB.",
+     "ctx": "MBB đạt tăng trưởng tín dụng gần 30%, nhưng lợi nhuận năm 2027 chỉ dự kiến tăng 18%.",
      "tickers": [
       "MBB"
+     ],
+     "n_sources": 1
+    },
+    {
+     "id": "42ebca023e73",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Hòa Phát (HPG) không chỉ làm thép xây dựng, chuẩn bị lấn sân sâu hơn vào mảng thép đặc biệt",
+     "source": "Người Quan Sát",
+     "time": "2026-12-13T09:56+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOUW5sT0NES2ROdjBJbGQxQldiUVN6cnRuMS1JYm50SWM3QzJjbmQ1WWNianNsTVNFdjhNWkZPdFI2cUlHdkNZajVBY1lBWkNKQU9jcjVNam9uTnVxVURULWdRRThVck1JUkNXdDZpTXpJNTlqczVDUllxU19peEQ0anhjX3daWWc3ZjJVS1hPQjU4Qmlja3dDczVxQ2Y5WFVaSHB0c2UwWC1Kd0tSV09MYktXZE11SHJDeUNSajJEd3JBdw?oc=5",
+     "ctx": "HPG chuẩn bị mở rộng sang mảng thép đặc biệt bên cạnh thép xây dựng.",
+     "tickers": [
+      "HPG"
      ],
      "n_sources": 1
     },
@@ -127,7 +141,7 @@
      "source": "Nhịp sống kinh doanh",
      "time": "2026-12-11T19:30+07:00",
      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPTU04bXljeU9hYTFRTW01VjlfNm94QjduODJsLWFqMlRSUVRkeE1BVEdwT2RiWFZyd2UxLUJoWks5VkxEY1pDTTNHcTBrRlk0UjZpSGhBaHVSR3I5MXVyUnFpaHVSWF8wdlcxRjhrWXlRb0sxQ1dTejhDZU5lSUpTZ1MtTDI3TjFNSlJJZDNVMjV3Zw?oc=5",
-     "ctx": "TCB tất toán sớm 2.000 tỷ đồng trái phiếu, có thể tác động tới cơ cấu nợ và cổ phiếu TCB.",
+     "ctx": "TCB tất toán sớm 2.000 tỷ đồng trái phiếu.",
      "tickers": [
       "TCB"
      ],
@@ -141,7 +155,7 @@
      "source": "Fili.vn",
      "time": "2026-12-10T16:40+07:00",
      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPZmVpRTNHVHN5emNWQ2MtTmRKdmxSN0s2WUxPOFpsUGJoYTJRQU1fZWtZWEpoNFBBTWJGdTJWcUtCSEZVV1EzZm1nTF9WS3pTUlRhcDNzV0Q2RUc0LVZHSjVQZDFjQW1jN0JWRTVFbWMwVV9ZMjR3Q0N0OV9zd2poTDVjaUwtYVlpYzZLZ0F5bkxlZl9mNGhmSkE3Y2tLc2pTYVp0ekdCcjdGQQ?oc=5",
-     "ctx": "FPT và VNSTEEL ký kết hợp tác công nghệ, nhân lực và ứng dụng AI, có thể tác động tới FPT.",
+     "ctx": "FPT và VNSTEEL ký kết hợp tác về công nghệ, nhân lực và ứng dụng AI.",
      "tickers": [
       "FPT"
      ],
@@ -155,23 +169,9 @@
      "source": "24HMoney",
      "time": "2026-12-09T14:10+07:00",
      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQbXYxS3kwMjFickR5Yi1DQ2pOcmFQYjZiV3IwbGkyc09qTlc4d3FuMlV4b0Znel81Tld1cnhRRkVENXp2UkI5bjJEZEtRTXU0OUpJaEtDT3ZEcXU0VlhwWllGV1Vpbnp0UUhnZFNhc1Rwd1lOOHVmWlJFMGVwc2RlUGVuZjVEdkdNTFR6UnFlb1VSM3BnalB4OHVSMnBpQQ?oc=5",
-     "ctx": "MBB huy động hơn 3.000 tỷ đồng từ 6 nhà đầu tư gồm VCB, có thể tác động tới cổ phiếu MBB.",
+     "ctx": "MBB thu về hơn 3.000 tỷ đồng từ 6 nhà đầu tư, bao gồm Vietcombank.",
      "tickers": [
       "MBB"
-     ],
-     "n_sources": 2
-    },
-    {
-     "id": "527475587d52",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "PNJ bổ nhiệm Phó Tổng Giám đốc mới",
-     "source": "CafeF",
-     "time": "2026-12-08T18:47+07:00",
-     "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1MMEcwYnR4ZmN0S2doMzJDTUVjUzJULVdacThCeWFHR18xM0ZpczlLRWZOakxQbU5XdHQ1YnUxMGQ5MjlsZk10azhERkxnTkdwdmRFMFNQX2xJM1JpZ0Q4dHpocWxMblo1SVNoelNDbVNiak5ONnctdThfZUxiZkk?oc=5",
-     "ctx": "PNJ bổ nhiệm Phó Tổng Giám đốc mới, có thể tác động tới bộ máy điều hành của PNJ.",
-     "tickers": [
-      "PNJ"
      ],
      "n_sources": 2
     }
@@ -189,7 +189,19 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-15T03:24+07:00",
      "url": "https://vnexpress.net/no-xau-ngan-hang-co-the-dat-dinh-vao-giua-nam-sau-5156091.html",
-     "ctx": "Dự báo nợ xấu ngân hàng có thể đạt đỉnh giữa năm sau, có thể tác động tới TCB và MBB.",
+     "ctx": "Nợ xấu ngân hàng được dự báo đạt đỉnh vào giữa năm sau, có thể tác động tới TCB và MBB.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "f5bd45cdbcde",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "'Siết' giới hạn đầu tư trái phiếu: Các công ty chứng khoán đang rót vốn ra sao?",
+     "source": "CafeF - Chứng khoán",
+     "time": "2026-12-14T17:40+07:00",
+     "url": "https://cafef.vn/siet-gioi-han-dau-tu-trai-phieu-cac-cong-ty-chung-khoan-dang-rot-von-ra-sao-188261214170105024.chn",
+     "ctx": "Bộ Tài chính đề xuất giới hạn công ty chứng khoán đầu tư trái phiếu, có thể tác động tới TCX.",
      "tickers": [],
      "n_sources": 1
     },
@@ -201,7 +213,7 @@
      "source": "VnEconomy - Tài chính",
      "time": "2026-12-14T13:36+07:00",
      "url": "https://vneconomy.vn/du-no-tin-dung-tpho-chi-minh-tang-152-dat-gan-6-trieu-ti-dong-trong-11-thang.htm",
-     "ctx": "Dư nợ tín dụng TP.HCM tăng 15,2% trong 11 tháng, cho thấy nhu cầu vốn tích cực có thể hỗ trợ TCB và MBB.",
+     "ctx": "Dư nợ tín dụng TP.HCM đạt gần 6 triệu tỷ đồng sau 11 tháng, tăng 15,2%.",
      "tickers": [],
      "n_sources": 1
     },
@@ -213,19 +225,7 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-13T11:30+07:00",
      "url": "https://vnexpress.net/cac-doanh-nghiep-bat-dong-san-da-vay-them-4-3-ty-usd-nam-nay-5155464.html",
-     "ctx": "Doanh nghiệp bất động sản vay thêm 4,3 tỷ USD năm nay, phản ánh dòng vốn tín dụng vào lĩnh vực này.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "67633e1b5af1",
-     "stars": 4,
-     "section": "vn_vi_mo",
-     "title": "Hoàn tất đàm phán với Mỹ, rủi ro thuế 35% giảm mạnh",
-     "source": "Tạp chí Kinh tế - Tài chính Online",
-     "time": "2026-12-10T10:11+07:00",
-     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNOGhHb0VPdXF4RmdwcU5WeGxweU5MSkV3ZXJISmQ4T29NbGlwd1JXS00xYTBuWVlEZGRDRERqS3BlUXdrc0tUbVByZFdad0dqblJ2eEJPVV9JbXhOZXJXZHRPX3Z0MVctWmVyYnBXSGpHMGtaN0pBRWFHSkNJT2FsRWdnY1RkOTBXNWRoY2VrcmVFM0RVOGFPMA?oc=5",
-     "ctx": "Hoàn tất đàm phán với Mỹ giúp giảm mạnh rủi ro thuế 35%, có thể tác động tích cực tới thị trường.",
+     "ctx": "Doanh nghiệp bất động sản vay thêm 4,3 tỷ USD năm nay, phần lớn từ Vinhomes.",
      "tickers": [],
      "n_sources": 1
     }
@@ -243,7 +243,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-15T14:20+07:00",
      "url": "https://vneconomy.vn/gioi-chuc-fed-tiep-tuc-bay-to-lo-ngai-ve-lam-phat.htm",
-     "ctx": "Giới chức Fed tiếp tục lo ngại lạm phát sau khi tăng lãi suất, tạo áp lực lên tâm lý thị trường tài chính.",
+     "ctx": "Giới chức Fed tiếp tục lo ngại lạm phát sau đợt tăng lãi suất tuần qua.",
      "tickers": [],
      "n_sources": 1
     },
@@ -255,7 +255,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-15T09:47+07:00",
      "url": "https://vneconomy.vn/lap-truong-cung-ran-cua-fed-dua-dong-usd-len-muc-cao-moi-cua-21-thang.htm",
-     "ctx": "Lập trường cứng rắn của Fed đưa USD lên đỉnh 21 tháng, có thể gây áp lực lên tỷ giá và thị trường.",
+     "ctx": "Lập trường cứng rắn của Fed đẩy đồng USD lên mức cao nhất 21 tháng.",
      "tickers": [],
      "n_sources": 1
     },
@@ -267,7 +267,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-15T08:18+07:00",
      "url": "https://vneconomy.vn/chung-khoan-my-giam-diem-manh-vi-co-phieu-cong-nghe-van-bi-xa-gia-dau-gan-day-4-thang.htm",
-     "ctx": "Chứng khoán Mỹ giảm mạnh do cổ phiếu công nghệ bị xả, có thể tác động tới tâm lý nhóm công nghệ như FPT.",
+     "ctx": "Chứng khoán Mỹ giảm mạnh do cổ phiếu công nghệ và tài chính bị bán, giá dầu gần đáy 4 tháng.",
      "tickers": [],
      "n_sources": 1
     }
@@ -285,19 +285,7 @@
      "source": "Reuters",
      "time": "2026-12-15T14:55+07:00",
      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNNmRoMWVWS1JkVGpidHRvV2FVclBnbktER1FTdUJkMXZGNlI0bDdFWExqRkZoSmUxR3RkNEJwaTEzUkNKenZzbEk4eTA1LTNFbUZSYTlLcHZkS2ZoLWhDbG1WSzE2QnVEeXNTb1ltXzdhOEZxRUNJRENkMTZnbGJiZ01icjZlR0dDdmhXeTgwRDUzWmwxc1I0ZjJsTmtZMVhHTm1WWDEzUkRSaTUwcThrME5aSEh1MVFfQlhwVTF0dmNPb3lr?oc=5",
-     "ctx": "Nvidia tạm dừng giao một số chip AI sang Trung Quốc, phản ánh căng thẳng chuỗi cung ứng công nghệ toàn cầu.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "81177c87d11f",
-     "stars": 4,
-     "section": "toan_cau",
-     "title": "Trump-Xi meeting, regulation of AI in focus on final day of G20 summit",
-     "source": "Al Jazeera",
-     "time": "2026-12-15T12:57+07:00",
-     "url": "https://www.aljazeera.com/news/2026/12/15/g20-summit-opens-with-leaders-divided-on-ukraine-war-international-trade?traffic_source=rss",
-     "ctx": "Cuộc gặp Trump-Xi tại G20 tập trung vào AI và năng lượng, có thể tác động tới tâm lý thị trường toàn cầu.",
+     "ctx": "Nvidia tạm dừng giao một số chip AI sang Trung Quốc dù đáp ứng quy định xuất khẩu Mỹ.",
      "tickers": [],
      "n_sources": 1
     },
@@ -309,7 +297,19 @@
      "source": "Reuters",
      "time": "2026-12-15T09:31+07:00",
      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNU1h1Z3Rob2daYzZTLXpMcEpQanhUQjJSVE53cFdvYk5XNmE2QkQ5ZzQyUmU4Q1RwekFObU41SldvLUkzY0ZqZzFpXzhXeDFQRVFLWElnamU4V2lIdmtJR0FvcGtqdWZET3lyb1hJODU0N0NFS2wyQzd4R0YwM3dLZUFsUkVQYW5hX2oxeHNXWWJZbWFMRnpxalI0V2xEUzZLeFFLdHVFWQ?oc=5",
-     "ctx": "Ngân hàng Trung ương Nhật Bản dự kiến tăng lãi suất lên mức cao nhất 31 năm, có thể ảnh hưởng dòng vốn quốc tế.",
+     "ctx": "Ngân hàng Trung ương Nhật Bản dự kiến nâng lãi suất lên mức cao nhất 31 năm.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "46d1d0449f69",
+     "stars": 4,
+     "section": "toan_cau",
+     "title": "Xi, Trump split on tariffs ahead of trade talks at G20 summit",
+     "source": "Reuters",
+     "time": "2026-12-15T02:19+07:00",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNd3RibGlMTGc1UEpsbVJobDRrcWFjRWF5ZlBZdlV0aGdLcW5qc3RQUFJSMnVlWmdEaTZKelN6YUpqbFVDWmQ1VlY0ajNGbXpnbDF1TV85M0E1OVFGODRzc1dRS2c5YzI4VHI1a1NSVTJYeTlxVnJ1X1VqNThYdldKc0lGaURlUWFCV0xBT0k0V1ZfMXdvZFpFSw?oc=5",
+     "ctx": "Lãnh đạo Mỹ và Trung Quốc bất đồng về thuế quan trước đàm phán thương mại tại G20.",
      "tickers": [],
      "n_sources": 1
     }
@@ -327,7 +327,7 @@
      "source": "Reuters",
      "time": "2026-12-14T23:30+07:00",
      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNQjhLSDZOenMxQllQbDR0NEQ5ejlrMExBakYybEpkOTJieF9TMFNoQklkcXFEcS10SmphaVI5UkJzd29VMmhMcWxsMTJINFFvY3dobVFtazdRMzhjamR5b0tuUGV4d21vS2NJWkdabWUtdGItcEN1eHNqOTJqeHYwRUtiQk5KclM3MjBsR0p3clBmSmVXZk5QV3U1dklqcG9CSmJfQ09Md21RcDZxUzkxRg?oc=5",
-     "ctx": "Năm tàu chở dầu bốc cháy tại eo biển Hormuz, làm gia tăng rủi ro địa chính trị và vận tải năng lượng.",
+     "ctx": "Iran cho biết năm tàu chở dầu bốc cháy tại eo biển Hormuz do mìn.",
      "tickers": [],
      "n_sources": 1
     },
@@ -339,21 +339,21 @@
      "source": "CafeF - Chứng khoán",
      "time": "2026-12-15T13:55+07:00",
      "url": "https://cafef.vn/gia-vang-giam-sau-quy-vang-lon-nhat-the-gioi-ban-rong-hon-5-tan-trong-mot-phien-188261215135421182.chn",
-     "ctx": "Giá vàng thế giới giảm sâu và quỹ SPDR bán ròng hơn 5 tấn, có thể tác động tới PNJ.",
+     "ctx": "Giá vàng thế giới lao dốc dưới 3.700 USD/ounce, có thể tác động tới PNJ.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "a478e8754f61",
+     "id": "71eb15f82336",
      "stars": 3,
      "section": "hang_hoa",
-     "title": "Oil Prices Slide as Traders Bet on a Supply Glut Despite Middle East Attacks",
-     "source": "OilPrice.com",
-     "time": "2026-12-15T12:45+07:00",
-     "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Slide-as-Traders-Bet-on-a-Supply-Glut-Despite-Middle-East-Attacks.html",
-     "ctx": "Giá dầu giảm do lo ngại dư cung bất chấp căng thẳng Trung Đông, phản ánh áp lực giảm trên thị trường năng lượng.",
+     "title": "Tankers Head Back to Oil-Transfer Hubs Near Hormuz Despite Risks",
+     "source": "Bloomberg.com",
+     "time": "2026-12-15T11:57+07:00",
+     "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOcmwwRWFFbXJIWUNZT3pRbTZPamR5NUU0S3BPbHROaWVFUjA5R3R5ak5hV2ctWGhwY01NbXh3OWNoVXloWjl6RjJFTTkyQmREdjljM1dGMVJQYS1lMktVdE13aWJxZnNiSUJVRHQtTXNJSTlQLXZmVVRmbXNjbGlWR1JBRFBNRVFEeEJJclEwcTRiUDFmMkdFd2pfUmNLVkRIeks0TUljTGZxeGw0ejJ2Y1FpV0paQQ?oc=5",
+     "ctx": "Tàu chở dầu quay lại các điểm trung chuyển gần eo biển Hormuz bất chấp rủi ro.",
      "tickers": [],
-     "n_sources": 1
+     "n_sources": 2
     }
    ]
   },
@@ -369,7 +369,7 @@
      "source": "Cointelegraph",
      "time": "2026-12-15T16:48+07:00",
      "url": "https://cointelegraph.com/news/crypto-hackers-shatter-theft-records-with-96b-haul-in-2026-certik?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Thiệt hại do tin tặc tiền mã hóa đạt kỷ lục 9,6 tỷ USD năm 2026, làm gia tăng lo ngại an ninh mạng.",
+     "ctx": "Thiệt hại bảo mật crypto năm 2026 lập kỷ lục 9,6 tỷ USD, tăng 149%.",
      "tickers": [],
      "n_sources": 1
     },
@@ -381,7 +381,7 @@
      "source": "디지털투데이",
      "time": "2026-12-15T14:05+07:00",
      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOeUdzVFRERWdJYVplb0I4MTAta29mRzI2eXJGWjFTRUYzdXk4N2YwR0syX1U2eGx4d3VLLTBYRHJOSk5FOGJUcTg3U3RzVi1sQzVfWE1NYlc3Mk55QVUtX1BCbTFvbUpVYWdFYVhRMHUycWQwY3RWc2lQLTZteHZtX3lpeE1ZUk9fb2ZWZ0dYamVDV1JlX0dQZnBLa2l2ZjgxbThKXw?oc=5",
-     "ctx": "Bitcoin lao dốc 22,5% trong một tuần, cho thấy biến động mạnh và tâm lý thận trọng trên thị trường tài sản số.",
+     "ctx": "Bitcoin giảm 22,5% trong một tuần, mạnh hơn thời điểm FTX sụp đổ.",
      "tickers": [],
      "n_sources": 1
     },
@@ -393,7 +393,7 @@
      "source": "Cointelegraph",
      "time": "2026-12-15T04:51+07:00",
      "url": "https://cointelegraph.com/news/us-regulator-occ-genius-act-stablecoin-licensing-new-rules?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Mỹ bắt đầu cấp phép stablecoin theo quy định liên bang mới, tạo khung pháp lý rõ ràng hơn cho thị trường tiền số.",
+     "ctx": "Cơ quan quản lý Mỹ bắt đầu cấp phép stablecoin theo quy định liên bang mới.",
      "tickers": [],
      "n_sources": 1
     }
@@ -401,11 +401,11 @@
   }
  ],
  "stats": {
-  "candidates": 1113,
+  "candidates": 1143,
   "models_used_for_ratings": {
-   "gemini-3.8-flash": 423,
-   "gemini-3.6-flash": 35,
-   "gemini-4-hydrogen": 655
+   "gemini-4-hydrogen": 698,
+   "gemini-3.8-flash": 410,
+   "gemini-3.6-flash": 35
   },
   "enrich_model": "gemini-4-hydrogen",
   "regex_rated": 0,
