@@ -4,7 +4,8 @@ data/stocks/<MÃ>.json, tính lại chuỗi định giá. Xem market/stock_store
 Danh sách mã = hợp của:
   - data/stocks/tickers.txt (mỗi dòng 1 mã, '#' là ghi chú)
   - các cột mã trong data/dnse/holdings_history.csv (danh mục đang/đã nắm giữ)
-  - các mã trong data/companies.json (tab Phân tích doanh nghiệp)
+  - Danh sách theo dõi trên web (Cloudflare Worker KV: GET {WATCHLIST_WORKER_URL}/api/watchlist, header Authorization = WATCHLIST_SECRET)
+    (KHÔNG còn đọc data/companies.json nữa)
 
 Sửa ngày công bố BCTC cho đúng thực tế: data/stocks/publish_dates.csv  (cột: ticker,year,quarter,date  với date=YYYY-MM-DD).
 
@@ -75,6 +76,30 @@ def drop_today(px: dict, today: str) -> dict:
 
 
 # ───────────────────────── danh sách mã + ghi đè ─────────────────────────
+def fetch_web_watchlist() -> set[str] | None:
+    """Danh sách theo dõi trên web (Worker KV). Trả None nếu chưa cấu hình / lỗi / rỗng.
+    Rỗng cũng coi là lỗi: Worker trả [] khi sai mã bí mật (KV key khác) nên không phân biệt được với danh sách rỗng thật."""
+    base = os.environ.get("WATCHLIST_WORKER_URL", "").strip().rstrip("/")
+    secret = os.environ.get("WATCHLIST_SECRET", "").strip()
+    if not base or not secret:
+        print("[watchlist] chưa cấu hình WATCHLIST_WORKER_URL / WATCHLIST_SECRET")
+        return None
+    try:
+        resp = requests.get(f"{base}/api/watchlist", timeout=30,
+                            headers={"Authorization": secret, "User-Agent": "P-stocks-updater/1.0", "Accept": "application/json"})
+        resp.raise_for_status()
+        j = resp.json()
+        tk = {str(t).strip().upper() for t in (j.get("tickers") or []) if str(t).strip()}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[watchlist] lỗi: {type(exc).__name__}: {exc}")
+        return None
+    if not tk:
+        print("[watchlist] Worker trả danh sách rỗng (hoặc sai mã bí mật)")
+        return None
+    print(f"[watchlist] {len(tk)} mã từ web: {', '.join(sorted(tk))}")
+    return tk
+
+
 def load_tickers() -> list[str]:
     s: set[str] = set()
     f = OUT_DIR / "tickers.txt"
@@ -88,12 +113,14 @@ def load_tickers() -> list[str]:
         with h.open(encoding="utf-8-sig", newline="") as fh:
             header = next(csv.reader(fh), [])
         s.update(c.strip().upper() for c in header if c.strip() and c.strip() not in RESERVED_COLS)
-    c = ROOT / "data" / "companies.json"
-    if c.exists():
-        try:
-            s.update(k.upper() for k in json.loads(c.read_text(encoding="utf-8")).get("companies", {}))
-        except Exception:  # noqa: BLE001
-            pass
+    wl = fetch_web_watchlist()
+    if wl is not None:
+        s.update(wl)
+    else:                                                     # không lấy được danh sách web → KHÔNG để danh sách teo lại: giữ các mã đã có file
+        kept = {f.stem.upper() for f in OUT_DIR.glob("*.json") if f.stem.upper() != "INDEX"}
+        print(f"::warning title=Không đọc được danh sách theo dõi trên web::dùng tạm {len(kept)} mã đã có file trong data/stocks/ "
+              "(kiểm tra secrets WATCHLIST_WORKER_URL / WATCHLIST_SECRET).")
+        s.update(kept)
     only = os.environ.get("STOCKS_ONLY", "").strip()
     if only:
         s &= {x.strip().upper() for x in only.split(",")}
