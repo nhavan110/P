@@ -37,6 +37,10 @@ jobs:
         run: python market/test_stock_store.py
 
       - name: Fetch prices + financials -> data/stocks/
+        env:
+          # Danh sách mã = danh sách theo dõi trên web (Worker KV). Tạo 2 secret trong Settings → Secrets → Actions.
+          WATCHLIST_WORKER_URL: ${{ secrets.WATCHLIST_WORKER_URL }}   # vd https://p-market-worker.<tên>.workers.dev
+          WATCHLIST_SECRET: ${{ secrets.WATCHLIST_SECRET }}           # đúng mã bí mật bạn nhập ở sub-tab Danh sách theo dõi
         run: python market/fetch_stocks.py | tee stocks_run.log
 
       - name: Run summary
