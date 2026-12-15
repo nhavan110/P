@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stock_store as ss
 from stock_store import check_events_vs_prices, dividend_events_from_source, dividend_label, free_issue_candidates, is_free_issue, merge_events, parse_event, compute_dividend_events, compute_valuation, detect_adjustments, share_schedule, shares_at, deaccumulate, merge_fin, merge_prices, empty_px, pick_fields, valid_pub
 
 # 1. merge_prices: hàng cũ nằm ngoài cửa sổ mới được nhân hệ số khi nguồn điều chỉnh lại
@@ -222,5 +223,30 @@ tiny = parse_event({"id": "t", "ticker": "X", "eventCode": "DIV", "exrightDate":
 assert check_events_vs_prices(pxc, [div5, tiny])["checked"] == 1                # quá nhỏ (<0,3%) → không đối chiếu
 rightsev = parse_event({"id": "rt", "ticker": "X", "eventCode": "ISS", "eventTitleVi": "Quyền mua", "exrightDate": "2026-11-09T00:00:00", "exerciseRatio": 0.1})
 assert check_events_vs_prices(pxc, [rightsev])["adjustment_no_event"] == []     # quyền mua cũng giải thích được bước nhảy giá
+
+# Cổ phiếu thưởng/cổ tức bằng cp đã qua ngày GDKHQ nhưng BCTC mới nhất chưa có vốn góp mới → vẫn nhân số cp từ ngày GDKHQ (không đếm đôi khi BCTC sau phản ánh)
+def _pending_case():
+    days = [f"2026-11-{d:02d}" for d in range(1, 11)]
+    raw = [30.0] * 4 + [20.0] * 6                                   # ngày thứ 5 (2026-11-05) giá thô tụt 1/1.5
+    px = {"d": days, "o": raw, "h": raw, "l": raw, "c": [20.0] * 10, "r": raw, "v": [1.0] * 10}
+    mk = lambda y, q, cap: {"y": y, "q": q, "end": ss.quarter_end(y, q), "seen": ss.add_days(ss.quarter_end(y, q), 20), "src": "source",
+                            **{f: None for f in ss.FIN_FIELDS}, "np": 100.0, "eq": 1000.0, "mi": 0.0, "cap": cap}
+    fin = [mk(2026, 1, 1e6), mk(2026, 2, 1e6), mk(2026, 3, 1e6)]
+    ev = [{"id": "x", "tk": "T", "c": "ISS", "t": "Phát hành cổ phiếu - Trả Cổ tức bằng Cổ phiếu tỉ lệ 50.0%", "ex": "2026-11-05", "rec": "2026-11-06",
+           "pay": None, "pub": "2026-10-23", "vps": None, "r": 0.5}]
+    return px, fin, ev
+
+
+px_, fin_, ev_ = _pending_case()
+st_ = ss.share_schedule(px_, fin_, events=ev_)
+assert st_[-1]["d"] == "2026-11-05" and abs(st_[-1]["sh"] / st_[-2]["sh"] - 1.5) < 1e-9 and st_[-1]["ex"], st_
+assert ss.share_schedule(px_, fin_, events=[])[-1]["sh"] == 1e6 / ss.PAR_VALUE                    # không có sự kiện nguồn → không suy đoán
+v_ = ss.compute_valuation(px_, fin_, events=ev_)
+assert abs(v_["pb"][3] - v_["pb"][4]) < 0.01, (v_["pb"][3], v_["pb"][4])                           # P/B liền mạch qua ngày GDKHQ
+# BCTC quý sau đã có vốn góp +50% → đợt được ghép bình thường, không nhân đôi
+fin2_ = fin_ + [{**fin_[-1], "q": 4, "end": "2026-12-31", "seen": "2027-01-20", "cap": 1.5e6}]
+px2_ = {**px_, "d": px_["d"] + ["2027-01-21"], **{k: px_[k] + [px_[k][-1]] for k in ("o", "h", "l", "c", "r", "v")}}
+st2_ = ss.share_schedule(px2_, fin2_, events=ev_)
+assert abs(st2_[-1]["sh"] - 1.5e6 / ss.PAR_VALUE) < 1 and sum(1 for x in st2_ if x["ex"]) == 1, st2_
 
 print("ALL STOCK STORE TESTS PASSED")

@@ -399,7 +399,31 @@ def share_schedule(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list
             add(e["d"], sh, ex=True, s=1 / e["rho"], i=e["i"])
         if abs(cb / par / sh - 1) > 1e-3:                       # chốt về vốn góp thật (ESOP/phát hành lẻ cùng kỳ)
             add(end_b, cb / par)
+    _apply_pending_free_issues(steps, caps, cands, used)
     return steps
+
+
+def _apply_pending_free_issues(steps: list[dict], caps: list[tuple], cands: list[dict], used: set[int]) -> None:
+    """Đợt cổ phiếu thưởng/cổ tức bằng cổ phiếu ĐÃ qua ngày GDKHQ (giá thô đã tụt) nhưng vốn góp trong BCTC mới nhất CHƯA phản ánh
+    (cổ phiếu mới chưa phát hành xong / chưa ghi nhận): vẫn nhân số cổ phiếu từ ngày GDKHQ, nếu không vốn hoá = giá đã tụt × số cp cũ
+    sẽ thấp hơn thực tế (P/B, P/E lệch). Khi BCTC quý sau có vốn góp mới, vòng ghép ở trên tự nhận đợt này (used) nên không đếm đôi.
+    Điều kiện 'chưa phản ánh': GDKHQ sau cuối quý mới nhất, hoặc trong quý đó mà vốn góp quý mới nhất không nhảy ≥ SHARE_STEP_MIN."""
+    end_last = quarter_end(*caps[-1][0])
+    prev_end = quarter_end(*caps[-2][0]) if len(caps) > 1 else None
+    last_stepped = len(caps) > 1 and abs(caps[-1][1] / caps[-2][1] - 1) >= SHARE_STEP_MIN
+    pending = [e for e in cands if e["i"] not in used
+               and (e["d"] > end_last or (prev_end is not None and not last_stepped and e["d"] > prev_end))]
+    for e in sorted(pending, key=lambda e: e["i"]):
+        f = 1 / e["rho"]
+        if any(st["d"] == e["d"] for st in steps):
+            continue
+        prior = [st for st in steps if st["d"] < e["d"]]
+        base = (prior[-1] if prior else steps[0])["sh"]
+        for st in steps:
+            if st["d"] >= e["d"]:
+                st["sh"] *= f
+        steps.append({"d": e["d"], "sh": base * f, "ex": True, "s": f, "i": e["i"]})
+        steps.sort(key=lambda st: st["d"])
 
 
 def shares_at(steps: list[dict], t: str):
