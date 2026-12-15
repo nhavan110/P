@@ -8,7 +8,12 @@ name: Update Stocks
 on:
   schedule:
     - cron: '30 10 * * 1-5'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      full_fin:
+        description: 'Tải đủ BCTC mọi mã (bỏ qua bước thăm dò)'
+        type: boolean
+        default: false
 
 concurrency:
   group: update-stocks
@@ -41,6 +46,7 @@ jobs:
           # Danh sách mã = danh sách theo dõi trên web (Worker KV). Tạo 2 secret trong Settings → Secrets → Actions.
           WATCHLIST_WORKER_URL: ${{ secrets.WATCHLIST_WORKER_URL }}   # vd https://p-market-worker.<tên>.workers.dev
           WATCHLIST_SECRET: ${{ secrets.WATCHLIST_SECRET }}           # đúng mã bí mật bạn nhập ở sub-tab Danh sách theo dõi
+          STOCKS_FULL_FIN: ${{ inputs.full_fin && '1' || '' }}        # thứ Hai tự tải đủ; các ngày khác chỉ thăm dò 1 request/mã
         run: python market/fetch_stocks.py | tee stocks_run.log
 
       - name: Run summary
