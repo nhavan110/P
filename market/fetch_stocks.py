@@ -25,7 +25,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stock_store import (FIN_FIELDS, SHARE_STEP_MIN, _cap_by_quarter, check_events_vs_prices, compute_dividend_events, compute_valuation,  # noqa: E402
-                         deaccumulate, empty_px, merge_events, merge_fin, merge_prices, parse_event, pick_fields, share_schedule)
+                         deaccumulate, empty_px, merge_events, merge_fin, merge_prices, parse_event, pick_fields, share_schedule,\
+                         px_to_rows, rows_to_px)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "stocks"
@@ -50,6 +51,27 @@ _last_vci = 0.0
 
 def today_vn() -> str:
     return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date().isoformat()
+
+
+MARKET_FINAL_HM = (15, 15)       # sau 15:15 giờ VN mới coi nến của ngày hôm nay là nến CHỐT (ATC xong 14:45)
+
+
+def session_not_final() -> bool:
+    """True khi nến của HÔM NAY có thể chưa chốt (ngày thường, trước 15:15 giờ VN) → không được ghi nến hôm nay.
+    Ghi đè bằng STOCKS_ALLOW_INTRADAY=1 nếu thật sự muốn lưu giá tạm."""
+    if os.environ.get("STOCKS_ALLOW_INTRADAY", "").strip() == "1":
+        return False
+    now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+    return now.weekday() < 5 and (now.hour, now.minute) < MARKET_FINAL_HM
+
+
+def drop_today(px: dict, today: str) -> dict:
+    """Bỏ nến ngày `today` (nếu có) khỏi px đã lưu."""
+    rows = px_to_rows(px)
+    if today not in rows:
+        return px
+    rows.pop(today)
+    return rows_to_px(rows) if rows else empty_px()
 
 
 # ───────────────────────── danh sách mã + ghi đè ─────────────────────────
@@ -310,12 +332,17 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     path = OUT_DIR / f"{ticker}.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     px = old.get("px") or empty_px()
+    intraday = session_not_final()
+    if intraday:                                              # chạy giữa phiên: xoá nến tạm hôm nay đã lỡ lưu, và không nhận nến hôm nay
+        px = drop_today(px, today)
 
     if px["d"]:
         start = (datetime.strptime(px["d"][-1], "%Y-%m-%d") - timedelta(days=OVERLAP_DAYS)).date().isoformat()
     else:
         start = os.environ.get("STOCKS_FROM", "2010-01-01")
     new_rows = fetch_prices(ticker, start)
+    if intraday:
+        new_rows = [r for r in new_rows if r[0] < today]
     px, pinfo = merge_prices(px, new_rows)
     if not px["d"]:
         raise RuntimeError("không có dữ liệu giá")
@@ -358,6 +385,9 @@ def main() -> int:
     tickers = load_tickers()
     overrides = load_overrides()
     print(f"[stocks] {today} · {len(tickers)} mã: {', '.join(tickers)}")
+    if session_not_final():
+        print(f"::warning title=Đang giữa phiên::Chưa qua {MARKET_FINAL_HM[0]}:{MARKET_FINAL_HM[1]} giờ VN → KHÔNG ghi nến ngày {today} (nến chưa chốt). "
+              "Chạy lại sau giờ đóng cửa.")
     index, failed, no_ev = {}, [], []
 
     # Sự kiện quyền (cổ tức tiền, cổ phiếu thưởng...) tải MỘT LẦN cho mọi mã. Có mã chưa từng lưu sự kiện → tải từ STOCKS_EV_FROM (mặc định 2013);
