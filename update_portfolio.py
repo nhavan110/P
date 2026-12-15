@@ -290,6 +290,14 @@ price_hist["VNINDEX"] = price_hist["VNINDEX"].fillna(
     price_hist["date"].map(df_vni.drop_duplicates(subset="date").set_index("date")["VNINDEX"]))
 
 df_new     = df_all[df_all["date"] > last_update]
+# Chạy giữa phiên (ngày thường, trước 15:15 giờ VN): nến hôm nay chưa chốt. Vì df_new chỉ lấy ngày > last_update nên
+# nếu lỡ ghi giá tạm thì sẽ KẸT mãi trong price_history.csv → bỏ nến hôm nay, chờ lần chạy sau giờ đóng cửa.
+_now_vn = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+if _now_vn.weekday() < 5 and (_now_vn.hour, _now_vn.minute) < (15, 15):
+    _before = len(df_new)
+    df_new = df_new[df_new["date"] < pd.Timestamp(_now_vn.date())]
+    if len(df_new) < _before:
+        print(f"⚠️ Đang giữa phiên (trước 15:15 giờ VN): bỏ nến ngày {_now_vn.date()} chưa chốt.")
 price_hist = (
     pd.concat([price_hist, df_new], ignore_index=True)
     .drop_duplicates(subset="date", keep="last")
