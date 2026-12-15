@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c0a14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -797,8 +804,42 @@
   .tvx-more > summary{cursor:pointer; font-size:13px; color:var(--muted); padding:4px 0;}
   @media (max-width:640px){
     .tvx-pop{left:8px; width:calc(100% - 16px);}
-    .tvx .ch-tools{width:38px;}
-    .tvx .ch-tool{width:30px; height:30px;}
+  }
+
+  /* ── Điện thoại / máy tính bảng (cảm ứng) ── */
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
+  body{-webkit-tap-highlight-color:transparent;}
+  /* bỏ độ trễ chạm đúp-để-zoom trên nút/ô nhập, nhưng vẫn cho zoom bằng 2 ngón */
+  button,a,select,input,label,summary,[role="button"],[data-tip],.chip,.mkt-chip,.tvx-wl-row,.co-row{touch-action:manipulation;}
+  @media (max-width:900px){
+    /* iOS tự phóng to trang khi ô nhập < 16px, rồi không thu lại → gây cảm giác giật/lệch layout */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),select,textarea{font-size:16px !important;}
+    .tvx-pop .ip input{width:68px;}
+    .main{overflow-x:hidden;}
+  }
+  @media (hover:none){
+    /* nút Ghim/Xoá của danh sách theo dõi chỉ hiện khi rê chuột → trên cảm ứng hiện ở dòng đang chọn */
+    .tvx-wl-row.active .tvx-wl-acts{display:flex;}
+    .tvx-wl-row.active .tvx-wl-sym{max-width:calc(100% - 70px);}
+  }
+  @media (pointer:coarse){
+    /* vùng chạm tối thiểu ~40px (khuyến nghị của Apple/Google 44–48px) */
+    .tvx .ch-tools{width:50px; gap:4px;}
+    .tvx .ch-tool{width:40px; height:40px;}
+    .tvx-btn{min-height:38px; padding:8px 11px;}
+    .tvx-btn.sm{min-height:34px; padding:6px 10px;}
+    .tvx-sel{min-height:38px;}
+    .tvx-style{gap:8px; padding:8px 10px;}
+    .tvx-style .sw,.tvx-cpick .sw{width:28px; height:28px;}
+    .tvx-style .lwb{width:36px; height:34px;}
+    .lg-btn{padding:7px 8px;}
+    .tvx-x{padding:9px;}
+    .tvx-wl-row{padding:11px 10px;}
+    .tvx-wl-act{padding:8px 9px; font-size:13px;}
+    .mkt-chip .rm{padding:8px 6px;}
+    .mkt-btn,.mkt-subtab{min-height:40px;}
+    .tvx-ir,.tvx-ar{padding-top:8px; padding-bottom:8px;}
+    .tvx-pop .ic{width:32px; height:32px;}
   }
 </style>
 </head>
@@ -1567,7 +1608,167 @@ function loadPref(key) {
 }
 function savePref(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* bỏ qua */ }
+  prefsTouch(key);   // đánh dấu để đẩy lên Worker (máy tính ⇄ điện thoại)
 }
+
+// ── Đồng bộ thiết lập giữa các thiết bị (máy tính ⇄ điện thoại) ────────────
+// localStorage chỉ nằm trong 1 trình duyệt của 1 thiết bị nên điện thoại không thấy nét vẽ/chỉ báo đã chỉnh ở máy tính.
+// Mọi khoá "ptv1.*" (trừ nhóm loại trừ bên dưới) được đẩy lên Cloudflare Worker KV (/api/prefs) theo mã bí mật,
+// mỗi khoá kèm mốc thời gian; khoá nào mới hơn thì thắng. Không có Worker/mã bí mật thì mọi thứ vẫn lưu cục bộ như cũ.
+const PREFS_META_KEY = 'ptv1.__syncMeta';
+const PREFS_NO_SYNC = new Set([
+  'ptv1.marketSecret', 'ptv1.workerUrl',          // cấu hình kết nối: mỗi thiết bị tự giữ
+  'ptv1.watchlist',                               // đã có đồng bộ riêng (/api/watchlist)
+  'ptv1.lastPage', 'ptv1.marketSubTab', 'ptv1.marketTicker', 'ptv1.marketStockView',   // vị trí đang xem: mỗi thiết bị khác nhau
+  PREFS_META_KEY,
+]);
+const prefsSync = { dirty: new Set(), timer: null, state: { kind: 'warn', text: 'Chưa đồng bộ thiết lập' } };
+
+function prefsEligible(k) { return typeof k === 'string' && k.startsWith('ptv1.') && !PREFS_NO_SYNC.has(k); }
+function prefsMetaLoad() {
+  try { const m = JSON.parse(localStorage.getItem(PREFS_META_KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; }
+  catch (e) { return {}; }
+}
+function prefsMetaSave(m) { try { localStorage.setItem(PREFS_META_KEY, JSON.stringify(m)); } catch (e) { /* bỏ qua */ } }
+function prefsCfg() {
+  const base = mktWorkerBase(), secret = mktSecret();
+  return (base && secret && secret.length >= 4) ? { base, secret } : null;
+}
+function prefsSetState(kind, text) {
+  prefsSync.state = { kind, text };
+  const el = document.getElementById('prefsSyncBadge');
+  if (el) { el.className = 'mkt-badge ' + kind; el.textContent = text; }
+}
+function prefsTouch(key) {
+  if (!prefsEligible(key)) return;
+  const m = prefsMetaLoad(); m[key] = Date.now(); prefsMetaSave(m);
+  prefsSync.dirty.add(key);
+  if (prefsCfg()) { clearTimeout(prefsSync.timer); prefsSync.timer = setTimeout(() => prefsPush(), 1500); }
+}
+function prefsAllKeys() {
+  const ks = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (prefsEligible(k)) ks.push(k); } } catch (e) { /* bỏ qua */ }
+  return ks;
+}
+function prefsLocalItems(keys) {
+  const m = prefsMetaLoad(), out = {};
+  let changed = false;
+  for (const k of keys) {
+    const raw = localStorage.getItem(k);
+    if (raw == null) continue;
+    let v; try { v = JSON.parse(raw); } catch (e) { continue; }
+    if (!m[k]) { m[k] = Date.now(); changed = true; }   // dữ liệu có từ trước khi có đồng bộ: coi như mới sửa lúc này
+    out[k] = { v, t: m[k] };
+  }
+  if (changed) prefsMetaSave(m);
+  return out;
+}
+// Áp bản trên Worker vào localStorage khi nó mới hơn bản trên máy; trả về các khoá đã đổi.
+function prefsApplyRemote(items) {
+  const m = prefsMetaLoad(), changed = [];
+  for (const [k, e] of Object.entries(items || {})) {
+    if (!prefsEligible(k) || !e || typeof e.t !== 'number') continue;
+    if (e.t > (m[k] || 0)) {
+      try {
+        if (e.v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(e.v));
+        m[k] = e.t; changed.push(k);
+      } catch (err) { /* bỏ qua */ }
+    }
+  }
+  if (changed.length) prefsMetaSave(m);
+  return changed;
+}
+function prefsRequest(cfg, method, body, keepalive) {
+  const opts = { method, headers: { 'Authorization': cfg.secret } };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  if (keepalive && opts.body && opts.body.length < 60000) opts.keepalive = true;   // gửi kịp khi tab vừa bị ẩn/đóng
+  return mktFetchJson(`${cfg.base}/api/prefs`, opts, 12000);
+}
+function prefsErrText(e) {
+  return /404|Not Found/i.test(e.message)
+    ? 'Worker chưa có /api/prefs — chạy “npx wrangler deploy” trong thư mục worker'
+    : `Lỗi đồng bộ thiết lập (${e.message}) — vẫn lưu trên máy này`;
+}
+async function prefsPush() {
+  const cfg = prefsCfg();
+  if (!cfg) return [];
+  clearTimeout(prefsSync.timer);
+  const keys = [...prefsSync.dirty];
+  if (!keys.length) return [];
+  prefsSync.dirty.clear();
+  try {
+    const res = await prefsRequest(cfg, 'PUT', { items: prefsLocalItems(keys) }, document.visibilityState === 'hidden');
+    const changed = prefsApplyRemote(res.items);
+    prefsSetState('ok', 'Đã đồng bộ thiết lập lên Worker');
+    return changed;
+  } catch (e) {
+    keys.forEach(k => prefsSync.dirty.add(k));
+    prefsSetState('err', prefsErrText(e));
+    return [];
+  }
+}
+// Kéo về → áp bản mới hơn → đẩy lên những khoá chỉ có ở máy này (hoặc mới hơn bản trên Worker).
+async function prefsSyncNow() {
+  const cfg = prefsCfg();
+  if (!cfg) { prefsSetState('warn', 'Chưa nhập mã bí mật — thiết lập chỉ lưu trên máy này'); return []; }
+  try {
+    const res = await prefsRequest(cfg, 'GET');
+    const remote = res.items || {};
+    const changed = prefsApplyRemote(remote);
+    const local = prefsLocalItems(prefsAllKeys());
+    const up = {};
+    for (const [k, e] of Object.entries(local)) if (!remote[k] || e.t > remote[k].t) up[k] = e;
+    if (Object.keys(up).length) {
+      const r2 = await prefsRequest(cfg, 'PUT', { items: up });
+      prefsApplyRemote(r2.items);
+    }
+    prefsSync.dirty.clear();
+    prefsSetState('ok', `Đã đồng bộ thiết lập (${Object.keys(local).length} mục)`);
+    return changed;
+  } catch (e) {
+    prefsSetState('err', prefsErrText(e));
+    return [];
+  }
+}
+// Link mở 1 lần trên điện thoại để nhập sẵn URL Worker + mã bí mật. Nằm sau dấu # nên không gửi lên máy chủ.
+function prefsSetupLink() {
+  const cfg = prefsCfg();
+  if (!cfg) return null;
+  const bytes = new TextEncoder().encode(JSON.stringify({ u: cfg.base, s: cfg.secret }));
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return location.origin + location.pathname + '#sync=' + b64;
+}
+function prefsConsumeSetupLink() {
+  const m = /^#sync=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!m) return false;
+  let ok = false;
+  try {
+    const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+    const cfg = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    if (cfg && typeof cfg.s === 'string' && cfg.s.length >= 4) {
+      if (typeof cfg.u === 'string' && /^https:\/\//.test(cfg.u)) localStorage.setItem(PREFS_KEY_WORKER_URL, cfg.u.replace(/\/+$/, ''));
+      localStorage.setItem(PREFS_KEY_MKT_SECRET, cfg.s);
+      ok = true;
+    }
+  } catch (e) { /* link hỏng: bỏ qua */ }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }   // xoá mã bí mật khỏi thanh địa chỉ/lịch sử
+  return ok;
+}
+// Chạy 1 lần lúc mở trang, trước khi vẽ giao diện (chờ tối đa 3 giây để mạng chậm không làm trang đứng).
+async function prefsBootstrap() {
+  try {
+    prefsConsumeSetupLink();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* bỏ qua */ }
+    if (!prefsCfg()) return;
+    const job = prefsSyncNow().then(ch => { if (ch.length) mktReloadSyncedPrefs(); return ch; });
+    await Promise.race([job, new Promise(r => setTimeout(r, 3000))]);
+  } catch (e) { /* bỏ qua */ }
+}
+// Điện thoại hay tắt tab đột ngột: gửi phần chưa kịp đẩy ngay khi tab bị ẩn.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && prefsSync.dirty.size) prefsPush(); });
+window.addEventListener('pagehide', () => { if (prefsSync.dirty.size) prefsPush(); });
+window.addEventListener('online', () => { if (prefsSync.dirty.size) prefsPush(); });
 
 function wireRiskPanel(s, hist) {
   const select = document.getElementById('riskPeriodSelect');
@@ -3134,6 +3335,14 @@ function renderMktWatchlist(body) {
             <button type="button" class="mkt-btn ghost" id="wlPullBtn">Tải từ KV</button>
           </div>
         </div>
+        <div class="table-title" style="margin-top:18px;">Đồng bộ nét vẽ &amp; cài đặt biểu đồ</div>
+        <div style="margin-bottom:8px;"><span id="prefsSyncBadge" class="mkt-badge ${prefsSync.state.kind}">${mktEsc(prefsSync.state.text)}</span></div>
+        <p class="mkt-note">Nét vẽ, chỉ báo, khoảng xem… tự đồng bộ giữa các thiết bị dùng chung mã bí mật. Trên điện thoại: mở link bên dưới một lần là xong (không cần gõ lại mã).</p>
+        <div class="mkt-toolbar" style="margin-bottom:0;">
+          <button type="button" class="mkt-btn" id="prefsSyncBtn">Đồng bộ ngay</button>
+          <button type="button" class="mkt-btn ghost" id="prefsLinkBtn">Sao chép link cho điện thoại</button>
+        </div>
+        <p class="mkt-note">Link chứa mã bí mật của bạn — chỉ gửi cho chính mình (Ghi chú, Zalo “Cloud của tôi”…).</p>
       </div>
     </div>`;
 
@@ -3164,6 +3373,7 @@ function renderMktWatchlist(body) {
     localStorage.setItem(PREFS_KEY_WORKER_URL, wurl);
     localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
     await mktSyncWatchlist('push');
+    await prefsSyncNow();
     renderMarketRoot();
   });
   document.getElementById('wlPullBtn').addEventListener('click', async () => {
@@ -3172,7 +3382,19 @@ function renderMktWatchlist(body) {
     localStorage.setItem(PREFS_KEY_WORKER_URL, wurl);
     localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
     await mktSyncWatchlist('pull');
+    await prefsSyncNow();
     renderMarketRoot();
+  });
+  document.getElementById('prefsSyncBtn').addEventListener('click', async () => {
+    prefsSetState('warn', 'Đang đồng bộ…');
+    const ch = await prefsSyncNow();
+    if (ch.length) mktReloadSyncedPrefs();
+  });
+  document.getElementById('prefsLinkBtn').addEventListener('click', async () => {
+    const link = prefsSetupLink();
+    if (!link) { prefsSetState('warn', 'Hãy nhập URL Worker + mã bí mật rồi bấm “Lưu & Đồng bộ” trước'); return; }
+    try { await navigator.clipboard.writeText(link); prefsSetState('ok', 'Đã sao chép link — gửi sang điện thoại rồi mở'); }
+    catch (e) { window.prompt('Sao chép link này rồi mở trên điện thoại:', link); }
   });
 }
 
@@ -3426,7 +3648,7 @@ function mktAllMacroOptions() {
 }
 
 function mktSaveMacroCharts() {
-  try { localStorage.setItem('ptv1.macroCharts', JSON.stringify(mktState.macroCharts)); } catch {}
+  savePref('ptv1.macroCharts', mktState.macroCharts);
 }
 
 async function renderMktMacro(body) {
@@ -3734,6 +3956,14 @@ function mktLoadChartPrefs() {
 function mktSaveChartPrefs() { savePref(PREFS_KEY_CHART2, mktState.cp); }
 mktState.cp = mktLoadChartPrefs();
 mktState.stockCache = {};
+// Sau khi kéo thiết lập từ Worker: nạp lại phần đã đọc sẵn vào bộ nhớ lúc tải trang.
+function mktReloadSyncedPrefs() {
+  try { mktState.cp = mktLoadChartPrefs(); } catch (e) { /* bỏ qua */ }
+  try {
+    const v = JSON.parse(localStorage.getItem('ptv1.macroCharts') || 'null');
+    if (Array.isArray(v) && v.length) mktState.macroCharts = v;
+  } catch (e) { /* bỏ qua */ }
+}
 
 // ── Chart tools (thuần) ──
 
@@ -4231,6 +4461,8 @@ function mktSetupDrawing(o) {
     save();
   };
   let down = null, drag = null, suppressClick = false;
+  const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);   // ngón tay: vùng chạm rộng hơn con chuột
+  const HIT_HANDLE = coarse ? 22 : 10, HIT_LINE = coarse ? 14 : 7, TAP_SLOP = coarse ? 12 : 4;
   const findHit = (loc) => {
     const key = infos[loc.i].key, cv = cvFor(loc.i);
     // Ưu tiên handle của nét đang chọn
@@ -4240,11 +4472,11 @@ function mktSetupDrawing(o) {
         const gm = mktDrawGeom(sd, cv);
         for (let hi = 0; hi < gm.handles.length; hi++) {
           const h = gm.handles[hi];
-          if (Math.hypot(loc.x - h.x, loc.y - h.y) <= 10) return { d: sd, handleIdx: hi };
+          if (Math.hypot(loc.x - h.x, loc.y - h.y) <= HIT_HANDLE) return { d: sd, handleIdx: hi };
         }
       }
     }
-    let bestD = null, bd = 7;
+    let bestD = null, bd = HIT_LINE;
     for (const d of st.list) {
       if (d.pane !== key) continue;
       const dist = mktHitDist(mktDrawGeom(d, cv), loc.x, loc.y);
@@ -4286,7 +4518,7 @@ function mktSetupDrawing(o) {
   const onClick = ev => {
     if (inLegend(ev)) return;
     if (suppressClick) { suppressClick = false; return; }
-    const moved = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4;
+    const moved = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > TAP_SLOP;
     const loc = locate(ev);
     if (st.tool === 'cursor') {
       if (moved || !loc) return;
@@ -4389,7 +4621,8 @@ function mktSetupDrawing(o) {
   box.addEventListener('click', onClick, true);
   box.addEventListener('dblclick', onDblClick, true);
   window.addEventListener('mousemove', onMove);
-  window.addEventListener('touchmove', onMove, { passive: true });
+  const onTouchMove = ev => { if ((drag || st.draft) && ev.cancelable) ev.preventDefault(); onMove(ev); };   // đang kéo/vẽ: không cho trang cuộn theo ngón tay
+  window.addEventListener('touchmove', onTouchMove, { passive: false });
   window.addEventListener('mouseup', onUp);
   window.addEventListener('touchend', onUp);
 
@@ -4410,7 +4643,7 @@ function mktSetupDrawing(o) {
   mktState.drawCleanup = () => {
     box.removeEventListener('dblclick', onDblClick, true);
     window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('touchmove', onTouchMove);
     window.removeEventListener('mouseup', onUp);
     window.removeEventListener('touchend', onUp);
   };
@@ -5475,7 +5708,7 @@ function initPageTabs() {
   showPage(initial);
 }
 
-loadData();
+prefsBootstrap().finally(loadData);
 </script>
 </body>
 </html>

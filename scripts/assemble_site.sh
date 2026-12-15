@@ -3,6 +3,8 @@ set -euo pipefail
 
 mkdir -p _site/data _site/data/market _site/data/stocks
 cp index.html _site/
+[ -f manifest.webmanifest ] && cp manifest.webmanifest _site/ || echo "Không có manifest.webmanifest, bỏ qua"
+if [ -d icons ]; then mkdir -p _site/icons && cp icons/*.png _site/icons/; fi
 
 [ -f data/data.json ] && cp data/data.json _site/data/ || echo "Không có data.json, bỏ qua"
 [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"

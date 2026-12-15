@@ -265,6 +265,17 @@ Giao diện: mỗi mã là 1 hàng tóm tắt (tên, ngành, xếp loại, thẻ
 mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 6 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
 Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Danh mục (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
 
+## Dùng trên điện thoại (đồng bộ nét vẽ & cài đặt)
+
+`localStorage` chỉ nằm trong 1 trình duyệt của 1 thiết bị, nên trước đây nét vẽ, chỉ báo, khoảng xem… đặt ở máy tính không hiện trên điện thoại.
+Nay mọi khoá `ptv1.*` được đồng bộ qua Cloudflare Worker (`GET/PUT /api/prefs`, KV khoá theo `SHA-256(mã bí mật)`), mỗi khoá có mốc thời gian, khoá mới hơn thắng, Worker tự hợp nhất.
+
+- **Không đồng bộ** (mỗi thiết bị giữ riêng): URL Worker + mã bí mật, tab/mã đang xem lần gần nhất; danh sách theo dõi vẫn dùng `/api/watchlist` như cũ.
+- **Cài 1 lần:** `cd worker && npx wrangler deploy` (để có `/api/prefs`). Máy tính: Thị trường → Danh sách theo dõi → nhập URL + mã bí mật → *Lưu & Đồng bộ* → *Sao chép link cho điện thoại*. Mở link đó trên điện thoại một lần (mã nằm sau `#`, không gửi lên máy chủ và bị xoá khỏi thanh địa chỉ ngay).
+- Tự đẩy lên sau mỗi lần chỉnh (và ngay khi tab bị ẩn); tự kéo về lúc mở trang. Mở lại trang để thấy thay đổi từ thiết bị kia.
+- Nên **Thêm vào Màn hình chính** (có `manifest.webmanifest`): trình duyệt iOS xoá dữ liệu trang web không dùng sau ~7 ngày, ứng dụng đã thêm vào màn hình chính thì không bị.
+- Cảm ứng: vùng chạm lớn hơn, chạm để chọn/kéo nét vẽ không bị cuộn trang, ô nhập 16px (không bị iOS tự phóng to), nút Ghim/Xoá của danh sách theo dõi hiện ở dòng đang chọn.
+
 ## Lưu ý / bẫy hay gặp
 
 - **Không** sửa tay `holdings_history.csv`, `portfolio_history.csv`, `data.json`, `MyPortfolio.xlsx` — mất ngay lần chạy sau.

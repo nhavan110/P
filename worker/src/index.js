@@ -1,6 +1,7 @@
 /**
  * Cloudflare Worker cho tab Thị trường (repo P)
  * 1. API Watchlist: GET/PUT /api/watchlist lưu trong Cloudflare KV (key = SHA-256(mã bí mật))
+ *    API Prefs: GET/PUT /api/prefs đồng bộ nét vẽ + cài đặt biểu đồ giữa máy tính và điện thoại
  * 2. Proxy GET theo whitelist + Cache API cho VNDirect finfo & Vietcap IQ
  */
 
@@ -135,6 +136,67 @@ async function handleWatchlist(request, env, allowOrigin) {
     };
     await env.WATCHLIST_KV.put(kvKey, JSON.stringify(payload));
     return jsonResponse({ ok: true, ...payload }, 200, allowOrigin);
+  }
+
+  return jsonResponse({ error: 'Chỉ hỗ trợ GET và PUT' }, 405, allowOrigin);
+}
+
+// ── Đồng bộ thiết lập giao diện (nét vẽ, chỉ báo, cài đặt biểu đồ...) giữa các thiết bị ──
+// Lưu theo từng khoá: { items: { "<khoá>": { v: <giá trị>, t: <ms> } } }; khoá nào mới hơn (t lớn hơn) thì thắng.
+// Hợp nhất ngay trên Worker nên 2 thiết bị ghi gần nhau không đè mất dữ liệu của nhau.
+const PREFS_MAX_BYTES = 900 * 1024;   // KV cho tới 25 MB, nhưng giữ nhỏ để tải nhanh trên di động
+const PREFS_KEY_RE = /^ptv1\.[A-Za-z0-9_.-]{1,80}$/;
+const PREFS_BLOCKED = new Set(['ptv1.marketSecret', 'ptv1.workerUrl']);
+
+function cleanPrefItems(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, e] of Object.entries(raw)) {
+    if (!PREFS_KEY_RE.test(k) || PREFS_BLOCKED.has(k)) continue;
+    if (!e || typeof e !== 'object') continue;
+    const t = Number(e.t);
+    if (!Number.isFinite(t) || t <= 0) continue;
+    out[k] = { v: e.v === undefined ? null : e.v, t };
+  }
+  return out;
+}
+
+async function handlePrefs(request, env, allowOrigin) {
+  if (!env.WATCHLIST_KV) {
+    return jsonResponse({ error: 'Chưa cấu hình WATCHLIST_KV trên Worker' }, 503, allowOrigin);
+  }
+  const secret = extractSecret(request);
+  if (!secret || secret.length < 4) {
+    return jsonResponse({ error: 'Thiếu mã bí mật (Authorization >= 4 ký tự)' }, 401, allowOrigin);
+  }
+  const kvKey = 'pf:' + (await sha256Hex(secret));
+
+  const load = async () => {
+    const raw = await env.WATCHLIST_KV.get(kvKey);
+    if (!raw) return {};
+    try { return cleanPrefItems(JSON.parse(raw).items); } catch { return {}; }
+  };
+
+  if (request.method === 'GET') {
+    return jsonResponse({ ok: true, items: await load() }, 200, allowOrigin);
+  }
+
+  if (request.method === 'PUT') {
+    let body;
+    try { body = await request.json(); } catch {
+      return jsonResponse({ error: 'JSON không hợp lệ' }, 400, allowOrigin);
+    }
+    const incoming = cleanPrefItems(body?.items);
+    const merged = await load();
+    for (const [k, e] of Object.entries(incoming)) {
+      if (!merged[k] || e.t >= merged[k].t) merged[k] = e;
+    }
+    const text = JSON.stringify({ items: merged });
+    if (new TextEncoder().encode(text).length > PREFS_MAX_BYTES) {
+      return jsonResponse({ error: 'Dữ liệu thiết lập quá lớn (>900 KB)' }, 413, allowOrigin);
+    }
+    await env.WATCHLIST_KV.put(kvKey, text);
+    return jsonResponse({ ok: true, items: merged }, 200, allowOrigin);
   }
 
   return jsonResponse({ error: 'Chỉ hỗ trợ GET và PUT' }, 405, allowOrigin);
@@ -457,6 +519,9 @@ export default {
     }
     if (url.pathname === '/api/watchlist') {
       return handleWatchlist(request, env, allowOrigin);
+    }
+    if (url.pathname === '/api/prefs') {
+      return handlePrefs(request, env, allowOrigin);
     }
     if (url.pathname === '/api/vci/valuation-inputs') {
       if (request.method !== 'GET') return jsonResponse({ error: 'Chỉ hỗ trợ GET' }, 405, allowOrigin);
