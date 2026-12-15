@@ -148,6 +148,54 @@ update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/over
 - Schema `overview_ai.json`: `tone` (Tốt/Ổn/Cảnh báo), `headline`, `summary`, `points[]` (`label`, `tone`, `text`; 3-5 mục), `watch[]` (2-3 mục), kèm `as_of_date`, `model`, `hash`, `generated_at`.
 - Chỉ số rủi ro (Sharpe, Beta...) còn `n/a` khi số phiên chưa đủ; prompt đã dặn AI nói "chưa đủ dữ liệu" thay vì diễn giải.
 
+## Tab Thị trường
+
+Tab **Thị trường** bổ sung theo dõi danh sách mã cá nhân, giao dịch & room khối ngoại, hồ sơ chi tiết doanh nghiệp, rổ chỉ số, biểu đồ vĩ mô (Việt Nam & Mỹ/quốc tế), phân tích kỹ thuật theo ngày và lịch sử định giá P/E, P/B.
+
+### Kiến trúc & file mới
+
+- **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` theo lịch ngày thường (`08:45 UTC` = `15:45` giờ VN) hoặc bấm tay `workflow_dispatch`, ghi dữ liệu tĩnh vào:
+  - `data/market/room_ngoai.json` (SSI `iboard-query` HOSE/HNX/UPCOM)
+  - `data/market/baskets.json` (8 rổ chỉ số SSI: `VN30`, `VN100`, `VNMID`, `VNSML`, `HNX30`, `VNDIAMOND`, `VNFINLEAD`, `VNFINSELECT`)
+  - `data/market/fred.json` (17 chuỗi FRED)
+  - `data/market/status.json` (trạng thái từng nguồn; lỗi 1 nguồn vẫn giữ file cũ, không làm hỏng workflow)
+- **Script dùng chung (`scripts/assemble_site.sh`)**: cả 3 workflow (`update.yml`, `news.yml`, `market.yml`) cùng gọi để đóng gói `_site/`, đảm bảo không sót `data/market/*.json` và không đưa `data/dnse/`, `data/archive/`, `data/news/`, `.py`, `.xlsx` lên site công khai.
+- **Cấu hình WiChart (`market/wichart_keys.json`)**: danh sách key vĩ mô, tiền tệ/lãi suất, hàng hoá (trình duyệt gọi thẳng WiChart vì API hỗ trợ CORS `*`, parse `epoch_ms` theo `Asia/Ho_Chi_Minh`).
+- **Cloudflare Worker (`worker/src/index.js`, `worker/wrangler.toml`)**:
+  - `GET/PUT /api/watchlist`: đồng bộ danh sách theo dõi vào Cloudflare KV, khoá lưu bằng `SHA-256(mã bí mật)` (không lưu mã gốc).
+  - Proxy `GET` theo whitelist + Cache API (15 phút cho giá, 12 giờ cho hồ sơ) tới VNDirect finfo (`stock_prices` nhân 1000 dùng giá điều chỉnh, `company_profiles`, `personnel` đã lọc bỏ trường nhạy cảm, `company_forecast`) và Vietcap IQ (`details`, `shareholder`, `relationship`, `statistics-financial`, giữ giãn cách tối thiểu 3 giây).
+
+### Secret cần đặt
+
+- **GitHub Actions** (Repo → Settings → Secrets and variables → Actions):
+  - `FRED_API_KEY`: API key từ St. Louis Fed (FRED).
+
+### Cách deploy Cloudflare Worker từng bước
+
+1. Cài/chạy Wrangler và đăng nhập Cloudflare:
+   ```bash
+   cd worker
+   npx wrangler login
+   ```
+2. Tạo KV namespace cho Watchlist:
+   ```bash
+   npx wrangler kv namespace create WATCHLIST_KV
+   ```
+   Copy `id` in ra và dán vào `worker/wrangler.toml` thay cho `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
+3. Kiểm tra `ALLOWED_ORIGIN` trong `worker/wrangler.toml` (mặc định `https://nhavan110.github.io`), sau đó deploy:
+   ```bash
+   npx wrangler deploy
+   ```
+4. Lấy URL Worker vừa deploy (dạng `https://p-market-worker.<subdomain>.workers.dev`), điền vào hằng số `MARKET_WORKER_URL` trong `index.html` (hoặc nhập trực tiếp trong sub-tab **Theo dõi** của tab Thị trường).
+
+### Chạy tay workflow Thị trường
+
+Trên GitHub: tab **Actions** → **Update Market** → **Run workflow**.
+
+> [!WARNING]
+> Các API thị trường (SSI, VNDirect, Vietcap IQ, WiChart) là endpoint không chính thức phục vụ mục đích theo dõi cá nhân; có thể thay đổi cấu trúc hoặc giới hạn tần suất bất cứ lúc nào. Không dùng cho mục đích thương mại hoặc tự động hoá tần suất cao.
+
+
 ## Tab Doanh nghiệp
 
 Tab **Doanh nghiệp** đọc tĩnh `data/companies.json` (số liệu, do `fetch_company_financials.py` tạo) và `data/company_ai.json`.

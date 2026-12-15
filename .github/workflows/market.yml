@@ -1,0 +1,88 @@
+name: Update Market
+
+on:
+  schedule:
+    # 08:45 UTC = 15:45 giờ VN, thứ Hai đến thứ Sáu (sau giờ đóng cửa)
+    - cron: '45 8 * * 1-5'
+  workflow_dispatch: {}
+
+concurrency:
+  group: update-market
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch market data (SSI, FRED)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python market/fetch_market.py
+
+      - name: Commit and push updated market data
+        run: |
+          git config user.name "portfolio-bot"
+          git config user.email "actions@github.com"
+          git add data/market/
+          git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
+          git commit -m "Auto update market $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
+          done
+          echo "Push thất bại sau 4 lần"; exit 1
+
+  build-site:
+    needs: market
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Checkout latest data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Assemble site
+        run: bash scripts/assemble_site.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,1213 @@
+{
+  "_note": "Danh sách key WiChart từ audit dlck-vn-main (loại bỏ xi_mang_pcb lỗi 500 và các key Tier X ngừng cập nhật). TODO: bổ sung thêm key hàng hoá mới nếu WiChart mở thêm.",
+  "vi_mo": [
+    {
+      "key": "gdp",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "GPD theo giá hiện hành",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "GPD theo giá so sánh",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Tăng trưởng GDP",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "cpi",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "CPI",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "iip",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Sản xuất công nghiệp",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "pmi",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "PMI",
+          "unit": "điểm",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "hhdv",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tổng mức bán lẻ HH và DV",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "fdi",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "FDI đăng ký",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "FDI thực hiện",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Tăng trưởng FDI thực hiện",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        },
+        {
+          "idx": 3,
+          "name": "Tăng trưởng FDI đăng ký",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "cctm",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Xuất khẩu",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Nhập khẩu",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Cán cân thương mại",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "cctt",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Cán cân tổng thể",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Cán cân vãng lai",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Cán cân tài chính",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 3,
+          "name": "Lỗi và sai sót",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "vdtptxh",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Vốn đầu tư phát triển xã hội",
+          "unit": "VND",
+          "scale": 1000000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "vdtnsnn",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Vốn đầu tư từ NSNN",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "vt",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Vận chuyển Hành khách",
+          "unit": "lượt người",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Vận chuyển Hàng hoá",
+          "unit": "tấn",
+          "scale": 1000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "kqt",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Khách quốc tế",
+          "unit": "người",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "ds",
+      "api_group": "vi_mo",
+      "freq": "y",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tổng dân số",
+          "unit": "người",
+          "scale": 1000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "tn",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tỷ lệ thất nghiệp",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ld",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tổng lao động",
+          "unit": "người",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "tcns",
+      "api_group": "vi_mo",
+      "freq": "q",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Thu ngân sách",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Chi ngân sách",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Bội chi ngân sách",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ncp",
+      "api_group": "vi_mo",
+      "freq": "y",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Nợ chính phủ",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    }
+  ],
+  "tien_te": [
+    {
+      "key": "ctt",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Cung tiền tệ",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "hd",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tổng tiền gửi",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "td",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tổng tín dụng",
+          "unit": "VND",
+          "scale": 1000000000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tăng trưởng",
+          "unit": "%",
+          "scale": 100.0,
+          "role": "growth_ref"
+        }
+      ]
+    },
+    {
+      "key": "dtnh",
+      "api_group": "vi_mo",
+      "freq": "m",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Dự trữ ngoại hối",
+          "unit": "USD",
+          "scale": 1000000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "dhtg",
+      "api_group": "vi_mo",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Tỷ giá USD trung tâm",
+          "unit": "VND/USD",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Tỷ giá trần",
+          "unit": "VND/USD",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Tỷ giá sàn",
+          "unit": "VND/USD",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 3,
+          "name": "Tỷ giá USD NHTM bán ra",
+          "unit": "VND/USD",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 4,
+          "name": "Tỷ USD tự do bán ra",
+          "unit": "VND/USD",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "lsdh",
+      "api_group": "vi_mo",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Lãi suất chiết khấu",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Lãi suất tái cấp vốn",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "LS qua đêm cho vay bù đắp thiếu hụt vốn",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "lslnh",
+      "api_group": "vi_mo",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "LS qua đêm liên ngân hàng",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "LS liên ngân hàng kỳ hạn 1 tuần",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "LS liên ngân hàng kỳ hạn 2 tuần",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "lshd",
+      "api_group": "vi_mo",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "1-3 tháng - NHTM Lớn",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "6-9 tháng - NHTM Lớn",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "13 tháng - NHTM Lớn",
+          "unit": "%",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    }
+  ],
+  "hang_hoa": [
+    {
+      "key": "heo_hoi",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá heo bình quân",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ca_phe",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá cà phê",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "tieu",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá tiêu",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "duong",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá đường",
+          "unit": "USD/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "dau_co_malaysia",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá dầu cọ",
+          "unit": "MYR/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "soi_coton",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá sợi coton",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "lua",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá lúa",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "gao_nguyen_lieu",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá gạo nguyên liệu",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "phu_pham_lua_gao",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá phụ phẩm lúa gạo",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "tom_the",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá tôm thẻ",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "vai_cotton_my",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá vải cotton",
+          "unit": "USD/lb",
+          "scale": 0.01,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ca_tra",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá cá tra",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "quang_sat",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá quặng sát",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "vang",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá vàng mua vào",
+          "unit": "VND/lượng",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Giá vàng bán ra",
+          "unit": "VND/lượng",
+          "scale": 1000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "vang_the_gioi",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá vàng",
+          "unit": "USD/ounce",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "chi",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá chì",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "kem",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá kẽm",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "nhom",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá nhôm",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "niken",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá Niken",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "dong",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá đồng",
+          "unit": "USD/pound",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "bac",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá bạc",
+          "unit": "USD/ounce",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "dau_wti",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá dầu WTI",
+          "unit": "USD/thùng",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "khi_thien_nhien",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá khí thiên nhiên",
+          "unit": "USD/MMBtu",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "than_newcastle",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá than",
+          "unit": "USD/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "than_coc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá than cốc",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "khi_lpg_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá khí LPG",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "xang_dau",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 1,
+          "name": "Giá xăng E5",
+          "unit": "VND/lít",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 2,
+          "name": "Dầu Diezen",
+          "unit": "VND/lít",
+          "scale": 1000.0,
+          "role": "data"
+        },
+        {
+          "idx": 3,
+          "name": "Dầu hoả",
+          "unit": "VND/lít",
+          "scale": 1000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ure_trung_dong",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá Ure",
+          "unit": "USD/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "phan_ure",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá phân Ure Phú Mỹ",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        },
+        {
+          "idx": 1,
+          "name": "Giá phân Ure Cà Mau",
+          "unit": "VND/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "phan_urea_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá phân Urea",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "luu_huynh",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá lưu huỳnh",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "phot_pho",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá phốt pho",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "nhua_pvc_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá nhựa PVC",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "nhua_pp_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá nhựa PP",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "pet_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá PET",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "cao_su_nhat_ban",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá cao su",
+          "unit": "JPY/kg",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "hrc_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá HRC",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "thep_phe_anh",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá thép phế",
+          "unit": "USD/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "thep_thanh_anh",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá thép thanh",
+          "unit": "USD/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ton_lanh_hoa_sen_045mm",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá tôn lạnh Hoa Sen 0,45mm",
+          "unit": "VND/m2",
+          "scale": 1000.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "ton_lanh_mau_hoa_sen_045mm",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá tôn lạnh màu Hoa Sen 0,45mm",
+          "unit": "VND/m2",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "giay_gon_song_trung_quoc",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá giấy gợn sóng",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    },
+    {
+      "key": "vai_coton",
+      "api_group": "hang_hoa",
+      "freq": "d",
+      "series": [
+        {
+          "idx": 0,
+          "name": "Giá vải coton",
+          "unit": "CNY/tấn",
+          "scale": 1.0,
+          "role": "data"
+        }
+      ]
+    }
+  ]
+}

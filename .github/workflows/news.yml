@@ -106,15 +106,7 @@ jobs:
 
       # Chỉ đưa lên các file dashboard cần. KHÔNG đưa data/dnse/, data/archive/, data/news/ (bộ nhớ nội bộ), file .py...
       - name: Assemble site
-        run: |
-          mkdir -p _site/data
-          cp index.html _site/
-          cp data/data.json _site/data/
-          [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
-          [ -f data/company_ai.json ] && cp data/company_ai.json _site/data/ || echo "Không có company_ai.json, bỏ qua"
-          [ -f data/overview_ai.json ] && cp data/overview_ai.json _site/data/ || echo "Không có overview_ai.json, bỏ qua"
-          [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
-          touch _site/.nojekyll
+        run: bash scripts/assemble_site.sh
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

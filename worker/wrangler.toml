@@ -1,0 +1,12 @@
+name = "p-market-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://nhavan110.github.io"
+
+# Sau khi tạo KV namespace bằng `npx wrangler kv namespace create WATCHLIST_KV`,
+# thay ID bên dưới bằng id thật được in ra.
+[[kv_namespaces]]
+binding = "WATCHLIST_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
