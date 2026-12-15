@@ -9,4 +9,4 @@ ALLOWED_ORIGIN = "https://nhavan110.github.io"
 # thay ID bên dưới bằng id thật được in ra.
 [[kv_namespaces]]
 binding = "WATCHLIST_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "cc1eee2a85494c13b3b1c26a1317e244"
