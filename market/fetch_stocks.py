@@ -9,12 +9,13 @@ Danh sách mã = hợp của:
 
 Sửa ngày công bố BCTC cho đúng thực tế: data/stocks/publish_dates.csv  (cột: ticker,year,quarter,date  với date=YYYY-MM-DD).
 
-Biến môi trường (tuỳ chọn):  STOCKS_ONLY=FPT,HPG  chỉ chạy các mã này;  STOCKS_FROM=2015-01-01  mốc bắt đầu lần đầu.
+Biến môi trường (tuỳ chọn):  STOCKS_FULL_FIN=1  tải đủ BCTC mọi mã (mặc định chỉ thứ Hai; ngày khác thăm dò 1 request/mã);  STOCKS_ONLY=FPT,HPG  chỉ chạy các mã này;  STOCKS_FROM=2015-01-01  mốc bắt đầu lần đầu.
 """
 from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 import sys
 import time
@@ -37,6 +38,7 @@ VCI_ORIGIN = "https://trading.vietcap.com.vn/"
 VCI_EVENTS_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/events"
 VCI_GAP_S = 3.0
 OVERLAP_DAYS = 90
+PROBE_QUARTERS = 8               # thăm dò BCTC: so ~8 quý gần nhất của kết quả kinh doanh với bản đã lưu
 EV_CODES = ("DIV", "ISS")        # DIV = cổ tức tiền mặt; ISS = phát hành cổ phiếu (thưởng, cổ tức bằng cp, quyền mua...)
 EV_PAGE_SIZE = 200
 EV_LOOKBACK_DAYS = 120           # các lần chạy sau: chỉ tải sự kiện công bố gần đây (nguồn dời ngày thì cùng id nên bản mới ghi đè)
@@ -354,8 +356,32 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
     return fresh, fields
 
 
+def fin_unchanged(ticker: str, old_fin: list[dict]) -> bool:
+    """Thăm dò 1 request (INCOME_STATEMENT): True nếu không có quý mới và lợi nhuận sau thuế (isa22) của ~8 quý gần nhất
+    trùng bản mới nhất đã lưu. Lỗi mạng/phản hồi → ném lỗi để nơi gọi chạy đủ 4 request (không đoán là không đổi)."""
+    latest: dict[tuple, dict] = {}
+    for r in old_fin:
+        k = (r["y"], r["q"])
+        if k not in latest or r["seen"] >= latest[k]["seen"]:
+            latest[k] = r
+    quarters = _quarters(vci_get(f"{ticker}/financial-statement?section=INCOME_STATEMENT"))
+    for key in sorted(quarters)[-PROBE_QUARTERS:]:
+        np_new = _num(quarters[key], "isa22")
+        prev = latest.get(key)
+        if prev is None:
+            if np_new is None:
+                continue                      # quý chưa có số liệu kết quả kinh doanh → chưa tính là quý mới
+            return False                      # quý mới chưa lưu
+        np_old = prev.get("np")
+        if (np_new is None) != (np_old is None):
+            return False
+        if np_new is not None and not math.isclose(np_new, np_old, rel_tol=1e-9, abs_tol=1e-6):
+            return False                      # lợi nhuận quý cũ bị sửa
+    return True
+
+
 # ───────────────────────── từng mã ─────────────────────────
-def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None) -> dict:
+def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None, full_fin: bool = True) -> dict:
     path = OUT_DIR / f"{ticker}.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     px = old.get("px") or empty_px()
@@ -374,8 +400,28 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     if not px["d"]:
         raise RuntimeError("không có dữ liệu giá")
 
-    fresh, fields = fetch_fundamentals(ticker)
-    fin, finfo = merge_fin(old.get("fin") or [], fresh, today, overrides.get(ticker))
+    # BCTC: ngày thường thăm dò 1 request, chỉ tải đủ 4 request khi có quý mới/số quý cũ bị sửa; full_fin (thứ Hai hoặc STOCKS_FULL_FIN=1) luôn tải đủ.
+    # Lỗi BCTC không được chặn giá: đã có fin lưu sẵn thì dùng lại và vẫn ghi giá mới; mã chưa từng có fin thì vẫn ném lỗi như trước.
+    old_fin, old_fields = old.get("fin") or [], (old.get("meta") or {}).get("fields")
+    fin_mode = "full"
+    fresh, fields = [], old_fields or {}
+    try:
+        unchanged = False
+        if not full_fin and old_fin and old_fields:
+            try:
+                unchanged = fin_unchanged(ticker, old_fin)
+            except Exception as exc:  # noqa: BLE001 - thăm dò lỗi → không đoán là không đổi, tải đủ
+                print(f"[WARN] {ticker}: thăm dò BCTC lỗi {type(exc).__name__}: {exc} (tải đủ 4 request)")
+        if unchanged:
+            fin_mode = "skip"
+        else:
+            fresh, fields = fetch_fundamentals(ticker)
+    except Exception as exc:  # noqa: BLE001
+        if not old_fin:
+            raise
+        fin_mode, fresh, fields = "fallback", [], old_fields or {}
+        print(f"[WARN] {ticker}: BCTC lỗi {type(exc).__name__}: {exc} (dùng BCTC đã lưu, vẫn ghi giá mới)")
+    fin, finfo = merge_fin(old_fin, fresh, today, overrides.get(ticker))
     # Sự kiện quyền: nối vào bản đã lưu. Tải hỏng (new_events=None) → dùng bản đã lưu; chưa từng có → events = None:
     # KHÔNG suy đoán từ giá/BCTC — không có điểm cổ tức, val.dy = null, số cp áp từ cuối quý có vốn góp mới.
     stored_ev = old.get("ev")
@@ -401,7 +447,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     caps = [c for _, c in _cap_by_quarter(fin)]
     big = sum(1 for a, b in zip(caps, caps[1:]) if abs(b / a - 1) >= SHARE_STEP_MIN)         # lần vốn góp đổi ≥ 3%
     hit = sum(1 for x in share_schedule(px, fin, events=events) if x["ex"])                    # trong đó ghép được với đợt chia thưởng thật
-    return {"price": pinfo, "fin": finfo, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1],
+    return {"price": pinfo, "fin": finfo, "fin_mode": fin_mode, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1],
             "ev": einfo, "cap_big": big, "cap_hit": hit, "n_div": len(doc["dy_events"]), "ev_check": ev_check,
             "ev_src": "nguồn" if events is not None else "CHƯA CÓ (không hiển thị cổ tức, không suy đoán)"}
 
@@ -416,6 +462,8 @@ def main() -> int:
         print(f"::warning title=Đang giữa phiên::Chưa qua {MARKET_FINAL_HM[0]}:{MARKET_FINAL_HM[1]} giờ VN → KHÔNG ghi nến ngày {today} (nến chưa chốt). "
               "Chạy lại sau giờ đóng cửa.")
     index, failed, no_ev = {}, [], []
+    full_fin = os.environ.get("STOCKS_FULL_FIN") == "1" or date.fromisoformat(today).weekday() == 0     # thứ Hai: làm mới đầy đủ BCTC mọi mã
+    print(f"[fin] {'tải đủ 4 request/mã' if full_fin else 'thăm dò 1 request/mã, chỉ tải đủ khi có thay đổi'}")
 
     # Sự kiện quyền (cổ tức tiền, cổ phiếu thưởng...) tải MỘT LẦN cho mọi mã. Có mã chưa từng lưu sự kiện → tải từ STOCKS_EV_FROM (mặc định 2013);
     # còn lại chỉ tải cửa sổ gần đây. Tải hỏng → cảnh báo, mã nào đã có sự kiện thì dùng bản đã lưu (không làm hỏng giá/BCTC).
@@ -432,10 +480,10 @@ def main() -> int:
 
     for t in tickers:
         try:
-            r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []))
+            r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []), full_fin)
             print(f"[OK] {t}: {r['bars']} phiên (đến {r['last']}) · giá +{r['price']['added']}/~{r['price']['updated']}"
                   f"{' · rescale k=%.4f' % r['price']['k'] if r['price']['rescaled'] else ''}"
-                  f" · BCTC mới: {r['fin']['new_quarters'] or '-'} · sửa: {r['fin']['revised'] or '-'}")
+                  f" · BCTC [{r['fin_mode']}] mới: {r['fin']['new_quarters'] or '-'} · sửa: {r['fin']['revised'] or '-'}")
             print(f"     chỉ tiêu khớp: { {k: v for k, v in r['fields'].items() if v} }")
             print(f"     sự kiện quyền: +{r['ev']['added']} mới / ~{r['ev']['changed']} đổi · cổ tức & số cp theo {r['ev_src']}"
                   f" · {r['n_div']} đợt cổ tức · vốn góp đổi ≥3%: {r['cap_big']} lần, ghép được với đợt thưởng/chia: {r['cap_hit']}")
