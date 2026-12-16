@@ -104,7 +104,7 @@ Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lê
 
 ## Dữ liệu cổ phiếu theo ngày (tab Thị trường → Cổ phiếu → Biểu đồ)
 
-Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy nối đuôi sau Update Portfolio khi lượt đó do DNSE push (không còn do Cloudflare kích hoạt), có lịch dự phòng 19:00 giờ VN thứ Hai–thứ Sáu nếu hôm nay chưa có lượt Update Portfolio do push (xem mục "Lịch chạy"), hoặc bấm Run workflow,
+Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy song song với Update Portfolio khi DNSE push dữ liệu (không còn do Cloudflare kích hoạt), có lịch dự phòng 19:00 giờ VN thứ Hai–thứ Sáu nếu hôm nay chưa có lượt Update Portfolio do push (xem mục "Lịch chạy"), hoặc bấm Run workflow,
 độc lập với Update Portfolio / Update News / Update Market.
 
 ```
@@ -256,7 +256,7 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
 | `market.yml` + `news.yml` | **08:00 giờ VN mỗi ngày** (kể cả thứ Bảy, Chủ nhật, lễ) | Cloudflare Worker, cron `0 1 * * *` (UTC), gửi kèm input `source=cloudflare` |
 | `market.yml` + `news.yml` (dự phòng) | 08:30 giờ VN mỗi ngày, **chỉ khi hôm nay Cloudflare chưa kích hoạt** | GitHub `schedule` (`30 1 * * *`) |
 | `update.yml` (Update Portfolio) | Khi `data/dnse/manifest.json` đổi (~19:00 giờ VN) hoặc bấm tay | Máy local đẩy DNSE |
-| `stocks.yml` (Update Stocks) | Nối đuôi sau Update Portfolio, **chỉ khi lượt đó do push** (bấm tay Update Portfolio thì không) | `workflow_run` |
+| `stocks.yml` (Update Stocks) | Chạy **song song** với Update Portfolio khi DNSE đẩy `data/dnse/manifest.json` (bấm tay Update Portfolio thì không) | `push` |
 | `stocks.yml` (dự phòng) | 19:00 giờ VN thứ Hai–thứ Sáu, **chỉ khi hôm nay (giờ VN) chưa có lượt Update Portfolio do push** | GitHub `schedule` (`0 12 * * 1-5`) |
 
 Cả bốn workflow đều bấm tay được bất cứ lúc nào.
@@ -265,7 +265,7 @@ Cả bốn workflow đều bấm tay được bất cứ lúc nào.
 Lúc 08:30 job `guard` gọi GitHub API tìm lượt `workflow_dispatch` có tên chứa `cloudflare` tạo từ 07:45 giờ VN hôm nay; có thì bỏ qua (job `market`/`news` và `build-site`, `deploy` đều hiện "skipped"), không có thì chạy và ghi `::warning::`.
 Bấm tay (input `source` mặc định `manual`) không làm lịch dự phòng bị bỏ qua.
 
-**Lịch dự phòng của `stocks.yml`:** job `guard` hỏi GitHub API xem hôm nay (từ 00:00 giờ VN) đã có lượt `update.yml` do `push` chưa; có thì bỏ qua, không thì chạy. DNSE cũng đẩy khoảng 19:00 nên hai việc có thể đua nhau: nếu lịch dự phòng kiểm tra trước khi DNSE đẩy, stocks chạy 2 lần (dự phòng + nối đuôi). Không hại, chỉ tốn thời gian.
+**Lịch dự phòng của `stocks.yml`:** job `guard` hỏi GitHub API xem hôm nay (từ 00:00 giờ VN) đã có lượt `update.yml` do `push` chưa; có thì bỏ qua, không thì chạy. DNSE cũng đẩy khoảng 19:00 nên hai việc có thể đua nhau: nếu lịch dự phòng kiểm tra trước khi DNSE đẩy, stocks chạy 2 lần (dự phòng + push). Không hại, chỉ tốn thời gian.
 
 Cloudflare Worker chỉ có 1 Cron Trigger (UTC, khai báo trong `worker/wrangler.toml`), gọi GitHub API `workflow_dispatch` cho cả `market.yml` và `news.yml`. Hai lệnh gọi độc lập: một cái lỗi không chặn cái kia.
 Chuỗi cron trong `wrangler.toml` phải khớp y hệt `CRON_WORKFLOWS` ở `worker/src/index.js`.
