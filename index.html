@@ -4240,6 +4240,39 @@ function mktInk(hex) {   // chữ đen hay trắng trên nền màu hex
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#111' : '#fff';
 }
 
+// Điện thoại không có sự kiện "dblclick" (iOS không bắn, Android chỉ bắn khi cho zoom đúp) → tự nhận diện chạm 2 lần
+// rồi phát ra 1 sự kiện dblclick tại đúng điểm chạm, để mọi chỗ đang dùng nhấn đúp (đổi màu nét vẽ, đường giá, chỉ báo, so sánh) chạy được bằng ngón tay.
+function mktEnableDoubleTap(box) {
+  if (box.__dtap) return;
+  box.__dtap = true;
+  let lastDblAt = -Infinity, lastTap = null, startT = null;
+  // chặn bản thứ hai nếu cả sự kiện thật lẫn sự kiện giả cùng bắn (tránh mở bảng màu 2 lần)
+  box.addEventListener('dblclick', ev => {
+    const now = performance.now();
+    if (now - lastDblAt < 700) { ev.stopImmediatePropagation(); ev.stopPropagation(); return; }
+    lastDblAt = now;
+  }, true);
+  box.addEventListener('touchstart', ev => {
+    startT = ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: performance.now() } : null;
+  }, { capture: true, passive: true });
+  box.addEventListener('touchend', ev => {
+    const t = ev.changedTouches[0];
+    if (!startT || ev.touches.length || !t) { startT = null; return; }
+    const now = performance.now();
+    const isTap = now - startT.t < 300 && Math.hypot(t.clientX - startT.x, t.clientY - startT.y) < 12;
+    startT = null;
+    if (!isTap) { lastTap = null; return; }
+    if (lastTap && now - lastTap.t < 350 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      if (ev.cancelable) ev.preventDefault();   // không để trình duyệt bắn thêm mousedown/click giả → bảng màu không bị đóng ngay
+      const target = document.elementFromPoint(t.clientX, t.clientY) || box;
+      target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY }));
+    } else {
+      lastTap = { x: t.clientX, y: t.clientY, t: now };
+    }
+  }, { capture: true, passive: false });
+}
+
 function mktSetupDrawing(o) {
   const { chart, box, tm, infos, ticker } = o;
   const tools = document.getElementById('chTools');
@@ -4247,7 +4280,7 @@ function mktSetupDrawing(o) {
   const COLORS = { trend: '#2962ff', hline: '#ff9800', reg: '#089981', chan: '#9c27b0' };
   const NEED = { trend: 2, hline: 1, reg: 2, chan: 3 };
   const HINT = {
-    cursor: 'Bấm vào nét vẽ để chọn · Kéo điểm hoặc nét để chỉnh · Delete để xoá',
+    cursor: 'Bấm vào nét vẽ để chọn · Kéo điểm hoặc nét để chỉnh · Nhấn đúp (chạm 2 lần) để đổi màu · Delete để xoá',
     trend: 'Đường thẳng: bấm điểm đầu, rồi điểm cuối',
     hline: 'Đường ngang: bấm vào mức giá cần vẽ',
     reg: 'Hồi quy: bấm điểm đầu, rồi điểm cuối đoạn cần hồi quy',
@@ -5600,6 +5633,7 @@ async function renderMktChart(content, t) {
       else { popOpen = true; cmpOpen = false; renderBar(); renderPop(); renderCmpPop(); const row = pop.querySelector(`[data-ir="${b.dataset.id}"]`); if (row) { row.classList.add('hl'); row.scrollIntoView({ block: 'nearest' }); } }
     });
 
+    mktEnableDoubleTap(box);
     box.addEventListener('dblclick', e => {
       const row = e.target.closest('[data-dblc]');
       if (row) {
