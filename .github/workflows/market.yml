@@ -1,9 +1,8 @@
 name: Update Market
 
+# Được kích hoạt bởi Cloudflare Worker cron (15:45 giờ VN, thứ Hai–thứ Sáu), hoặc bấm tay "Run workflow".
+
 on:
-  schedule:
-    # 08:45 UTC = 15:45 giờ VN, thứ Hai đến thứ Sáu (sau giờ đóng cửa)
-    - cron: '45 8 * * 1-5'
   workflow_dispatch: {}
 
 concurrency:

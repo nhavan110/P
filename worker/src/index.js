@@ -520,6 +520,56 @@ async function handleProxy(request, url, allowOrigin) {
   });
 }
 
+// ===== Lịch chạy: Cron Trigger -> GitHub workflow_dispatch =====
+// Chuỗi cron phải khớp Y HỆT mảng `crons` trong wrangler.toml (UTC).
+const CRON_WORKFLOWS = {
+  '45 8 * * MON-FRI': 'market.yml',  // 15:45 giờ VN
+  '30 10 * * MON-FRI': 'stocks.yml', // 17:30 giờ VN
+};
+const GH_DISPATCH_RETRIES = 2;       // thử lại tối đa 2 lần sau lần đầu
+const GH_RETRY_DELAY_MS = 5000;      // cách nhau 5 giây
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Gọi GitHub API kích hoạt workflow; thành công = HTTP 204. Không bao giờ in token ra log.
+async function dispatchWorkflow(env, file) {
+  const missing = ['GH_OWNER', 'GH_REPO', 'GH_TOKEN'].filter(
+    (k) => !env[k] || String(env[k]).startsWith('THAY_')
+  );
+  if (missing.length) throw new Error(`Thiếu cấu hình: ${missing.join(', ')}`);
+
+  const url = `https://api.github.com/repos/${env.GH_OWNER}/${env.GH_REPO}/actions/workflows/${file}/dispatches`;
+  const ref = env.GH_REF && !String(env.GH_REF).startsWith('THAY_') ? env.GH_REF : 'main';
+  let lastErr = '';
+  for (let attempt = 0; attempt <= GH_DISPATCH_RETRIES; attempt++) {
+    if (attempt > 0) await sleep(GH_RETRY_DELAY_MS);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${env.GH_TOKEN}`,
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'p-market-worker', // GitHub bắt buộc có User-Agent
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ref }),
+      });
+      if (res.status === 204) {
+        console.log(`Đã kích hoạt ${file} (ref=${ref})`);
+        return;
+      }
+      const body = (await res.text()).slice(0, 500);
+      lastErr = `HTTP ${res.status} ${body}`;
+      console.error(`Kích hoạt ${file} thất bại (lần ${attempt + 1}): ${lastErr}`);
+    } catch (e) {
+      lastErr = String(e && e.message || e);
+      console.error(`Kích hoạt ${file} lỗi mạng (lần ${attempt + 1}): ${lastErr}`);
+    }
+  }
+  throw new Error(`Không kích hoạt được ${file} sau ${GH_DISPATCH_RETRIES + 1} lần: ${lastErr}`);
+}
+
 export default {
   async fetch(request, env) {
     const allowOrigin = getCorsOrigin(request, env);
@@ -555,5 +605,15 @@ export default {
       return handleProxy(request, url, allowOrigin);
     }
     return jsonResponse({ error: 'Không tìm thấy endpoint' }, 404, allowOrigin);
+  },
+
+  // Cron Trigger (cấu hình trong wrangler.toml): kích hoạt workflow GitHub tương ứng
+  async scheduled(event, env, ctx) {
+    const file = CRON_WORKFLOWS[event.cron];
+    if (!file) {
+      console.error(`Cron lạ "${event.cron}": không có trong CRON_WORKFLOWS (phải khớp wrangler.toml)`);
+      throw new Error(`Cron không được hỗ trợ: ${event.cron}`);
+    }
+    ctx.waitUntil(dispatchWorkflow(env, file));
   },
 };

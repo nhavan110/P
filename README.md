@@ -104,7 +104,7 @@ Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lê
 
 ## Dữ liệu cổ phiếu theo ngày (tab Thị trường → Cổ phiếu → Biểu đồ)
 
-Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy mỗi ngày giao dịch lúc 17:30 giờ VN (hoặc bấm Run workflow),
+Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy mỗi ngày giao dịch lúc 17:30 giờ VN do Cloudflare Worker kích hoạt (xem mục "Lịch chạy qua Cloudflare"), hoặc bấm Run workflow,
 độc lập với Update Portfolio / Update News / Update Market.
 
 ```
@@ -210,7 +210,7 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
 
 ### Kiến trúc & file mới
 
-- **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` theo lịch ngày thường (`08:45 UTC` = `15:45` giờ VN) hoặc bấm tay `workflow_dispatch`, ghi dữ liệu tĩnh vào:
+- **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` ngày thường lúc `15:45` giờ VN (`08:45 UTC`) do Cloudflare Worker cron kích hoạt qua `workflow_dispatch` (không còn `schedule:` của GitHub), hoặc bấm tay, ghi dữ liệu tĩnh vào:
   - `data/market/baskets.json` (8 rổ chỉ số SSI: `VN30`, `VN100`, `VNMID`, `VNSML`, `HNX30`, `VNDIAMOND`, `VNFINLEAD`, `VNFINSELECT`)
   - `data/market/fred.json` (17 chuỗi FRED)
   - `data/market/status.json` (trạng thái từng nguồn; lỗi 1 nguồn vẫn giữ file cũ, không làm hỏng workflow)
@@ -251,6 +251,51 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
    npx wrangler deploy
    ```
 4. Lấy URL Worker vừa deploy (dạng `https://p-market-worker.<subdomain>.workers.dev`), điền vào hằng số `MARKET_WORKER_URL` trong `index.html` (hoặc nhập trực tiếp trong sub-tab **Danh sách theo dõi** của tab Thị trường).
+
+### Lịch chạy qua Cloudflare
+
+`market.yml` (15:45 giờ VN) và `stocks.yml` (17:30 giờ VN), thứ Hai–thứ Sáu, không dùng `schedule:` của GitHub (hay trễ hoặc bị bỏ khi tải cao).
+Thay vào đó Cloudflare Worker có 2 Cron Trigger (UTC, khai báo trong `worker/wrangler.toml`) và gọi GitHub API `workflow_dispatch`:
+
+| Cron (UTC) | Giờ VN | Workflow |
+|---|---|---|
+| `45 8 * * MON-FRI` | 15:45 | `market.yml` |
+| `30 10 * * MON-FRI` | 17:30 | `stocks.yml` |
+
+Chuỗi cron trong `wrangler.toml` phải khớp y hệt `CRON_WORKFLOWS` ở `worker/src/index.js`. Cloudflare đánh số thứ 1 = Chủ nhật nên dùng tên `MON-FRI`.
+Gọi lỗi (khác HTTP 204) thì Worker thử lại tối đa 2 lần, vẫn lỗi thì lượt cron báo thất bại trong log của Worker.
+
+**Thiết lập:**
+
+1. Điền `GH_OWNER`, `GH_REPO`, `GH_REF` (nhánh mặc định, thường `main`) trong `[vars]` của `worker/wrangler.toml`.
+2. Tạo **fine-grained personal access token** trên GitHub (Settings → Developer settings → Personal access tokens): chỉ chọn đúng repo P,
+   *Repository permissions → Actions: Read and write*. Đặt hạn dùng và **ghi lại ngày hết hạn** — token hết hạn thì lịch ngừng chạy.
+3. Lưu token làm secret rồi deploy (không ghi token vào file nào trong repo):
+   ```bash
+   cd worker
+   npx wrangler secret put GH_TOKEN
+   npx wrangler deploy
+   ```
+
+**Test tay:**
+
+- Gọi thẳng GitHub (đọc token từ biến môi trường, tránh gõ token trực tiếp vào lệnh bị lưu lịch sử; dòng `read` không hiện token và không lưu history):
+  ```bash
+  read -rs GH_TOKEN && export GH_TOKEN
+  curl -i -X POST \
+    -H "Authorization: Bearer $GH_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    https://api.github.com/repos/<OWNER>/<REPO>/actions/workflows/market.yml/dispatches \
+    -d '{"ref":"main"}'
+  ```
+  Trả về `HTTP/2 204` là thành công.
+- Chạy thử handler `scheduled` ở máy: `cd worker && npx wrangler dev --test-scheduled`, rồi mở
+  `http://localhost:8787/__scheduled?cron=45+8+*+*+MON-FRI` (bản Wrangler mới có thể dùng `/cdn-cgi/handler/scheduled?cron=...`).
+  Lưu ý `wrangler dev` cần `GH_TOKEN` trong file `worker/.dev.vars` (**tuyệt đối đừng commit file này**) và sẽ kích hoạt workflow thật.
+
+> [!WARNING]
+> Nếu Worker cron lỗi thì **không còn lịch dự phòng**. Vẫn có thể vào tab **Actions** → chọn workflow → **Run workflow** để chạy tay.
 
 ### Chạy tay workflow Thị trường
 

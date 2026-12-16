@@ -2,12 +2,10 @@ name: Update Stocks
 
 # Chạy mỗi ngày giao dịch sau giờ đóng cửa: lấy giá + BCTC quý, NỐI vào data/stocks/<MÃ>.json, tính lại định giá.
 # Nếu có BCTC mới (hoặc số liệu quý cũ bị sửa) thì ngày chạy chính là ngày bắt đầu áp dụng cho P/E, P/B, EV/EBITDA...
-# 10:30 UTC = 17:30 giờ VN, thứ Hai đến thứ Sáu. Bấm "Run workflow" để chạy tay bất cứ lúc nào
-# (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố sau 17:30).
+# Được kích hoạt bởi Cloudflare Worker cron (17:30 giờ VN, thứ Hai–thứ Sáu), hoặc bấm tay "Run workflow"
+# bất cứ lúc nào (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố sau 17:30).
 
 on:
-  schedule:
-    - cron: '30 10 * * 1-5'
   workflow_dispatch:
     inputs:
       full_fin:
