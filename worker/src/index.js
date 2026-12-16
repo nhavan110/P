@@ -523,9 +523,12 @@ async function handleProxy(request, url, allowOrigin) {
 // ===== Lịch chạy: Cron Trigger -> GitHub workflow_dispatch =====
 // Chuỗi cron phải khớp Y HỆT mảng `crons` trong wrangler.toml (UTC).
 const CRON_WORKFLOWS = {
-  '45 8 * * MON-FRI': 'market.yml',  // 15:45 giờ VN
-  '30 10 * * MON-FRI': 'stocks.yml', // 17:30 giờ VN
+  '0 1 * * *': ['market.yml', 'news.yml'], // 08:00 giờ VN, mỗi ngày (kể cả cuối tuần, lễ)
 };
+// Mỗi lần kích hoạt gửi kèm input `source=cloudflare`. Workflow ghi nó vào tên lượt chạy (run-name),
+// nhờ đó job canh của lịch dự phòng 08:30 nhận ra Cloudflare đã kích hoạt rồi (khác với bấm tay).
+// Hai workflow market.yml / news.yml BẮT BUỘC khai báo input `source`, nếu không GitHub trả HTTP 422.
+const DISPATCH_SOURCE = 'cloudflare';
 const GH_DISPATCH_RETRIES = 2;       // thử lại tối đa 2 lần sau lần đầu
 const GH_RETRY_DELAY_MS = 5000;      // cách nhau 5 giây
 
@@ -553,7 +556,7 @@ async function dispatchWorkflow(env, file) {
           'User-Agent': 'p-market-worker', // GitHub bắt buộc có User-Agent
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ ref }),
+        body: JSON.stringify({ ref, inputs: { source: DISPATCH_SOURCE } }),
       });
       if (res.status === 204) {
         console.log(`Đã kích hoạt ${file} (ref=${ref})`);
@@ -609,11 +612,18 @@ export default {
 
   // Cron Trigger (cấu hình trong wrangler.toml): kích hoạt workflow GitHub tương ứng
   async scheduled(event, env, ctx) {
-    const file = CRON_WORKFLOWS[event.cron];
-    if (!file) {
+    const files = CRON_WORKFLOWS[event.cron];
+    if (!files) {
       console.error(`Cron lạ "${event.cron}": không có trong CRON_WORKFLOWS (phải khớp wrangler.toml)`);
       throw new Error(`Cron không được hỗ trợ: ${event.cron}`);
     }
-    ctx.waitUntil(dispatchWorkflow(env, file));
+    // Kích hoạt từng workflow độc lập: 1 cái lỗi không chặn cái còn lại; có lỗi thì báo thất bại sau cùng.
+    ctx.waitUntil((async () => {
+      const results = await Promise.allSettled(files.map((f) => dispatchWorkflow(env, f)));
+      const failed = results.filter((r) => r.status === 'rejected');
+      if (failed.length) {
+        throw new Error(failed.map((r) => String(r.reason && r.reason.message || r.reason)).join(' | '));
+      }
+    })());
   },
 };
