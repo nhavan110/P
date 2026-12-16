@@ -39,7 +39,9 @@ jobs:
         run: pip install requests
 
       - name: Kiểm thử công thức (offline)
-        run: python market/test_stock_store.py
+        run: |
+          python market/test_stock_store.py
+          python market/test_fetch_stocks.py
 
       - name: Fetch prices + financials -> data/stocks/
         env:

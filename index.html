@@ -739,7 +739,7 @@
   .tvx-wl-detail .px{font-size:20px; font-weight:700; margin-top:6px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
   .tvx-wl-detail .chg{font-size:12.5px; font-weight:600;}
   .tvx-wl-detail .meta{font-size:11px; color:var(--tv-muted); margin-top:5px; display:flex; justify-content:space-between; gap:8px;}
-  .tvx-up{color:#26a69a;} .tvx-dn{color:#ef5350;} .tvx-flat{color:var(--tv-muted);}
+  .tvx-up{color:#35c78f;} .tvx-dn{color:#ee6470;} .tvx-flat{color:var(--tv-muted);}
   .tvx-evtip{position:absolute; z-index:15; pointer-events:none; background:var(--tv-panel); border:1px solid var(--tv-line2); border-radius:7px; padding:6px 10px; font-size:12px; color:var(--tv-text); box-shadow:0 8px 24px rgba(0,0,0,.6); max-width:280px; line-height:1.45;}
   .tvx-evtip[hidden]{display:none;}
   .tvx-cmp-pop{position:absolute; top:42px; left:180px; z-index:21; width:min(320px, calc(100% - 24px)); background:var(--tv-panel); border:1px solid var(--tv-line2); border-radius:10px; box-shadow:0 14px 40px rgba(0,0,0,.65); padding:10px 12px; font-size:12.5px;}
@@ -794,7 +794,7 @@
   .tvx-add{background:var(--tv-blue); color:#fff; border:0; border-radius:6px; padding:5px 11px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;}
   .tvx-add:hover{background:#1e53e5;}
   .tvx-x{background:transparent; border:0; color:var(--tv-muted); cursor:pointer; border-radius:5px; padding:4px; display:inline-flex;}
-  .tvx-x:hover{background:var(--tv-line); color:#ef5350;}
+  .tvx-x:hover{background:var(--tv-line); color:#ee6470;}
   .tvx-chips{display:flex; flex-wrap:wrap; gap:6px; padding:2px 14px 4px;}
   .tvx-chip{display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--tv-line2); color:#b2b5be; border-radius:999px; padding:4px 11px; font:inherit; font-size:12.5px; cursor:pointer;}
   .tvx-chip i{width:8px; height:8px; border-radius:50%; display:inline-block;}
@@ -1582,12 +1582,12 @@ function renderRiskGrid(m) {
   const signed = (v, f) => v != null ? f(v) : '—';
   // Thứ tự: nhóm chính (% tích lũy, tích lũy, Sharpe, max drawdown) rồi tới các chỉ số hỗ trợ
   const cards = [
-    ['% Tích lũy',   signed(m.return_, fmtPct),        (m.return_ ?? 0) >= 0 ? 'pos' : 'neg', true,  'ret'],
-    ['Tích lũy (VNĐ)', signed(m.profit, fmtVND),         (m.profit ?? 0) >= 0 ? 'pos' : 'neg', true,  'profit'],
+    ['% Tích lũy',   signed(m.return_, fmtPct),        m.return_ == null ? '' : (m.return_ >= 0 ? 'pos' : 'neg'), true,  'ret'],
+    ['Tích lũy (VNĐ)', signed(m.profit, fmtVND),         m.profit == null ? '' : (m.profit >= 0 ? 'pos' : 'neg'), true,  'profit'],
     ['Sharpe ratio',  signed(m.sharpe, fmtNum2),        '', true,  'sharpe'],
     ['Max drawdown',  signed(m.maxdrawdown, fmtPct),    'neg', true,  'mdd'],
-    ['XIRR',          signed(m.xirr, fmtPct),           (m.xirr ?? 0) >= 0 ? 'pos' : 'neg', false, 'xirr'],
-    ['Alpha',         signed(m.alpha, fmtPct),          (m.alpha ?? 0) >= 0 ? 'pos' : 'neg', false, 'alpha'],
+    ['XIRR',          signed(m.xirr, fmtPct),           m.xirr == null ? '' : (m.xirr >= 0 ? 'pos' : 'neg'), false, 'xirr'],
+    ['Alpha',         signed(m.alpha, fmtPct),          m.alpha == null ? '' : (m.alpha >= 0 ? 'pos' : 'neg'), false, 'alpha'],
     ['Beta',          signed(m.beta, fmtNum2),          '', false, 'beta'],
     ['Volatility',    signed(m.volatility, fmtPctPlain), '', false, 'vol'],
     ['Correlation',   signed(m.correlation, fmtNum2),   '', false, 'corr'],
@@ -1603,6 +1603,41 @@ function renderRiskGrid(m) {
 // Dùng chung 1 tiền tố khoá để dễ quản lý; nếu trình duyệt chặn localStorage
 // (chế độ ẩn danh khắt khe...) thì lặng lẽ bỏ qua, trang vẫn hoạt động bình
 // thường với giá trị mặc định.
+const MKT_MIN_SECRET_LEN = 4;    // phải khớp MIN_SECRET_LEN của Worker (worker/src/index.js)
+// ── CẤU HÌNH BIỂU ĐỒ DÙNG CHUNG (lightweight-charts) ───────────────────────
+// Một nguồn duy nhất cho giao diện mọi biểu đồ: font, lưới, viền trục, crosshair nét đứt, màu tăng/giảm.
+// Lấy theo biểu đồ cổ phiếu ở tab Thị trường; biểu đồ Danh mục, Vĩ mô, Cổ phiếu đều gọi baseChartOptions()
+// rồi chỉ ghi đè phần riêng. Muốn đổi diện mạo/màu tăng–giảm cả app: sửa ở đây.
+const CHART_THEME = {
+  up: '#35c78f', down: '#ee6470',
+  text: '#b2b5be', border: '#2a2e39', grid: '#1e222d',
+  crosshair: '#758696', crosshairLabel: '#363a45',
+  paneHover: 'rgba(41,98,255,.35)',
+  font: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif",
+};
+function chartMerge(a, b) {            // trộn sâu, b ghi đè a (chỉ với object thuần)
+  const out = { ...a };
+  for (const k of Object.keys(b || {})) {
+    const bv = b[k];
+    out[k] = (bv && typeof bv === 'object' && !Array.isArray(bv) && a && a[k] && typeof a[k] === 'object')
+      ? chartMerge(a[k], bv) : bv;
+  }
+  return out;
+}
+function baseChartOptions(overrides) {
+  const T = CHART_THEME, LWC = window.LightweightCharts;
+  const cross = { style: 3, width: 1, color: T.crosshair, labelBackgroundColor: T.crosshairLabel };
+  return chartMerge({
+    autoSize: true,
+    layout: { background: { color: 'transparent' }, textColor: T.text, attributionLogo: false, fontSize: 12, fontFamily: T.font,
+      panes: { separatorColor: T.border, separatorHoverColor: T.paneHover, enableResize: true } },
+    grid: { vertLines: { color: T.grid }, horzLines: { color: T.grid } },
+    rightPriceScale: { borderColor: T.border },
+    timeScale: { borderColor: T.border, rightOffset: 4, timeVisible: false },
+    crosshair: { mode: LWC.CrosshairMode.Normal, vertLine: cross, horzLine: cross },
+  }, overrides || {});
+}
+
 const PREFS_KEY_CHART = 'ptv1.chartPrefs';   // { metric, type, tf }
 const PREFS_KEY_RISK  = 'ptv1.riskPeriod';   // 'total' hoặc năm, vd '2026'
 const PREFS_KEY_ALLOC = 'ptv1.allocPrefs';   // { view, metric, tf }
@@ -1640,7 +1675,7 @@ function prefsMetaLoad() {
 function prefsMetaSave(m) { try { localStorage.setItem(PREFS_META_KEY, JSON.stringify(m)); } catch (e) { /* bỏ qua */ } }
 function prefsCfg() {
   const base = mktWorkerBase(), secret = mktSecret();
-  return (base && secret && secret.length >= 4) ? { base, secret } : null;
+  return (base && secret && secret.length >= MKT_MIN_SECRET_LEN) ? { base, secret } : null;
 }
 function prefsSetState(kind, text) {
   prefsSync.state = { kind, text };
@@ -1754,7 +1789,7 @@ function prefsConsumeSetupLink() {
   try {
     const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
     const cfg = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-    if (cfg && typeof cfg.s === 'string' && cfg.s.length >= 4) {
+    if (cfg && typeof cfg.s === 'string' && cfg.s.length >= MKT_MIN_SECRET_LEN) {
       if (typeof cfg.u === 'string' && /^https:\/\//.test(cfg.u)) localStorage.setItem(PREFS_KEY_WORKER_URL, cfg.u.replace(/\/+$/, ''));
       localStorage.setItem(PREFS_KEY_MKT_SECRET, cfg.s);
       ok = true;
@@ -1925,22 +1960,16 @@ function initChart(hist, events, baseDate) {
   const vniLegendItem = document.getElementById('vniLegendItem');
 
   const LWC = LightweightCharts;
-  const chart = LWC.createChart(container, {
-    autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: '#8d88a3', fontFamily: "'Be Vietnam Pro', sans-serif", fontSize: 11, attributionLogo: false,
-      panes: { separatorColor: '#2a2340', separatorHoverColor: 'rgba(145,129,240,.30)', enableResize: true } },
-    grid: { vertLines: { visible: false }, horzLines: { color: '#1d1a2b' } },
-    rightPriceScale: { borderVisible: false },
-    timeScale: { borderVisible: false, timeVisible: false, rightOffset: 3 },
-    crosshair: { mode: LWC.CrosshairMode.Normal },
+  const chart = LWC.createChart(container, baseChartOptions({
+    timeScale: { rightOffset: 3 },
     handleScroll: true,
     handleScale: true,
-  });
+  }));
 
   // Pane 0: hiệu suất danh mục.
   const candleSeries = chart.addSeries(LWC.CandlestickSeries, {
-    upColor: '#35c78f', downColor: '#ee6470', borderVisible: false,
-    wickUpColor: '#35c78f', wickDownColor: '#ee6470',
+    upColor: CHART_THEME.up, downColor: CHART_THEME.down, borderVisible: false,
+    wickUpColor: CHART_THEME.up, wickDownColor: CHART_THEME.down,
   }, 0);
   const lineSeries = chart.addSeries(LWC.AreaSeries, {
     lineColor: '#2ec4e0', lineWidth: 2,
@@ -1950,7 +1979,7 @@ function initChart(hist, events, baseDate) {
   const vniSeries = chart.addSeries(LWC.LineSeries, { color: '#7d7794', lineWidth: 1.5 }, 0);
   const ddSeries = chart.addSeries(LWC.BaselineSeries, {
     baseValue: { type: 'price', price: 0 }, lineWidth: 2,
-    topLineColor: '#ee6470', bottomLineColor: '#ee6470',
+    topLineColor: CHART_THEME.down, bottomLineColor: CHART_THEME.down,
     topFillColor1: 'rgba(248,113,113,0)', topFillColor2: 'rgba(248,113,113,0)',
     bottomFillColor1: 'rgba(238,100,112,0.04)', bottomFillColor2: 'rgba(238,100,112,0.36)',
     priceFormat: { type: 'custom', formatter: v => fmtDec(v, 2) + '%' },
@@ -3798,14 +3827,9 @@ async function renderMktMacro(body) {
     const rebase = mc.rebase;
     const units = Array.from(new Set(resolved.map(r => r.unit).filter(Boolean)));
     const dualAxis = !rebase && units.length === 2;
-    const chart = LWC.createChart(chartBox, {
-      layout: { background: { color: 'transparent' }, textColor: '#8d88a3' },
-      grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
-      rightPriceScale: { visible: true, borderColor: 'rgba(255,255,255,0.08)' },
-      leftPriceScale: { visible: dualAxis, borderColor: 'rgba(255,255,255,0.08)' },
-      timeScale: { borderColor: 'rgba(255,255,255,0.08)' },
-      autoSize: true,
-    });
+    const chart = LWC.createChart(chartBox, baseChartOptions({
+      leftPriceScale: { visible: dualAxis, borderColor: CHART_THEME.border },
+    }));
     mktState.charts.push(chart);
 
     resolved.forEach((r, idx) => {
@@ -5112,7 +5136,7 @@ async function renderMktChart(content, t) {
       const cls = !s ? 'tvx-flat' : (s.chg > 0 ? 'tvx-up' : s.chg < 0 ? 'tvx-dn' : 'tvx-flat');
       const isCmp = cp.compares.some(c => c.ticker === tk);
       return `<div class="tvx-wl-row${tk === t ? ' active' : ''}" data-wl-sel="${mktEsc(tk)}">
-        <span class="tvx-wl-sym"><span class="dot" style="background:${tk === t ? '#2962ff' : (s && s.chg > 0 ? '#26a69a' : s && s.chg < 0 ? '#ef5350' : '#787b86')}"></span><span>${mktEsc(tk)}</span></span>
+        <span class="tvx-wl-sym"><span class="dot" style="background:${tk === t ? '#2962ff' : (s && s.chg > 0 ? CHART_THEME.up : s && s.chg < 0 ? CHART_THEME.down : '#787b86')}"></span><span>${mktEsc(tk)}</span></span>
         <span>${s ? fmtPx(s.last) : '…'}</span>
         <span class="${cls}">${s ? fmtChg(s.chg) : '—'}</span>
         <span class="${cls}">${s ? (s.pct > 0 ? '+' : '') + mktFmtNum(s.pct, 2) + '%' : '—'}</span>
@@ -5376,19 +5400,8 @@ async function renderMktChart(content, t) {
     }
 
     const LWC = window.LightweightCharts;
-    const TV = { text: '#b2b5be', border: '#2a2e39', up: '#26a69a', down: '#ef5350' };
-    const chart = LWC.createChart(box, {
-      autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: TV.text, attributionLogo: false, fontSize: 12,
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif",
-        panes: { separatorColor: TV.border, separatorHoverColor: 'rgba(41,98,255,.35)', enableResize: true } },
-      grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
-      rightPriceScale: { borderColor: TV.border },
-      timeScale: { borderColor: TV.border, rightOffset: 4, minBarSpacing: 1.5, timeVisible: false },
-      crosshair: { mode: LWC.CrosshairMode.Normal,
-        vertLine: { style: 3, width: 1, color: '#758696', labelBackgroundColor: '#363a45' },
-        horzLine: { style: 3, width: 1, color: '#758696', labelBackgroundColor: '#363a45' } },
-    });
+    const TV = { text: CHART_THEME.text, border: CHART_THEME.border, up: CHART_THEME.up, down: CHART_THEME.down };
+    const chart = LWC.createChart(box, baseChartOptions({ timeScale: { minBarSpacing: 1.5 } }));
     mktState.charts.push(chart);
     if (typeof LWC.createTextWatermark === 'function') {
       try { LWC.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [{ text: t, color: 'rgba(209,212,220,0.04)', fontSize: 72, fontStyle: 'bold' }] }); } catch {}
@@ -5446,7 +5459,7 @@ async function renderMktChart(content, t) {
         priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false,
       }, 0);
       volS.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
-      volS.setData(bars.map((b, i) => ({ time: b.date, value: b.volume || 0, color: b.close >= (i ? bars[i - 1].close : b.close) ? 'rgba(38,166,154,0.4)' : 'rgba(239,83,80,0.4)' })));
+      volS.setData(bars.map((b, i) => ({ time: b.date, value: b.volume || 0, color: b.close >= (i ? bars[i - 1].close : b.close) ? 'rgba(53,199,143,0.4)' : 'rgba(238,100,112,0.4)' })));
     }
 
     const ovVals = {};
@@ -5583,7 +5596,7 @@ async function renderMktChart(content, t) {
           const prev = i > 0 ? hist[i - 1] : null;
           const up = prev == null ? v >= 0 : v >= prev;
           // 4 trạng thái kiểu TradingView: >0 tăng = teal đậm, >0 giảm = teal nhạt, <0 giảm = đỏ, <0 hồi = hồng nhạt
-          const color = v >= 0 ? (up ? '#26a69a' : '#b2dfdb') : (up ? '#ffcdd2' : '#ff5252');
+          const color = v >= 0 ? (up ? CHART_THEME.up : '#b2dfdb') : (up ? '#ffcdd2' : CHART_THEME.down);
           return { time: dt, value: v, color };
         }));
         series = chart.addSeries(LWC.LineSeries, { color: ind.color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }, idx);
@@ -5594,7 +5607,7 @@ async function renderMktChart(content, t) {
         pickTargets.push({ paneIdx: idx, series: sg, values: signal, getColor: () => ind.sigColor || '#ff6d00', setColor: col => { ind.sigColor = col; } });
         values = macd; fmt = v => mktFmtNum(v, 0);
         snap = i => (values[i] == null ? [] : [values[i]]);
-        legends.push({ html: i => `<div class="lg-row" data-dblc="ind:${ind.id}" title="Nhấn đúp để đổi màu"><span>MACD ${ind.p.f} ${ind.p.s} close</span> ${hist[i] == null ? '' : `<b style="color:${hist[i] >= 0 ? '#26a69a' : '#ff5252'}">${fmt(hist[i])}</b>`} ${macd[i] == null ? '' : `<b style="color:${ind.color}">${fmt(macd[i])}</b>`} ${signal[i] == null ? '' : `<b data-dblc="ind-sig:${ind.id}" style="color:${sigCol};cursor:pointer;" title="Nhấn đúp đổi màu Signal">${fmt(signal[i])}</b>`}${acts}</div>` });
+        legends.push({ html: i => `<div class="lg-row" data-dblc="ind:${ind.id}" title="Nhấn đúp để đổi màu"><span>MACD ${ind.p.f} ${ind.p.s} close</span> ${hist[i] == null ? '' : `<b style="color:${hist[i] >= 0 ? CHART_THEME.up : CHART_THEME.down}">${fmt(hist[i])}</b>`} ${macd[i] == null ? '' : `<b style="color:${ind.color}">${fmt(macd[i])}</b>`} ${signal[i] == null ? '' : `<b data-dblc="ind-sig:${ind.id}" style="color:${sigCol};cursor:pointer;" title="Nhấn đúp đổi màu Signal">${fmt(signal[i])}</b>`}${acts}</div>` });
       }
       pickTargets.push({ paneIdx: idx, series, values, getColor: () => ind.color, setColor: col => { ind.color = col; } });
       infos.push({ key: ind.id, series, values, fmt, snap });

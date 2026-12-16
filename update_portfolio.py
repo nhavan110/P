@@ -178,14 +178,18 @@ def _fetch_vnd_paginated(endpoint: str, query: str, size: int = 2500) -> list[di
 
 
 def fetch_stock_prices_vndirect(codes: list, start_date: str = VNI_START) -> pd.DataFrame:
-    """Lấy giá đóng cửa điều chỉnh (adClose * 1000 VND) từ VNDirect finfo."""
+    """Lấy giá đóng cửa THÔ (close * 1000 VND) từ VNDirect finfo.
+
+    Phải là giá thô, không dùng adClose: price_history.csv là giá thô bất biến, và logic thưởng
+    cổ phiếu (ghi tăng số lượng đúng ngày giá bị hạ) cần thấy đúng bước giảm giá ngày không hưởng quyền.
+    """
     query = f"code:{','.join(codes)}~date:gte:{start_date}"
     rows = _fetch_vnd_paginated("stock_prices", query, size=2500)
     if not rows:
         return pd.DataFrame(columns=["date", *codes])
     df = pd.DataFrame(rows)
     df["date"] = pd.to_datetime(df["date"])
-    df["price"] = pd.to_numeric(df["adClose"], errors="coerce") * 1000.0
+    df["price"] = pd.to_numeric(df["close"], errors="coerce") * 1000.0
     wide = (
         df.pivot_table(index="date", columns="code", values="price", aggfunc="last")
         .reindex(columns=codes)
@@ -918,6 +922,7 @@ def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: l
     fee_alloc = allocate_custody_fees(fees, holdings_hist, codes, dates)
     opening = globals().get("_opening_qty")           # SL có sẵn từ trước ngày đầu (nếu có)
     out, tot_check = {}, {"D": 0.0, "W": 0.0, "fee": 0.0}
+    net_by_day = pd.Series(0.0, index=dates)           # Σ (D - W) theo ngày của mọi mã — để so với phía danh mục
     for c in codes:
         qty = holdings.loc[idx, c].astype(float).to_numpy()
         px = df_pr.loc[idx, c].astype(float).to_numpy()
@@ -947,17 +952,26 @@ def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: l
                 print(f"⚠️  {c}: giá giảm {move[day]:.1%} ngày {day:%d/%m/%Y} (> biên độ) nhưng không có "
                       f"cổ phiếu thưởng/cổ tức ghi cùng ngày — kiểm tra ngày không hưởng quyền trong event_manual.csv.")
         tot_check["D"] += float(d.sum()); tot_check["W"] += float(w.sum()); tot_check["fee"] += float(fee.sum())
+        net_by_day += (d - w)
         cum = (1 + dr).cumprod()
         total = float(cum.iloc[-1] - 1) if (base > 0).any() else None
         in_year = (dates.dt.year == year_last).to_numpy()
         year_r = float((1 + dr[in_year]).prod() - 1) if (base[in_year] > 0).any() else None
         out[c] = {"year": year_r, "total": total}
-    # Đối chiếu tổng dòng tiền từng mã với D/W toàn danh mục (phí tách riêng)
-    _all_d = float(sum(v[0] for v in _dw_trade.values()))
-    _all_w = float(sum(v[1] for v in _dw_trade.values()))
-    if abs(tot_check["D"] - _all_d) > 1 or abs(tot_check["W"] - _all_w) > 1:
-        print(f"⚠️  Dòng tiền cộng theo mã (D={tot_check['D']:,.0f}, W={tot_check['W']:,.0f}) lệch D/W "
-              f"toàn danh mục đã bỏ phí (D={_all_d:,.0f}, W={_all_w:,.0f}) — kiểm tra event_manual.csv vs holdings_history.csv.")
+    # Đối chiếu dòng tiền từng mã với D/W toàn danh mục (đã bỏ phí).
+    # Phía danh mục bù trừ (net) D - W theo từng ngày (mua và bán cùng ngày chỉ còn phần chênh), còn
+    # phía từng mã thì D, W giữ riêng. So tổng D và tổng W thô sẽ luôn lệch khi có mua + bán cùng ngày
+    # -> cảnh báo giả. Vì vậy so sánh D - W đã bù trừ theo từng ngày ở cả hai phía.
+    port_net = pd.Series({day: float(dv) - float(wv) for day, (dv, wv) in _dw_trade.items()}, dtype=float)
+    diff = net_by_day.sub(port_net, fill_value=0.0)
+    bad_days = diff[diff.abs() > 1]
+    if not bad_days.empty:
+        _all_d = float(sum(v[0] for v in _dw_trade.values()))
+        _all_w = float(sum(v[1] for v in _dw_trade.values()))
+        _ex = ", ".join(f"{day:%d/%m/%Y}: {v:+,.0f}" for day, v in bad_days.head(3).items())
+        print(f"⚠️  Dòng tiền ròng (D-W) cộng theo mã lệch toàn danh mục ở {len(bad_days)} ngày ({_ex}"
+              f"{', …' if len(bad_days) > 3 else ''}); tổng toàn danh mục đã bỏ phí: D={_all_d:,.0f}, W={_all_w:,.0f}"
+              f" — kiểm tra event_manual.csv vs holdings_history.csv.")
     return out
 
 

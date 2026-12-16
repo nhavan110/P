@@ -96,7 +96,6 @@ jobs:
     permissions:
       contents: read
       pages: write
-      actions: read
     steps:
       # Lấy đúng nhánh (không phải commit kích hoạt) để có commit mới nhất vừa đẩy ở job trên
       - name: Checkout latest data
@@ -115,18 +114,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
-      # CHẨN ĐOÁN TẠM: in ra các artifact thật sự có trong lượt chạy này (tên, id, dung lượng, hết hạn chưa)
-      # để biết `github-pages` có được tạo ra không. Xong việc gỡ lỗi thì xóa bước này.
-      - name: Debug - list run artifacts
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "run_id=${{ github.run_id }} attempt=${{ github.run_attempt }} event=${{ github.event_name }}"
-          ls -la _site _site/data || true
-          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
-            --jq '.total_count, (.artifacts[] | {name, id, size_in_bytes, expired, workflow_run})' || echo "Không gọi được API (thiếu quyền actions: read?)"
 
   deploy:
     needs: build-site

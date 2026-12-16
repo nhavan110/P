@@ -111,10 +111,24 @@ try:
 except RuntimeError as e:
     assert "thiếu trang" in str(e), e
 
-# 3. process() đầu-cuối trên dữ liệu FPT thật trong repo (chưa có `ev`): giá/BCTC không đổi, sự kiện nguồn thay hoàn toàn dữ liệu cũ
+# 3. process() đầu-cuối trên fixture dựng từ giá/BCTC FPT trong repo NHƯNG đã gỡ sạch sự kiện quyền (`ev`, `dy_events`,
+#    meta.ev_*): test không phụ thuộc việc FPT.json thật đã có `ev` hay chưa. Cố định session_not_final=False để kết quả
+#    không đổi theo giờ chạy (trước giờ chốt phiên, process() bỏ nến hôm nay nên px sẽ lệch).
+fs.session_not_final = lambda: False
+
+
+def make_fixture(dst: Path) -> None:
+    d = json.loads((ROOT / "data" / "stocks" / "FPT.json").read_text(encoding="utf-8"))
+    d.pop("ev", None)
+    d["dy_events"] = []
+    for k in ("ev_status", "ev_check"):
+        d["meta"].pop(k, None)
+    dst.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 tmp = Path(tempfile.mkdtemp())
 try:
-    shutil.copy(ROOT / "data" / "stocks" / "FPT.json", tmp / "FPT.json")
+    make_fixture(tmp / "FPT.json")
     fs.OUT_DIR = tmp
     fs.fetch_prices = lambda t, start: []
     fs.fetch_fundamentals = lambda t: ([], {})
@@ -137,14 +151,14 @@ try:
     again = json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))
     assert again["ev"] == new["ev"] and again["dy_events"] == new["dy_events"]
     # mã chưa từng có sự kiện + tải hỏng → KHÔNG suy đoán: không có `ev`, không có điểm cổ tức, val.dy = null, meta báo thiếu
-    shutil.copy(ROOT / "data" / "stocks" / "FPT.json", tmp / "FPT.json")
+    make_fixture(tmp / "FPT.json")
     r = fs.process("FPT", "2026-12-15", {}, None)
     miss = json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))
     assert "ev" not in miss and r["ev_src"].startswith("CHƯA CÓ") and r["ev_check"] is None
     assert miss["dy_events"] == [] and set(miss["val"]["dy"]) == {None} and miss["meta"]["ev_status"] == "missing" and "ev_check" not in miss["meta"]
     assert miss["px"] == old["px"] and any(v is not None for v in miss["val"]["pe"])               # định giá khác vẫn tính được
     # BCTC: nguồn trả publicDate → ngày áp dụng của quý đã lưu ở dạng ước lượng được nâng lên ngày công bố thật
-    shutil.copy(ROOT / "data" / "stocks" / "FPT.json", tmp / "FPT.json")
+    make_fixture(tmp / "FPT.json")
     base_fin = {f: None for f in fs.FIN_FIELDS}
     q = old["fin"][-1]
     fs.fetch_fundamentals = lambda t: ([{**{f: q[f] for f in fs.FIN_FIELDS}, "y": q["y"], "q": q["q"], "pub": f"{q['end'][:4]}-12-31"}], {})

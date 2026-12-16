@@ -26,9 +26,9 @@ P **không còn nhập tay**: mọi thứ về danh mục (mã, số lượng, n
 | `data/dnse/positions.csv` | Vị thế hiện tại của DNSE: đối chiếu số lượng dòng mới nhất (✅ khớp / ⚠️ lệch) và lấy cột **Giá vốn trung bình** làm giá vốn hiển thị ở panel "Cổ phiếu đang nắm giữ" (mã thiếu giá vốn hiện "—", không tự ước tính) | ❌ Không |
 | `data/dnse/event_manual.csv` | Sổ sự kiện DNSE. P chỉ đọc các dòng `object = FEE` (phí lưu ký/dịch vụ) để tách phí khỏi vốn khi tính DR; không dùng cho phần nào khác | ❌ Không |
 | `data/dnse/manifest.json` | Đẩy cuối cùng, đổi là kích hoạt workflow | ❌ Không |
-| `data/price_history.csv` | Giá đóng cửa thô (các mã + VNINDEX). Mã mới sẽ được bù giá lịch sử từ API | ✅ Có (để sửa giá sai) |
+| `data/price_history.csv` | Giá đóng cửa **thô** (cột `close` của VNDirect, không phải `adClose`; các mã + VNINDEX). Mã mới sẽ được bù giá lịch sử từ API | ✅ Có (để sửa giá sai) |
 | `data/portfolio_history.csv`, `data/data.json`, `data/MyPortfolio.xlsx` | **Output**, ghi đè mỗi lần chạy | ❌ Không |
-| `data/archive/` | Dữ liệu giai đoạn cũ (2022 → trước khi dùng DNSE), P không đọc | — |
+| `data/archive/` | Dữ liệu giai đoạn cũ (2022 → trước khi dùng DNSE), P không đọc. Thư mục này **không nằm trong repo** (chỉ giữ cục bộ nếu bạn có); `assemble_site.sh` luôn bỏ qua nó | — |
 
 ### `holdings_history.csv`
 
@@ -87,6 +87,11 @@ bấm **Run workflow** trên tab Actions để chạy tay bất cứ lúc nào.
 `data/companies.json` lên GitHub Pages, thay cho workflow tự động “pages build and deployment”.
 **Cài đặt 1 lần:** Settings → Pages → Build and deployment → Source = **GitHub Actions**.
 Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lên site.
+
+> **Quyền riêng tư:** site GitHub Pages là **công khai**, và `data/data.json` **được đưa lên đó**. File này chứa giá trị danh mục,
+> số lượng từng mã, dòng tiền nạp/rút (D/W) và lịch sử giao dịch đã gộp theo ngày. Chỉ `data/dnse/` (sổ lệnh gốc) là được giấu.
+> Nếu bạn không muốn ai có link cũng xem được các số này, hãy dùng repo/Pages riêng tư hoặc đặt site sau lớp xác thực
+> (vd Cloudflare Access) trước khi chia sẻ link.
 - Cần các secret sau trong repo Settings → Secrets → Actions (`GEMINI_API_KEY` chỉ dành cho workflow tin tức, xem mục "Tab Tin tức" bên dưới):
     - `GOOGLE_SERVICE_ACCOUNT_JSON`: toàn bộ nội dung file JSON service
     account (copy nguyên khối, kể cả dấu `{ }`)
@@ -144,7 +149,7 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
   - **Không có mặc định cứng**: mọi lựa chọn (mã, Hồ sơ/Biểu đồ, chu kỳ nến, khoảng xem, chỉ báo và tham số, khối lượng, Log, nam châm) và cả khung nhìn khi kéo/phóng to
     được nhớ theo lần đóng gần nhất (`localStorage`, khoá `ptv1.chart2`, `ptv1.marketTicker`, `ptv1.marketStockView`). Chỉ lần đầu tiên chưa có gì mới dùng nến ngày, 1 năm, chỉ có khối lượng.
   - **Công cụ vẽ** (đường thẳng, đường ngang, hồi quy, kênh song song, nam châm): mỗi nét có **màu và độ dày riêng** (thanh nổi trên biểu đồ khi đang vẽ hoặc chọn nét; màu/độ dày đang chọn được nhớ cho nét mới);
-    lưu theo mã trong `localStorage`. Kiểm thử phần tính toán: `node market/test_chart_tools.mjs`.
+    lưu theo mã trong `localStorage`. Kiểm thử phần tính toán: `node market/test_indicators.mjs`.
 - Log của workflow in ra **mã chỉ tiêu đã khớp theo tên** (doanh thu, khấu hao, nợ vay, tiền, cổ tức…) và chế độ lưu chuyển tiền tệ (`ytd` = cộng dồn
   đã được tách về từng quý). Sau lần chạy đầu hãy đối chiếu các dòng này với BCTC thật.
 
@@ -178,7 +183,7 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
 - **Gỡ lỗi:** trang chạy workflow có bản tóm tắt (nguồn nào lỗi, model/token đã dùng, hạn mức còn lại) và
   artifact `news-debug` (giữ 7 ngày: `news_raw.json`, digest `.md`, `run_log.md`).
 - **Chỉnh bộ lọc/prompt/nguồn:** sửa trong `crawl/news_pipeline.py` (danh mục mã ở `WATCHLIST`, nguồn ở `SOURCES`).
-  `crawl/news_preview_v6.ipynb` là notebook gốc để thử nghiệm; muốn thử bộ lọc mà không crawl lại:
+  Muốn thử bộ lọc mà không crawl lại:
   `NEWS_LOAD_FROM_JSON=crawl/_out/news_raw.json python crawl/news_pipeline.py`.
 - **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
   `#news`, `#table`... (id trang giữ nguyên dù tên hiển thị đã đổi: overview = Danh mục, table = Số liệu, company = Phân tích) vẫn ưu tiên hơn giá trị đã nhớ.
@@ -212,8 +217,8 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
 - **Script dùng chung (`scripts/assemble_site.sh`)**: cả 3 workflow (`update.yml`, `news.yml`, `market.yml`) cùng gọi để đóng gói `_site/`, đảm bảo không sót `data/market/*.json` và không đưa `data/dnse/`, `data/archive/`, `data/news/`, `.py`, `.xlsx` lên site công khai.
 - **Cấu hình WiChart (`market/wichart_keys.json`)**: danh sách key vĩ mô, tiền tệ/lãi suất, hàng hoá (trình duyệt gọi thẳng WiChart vì API hỗ trợ CORS `*`, parse `epoch_ms` theo `Asia/Ho_Chi_Minh`).
 - **Cloudflare Worker (`worker/src/index.js`, `worker/wrangler.toml`)**:
-  - `GET/PUT /api/watchlist`: đồng bộ danh sách theo dõi vào Cloudflare KV, khoá lưu bằng `SHA-256(mã bí mật)` (không lưu mã gốc).
-  - Proxy `GET` theo whitelist + Cache API (15 phút cho giá, 12 giờ cho hồ sơ) tới VNDirect finfo (`stock_prices` nhân 1000 dùng giá điều chỉnh, `company_profiles`, `personnel` đã lọc bỏ trường nhạy cảm, `company_forecast`) và Vietcap IQ (`details`, `shareholder`, `relationship`, `statistics-financial`, giữ giãn cách tối thiểu 3 giây).
+  - `GET/PUT /api/watchlist`: đồng bộ danh sách theo dõi vào Cloudflare KV, khoá lưu bằng `SHA-256(mã bí mật)` (không lưu mã gốc). Mã bí mật vừa là khoá vừa là mật khẩu nên tối thiểu 4 ký tự; bộ đếm rate-limit chỉ nằm trong bộ nhớ từng isolate nên mã càng dài càng an toàn.
+  - Proxy `GET` theo whitelist + Cache API (15 phút cho giá, 12 giờ cho hồ sơ) tới VNDirect finfo (`stock_prices` nhân 1000 dùng giá điều chỉnh, tự gom nhiều trang (2500 dòng/trang, tối đa 8 trang) rồi mới trả về, `company_profiles`, `personnel` đã lọc bỏ trường nhạy cảm, `company_forecast`) và Vietcap IQ (`details`, `shareholder`, `relationship`, `statistics-financial`, giữ giãn cách tối thiểu 3 giây).
   - `GET /api/vci/valuation-inputs?ticker=XXX`: gộp 3 lệnh Vietcap IQ (`financial-statement/metrics`, `INCOME_STATEMENT`, `BALANCE_SHEET`) rồi trả JSON gọn theo quý (`np` = LNST cổ đông công ty mẹ `isa22`, `eq` = vốn chủ sở hữu `bsa78`, `mi` = lợi ích cổ đông không kiểm soát, `cap` = vốn góp cổ phiếu phổ thông). Dùng cho biểu đồ P/E, P/B (xem bên dưới). Cache 12 giờ.
 
 ### Cách tính P/E, P/B theo ngày

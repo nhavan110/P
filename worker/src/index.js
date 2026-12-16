@@ -14,6 +14,11 @@ const CACHE_TTL_PROFILE = 43200;    // 12 giờ
 const VCI_MIN_GAP_MS = 3000;        // >= 3 giây giữa các lần gọi Vietcap IQ
 const RATE_LIMIT_WINDOW_MS = 60000; // 1 phút
 const RATE_LIMIT_MAX = 80;          // tối đa 80 request/phút/IP
+// Lưu ý: bộ đếm này nằm trong bộ nhớ từng isolate nên chỉ là lớp chặn thô, không chống dò mật khẩu được.
+// Mã bí mật vừa là khoá KV (băm SHA-256) vừa là mật khẩu, nên bắt buộc đủ dài để không dò ra được.
+const MIN_SECRET_LEN = 4;           // tối thiểu 4 ký tự (phải khớp MKT_MIN_SECRET_LEN trong index.html)
+const VND_PAGE_SIZE = 2500;         // dòng/trang khi lấy giá
+const VND_MAX_PAGES = 8;            // tối đa 8 trang (~20.000 phiên) — chặn vòng lặp vô hạn khi nguồn trả totalPages bất thường
 
 let lastVciUpstreamAt = 0;
 const ipHits = new Map();
@@ -93,8 +98,8 @@ async function handleWatchlist(request, env, allowOrigin) {
     return jsonResponse({ error: 'Chưa cấu hình WATCHLIST_KV trên Worker' }, 503, allowOrigin);
   }
   const secret = extractSecret(request);
-  if (!secret || secret.length < 4) {
-    return jsonResponse({ error: 'Thiếu mã bí mật (Authorization >= 4 ký tự)' }, 401, allowOrigin);
+  if (!secret || secret.length < MIN_SECRET_LEN) {
+    return jsonResponse({ error: `Thiếu mã bí mật (Authorization >= ${MIN_SECRET_LEN} ký tự)` }, 401, allowOrigin);
   }
   const kvKey = 'wl:' + (await sha256Hex(secret));
 
@@ -166,8 +171,8 @@ async function handlePrefs(request, env, allowOrigin) {
     return jsonResponse({ error: 'Chưa cấu hình WATCHLIST_KV trên Worker' }, 503, allowOrigin);
   }
   const secret = extractSecret(request);
-  if (!secret || secret.length < 4) {
-    return jsonResponse({ error: 'Thiếu mã bí mật (Authorization >= 4 ký tự)' }, 401, allowOrigin);
+  if (!secret || secret.length < MIN_SECRET_LEN) {
+    return jsonResponse({ error: `Thiếu mã bí mật (Authorization >= ${MIN_SECRET_LEN} ký tự)` }, 401, allowOrigin);
   }
   const kvKey = 'pf:' + (await sha256Hex(secret));
 
@@ -384,14 +389,16 @@ async function handleProxy(request, url, allowOrigin) {
   let ttl = CACHE_TTL_PROFILE;
   let isVci = false;
   let transform = null;
+  let paginate = false;   // true: gom đủ mọi trang (totalPages) trước khi chuyển đổi
 
   if (path === '/api/vnd/prices') {
     const code = sanitizeTicker(url.searchParams.get('code'));
     if (!code) return jsonResponse({ error: 'Mã CK không hợp lệ' }, 400, allowOrigin);
     const from = sanitizeDate(url.searchParams.get('from'), '2022-01-01');
-    targetUrl = `${VND_BASE}/stock_prices?q=code:${code}~date:gte:${from}&sort=date:asc&size=2500`;
+    targetUrl = `${VND_BASE}/stock_prices?q=code:${code}~date:gte:${from}&sort=date:asc&size=${VND_PAGE_SIZE}`;
     ttl = CACHE_TTL_PRICES;
     transform = normalizeVndPrices;
+    paginate = true;
   } else if (path === '/api/vnd/profile') {
     const code = sanitizeTicker(url.searchParams.get('code'));
     if (!code) return jsonResponse({ error: 'Mã CK không hợp lệ' }, 400, allowOrigin);
@@ -472,6 +479,23 @@ async function handleProxy(request, url, allowOrigin) {
     json = await upstream.json();
   } catch {
     return jsonResponse({ error: 'Dữ liệu nguồn không phải JSON hợp lệ' }, 502, allowOrigin);
+  }
+
+  // Giá lịch sử có thể dài hơn 1 trang (size=2500): lấy tiếp các trang còn lại rồi gộp vào json.data.
+  if (paginate && Array.isArray(json?.data)) {
+    const totalPages = Math.min(Number(json.totalPages) || 1, VND_MAX_PAGES);
+    for (let page = 2; page <= totalPages; page++) {
+      try {
+        const r = await fetchWithTimeout(`${targetUrl}&page=${page}`, { headers });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const more = await r.json();
+        if (!Array.isArray(more?.data)) throw new Error('thiếu data');
+        json.data = json.data.concat(more.data);
+      } catch (err) {
+        // Thiếu trang thì không trả dữ liệu cụt (và không cache) — báo lỗi để client thử lại.
+        return jsonResponse({ error: `Không tải đủ trang giá ${page}/${totalPages}`, detail: String(err.message || err) }, 502, allowOrigin);
+      }
+    }
   }
 
   const outObj = transform ? transform(json) : json;
