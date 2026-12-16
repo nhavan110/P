@@ -1,19 +1,20 @@
 # Lấy giá + BCTC quý, NỐI vào data/stocks/<MÃ>.json, tính lại định giá.
 # Nếu có BCTC mới (hoặc số liệu quý cũ bị sửa) thì ngày chạy chính là ngày bắt đầu áp dụng cho P/E, P/B, EV/EBITDA...
 # KHÔNG còn do Cloudflare kích hoạt. Ba cách chạy:
-#  1. Nối đuôi sau Update Portfolio (workflow_run), NHƯNG CHỈ khi lượt Update Portfolio đó do DNSE đẩy dữ liệu mới
-#     (event gốc = push vào data/dnse/manifest.json, ~19:00 giờ VN). Update Portfolio bấm tay thì Update Stocks KHÔNG chạy theo.
-#     Chạy cả khi Update Portfolio lỗi. Muốn chỉ chạy khi nó thành công: thêm vào điều kiện `if` của job `guard`
-#       && github.event.workflow_run.conclusion == 'success'
+#  1. Chạy SONG SONG với Update Portfolio: cùng kích hoạt khi DNSE đẩy data/dnse/manifest.json (~19:00 giờ VN).
+#     Hai workflow ghi vào thư mục khác nhau (data/stocks/ và phần còn lại của data/) nên không đụng file nhau;
+#     stocks chỉ ĐỌC data/dnse/holdings_history.csv (DNSE đã đẩy xong trước khi kích hoạt), không cần kết quả của Update Portfolio.
+#     Update Portfolio bấm tay thì Update Stocks KHÔNG chạy theo.
 #  2. Lịch dự phòng: 19:00 giờ VN, thứ Hai–thứ Sáu (GitHub `schedule`). Chỉ chạy nếu HÔM NAY (giờ VN) chưa có lượt
 #     Update Portfolio nào do push (xem job `guard`). Có rồi thì bỏ qua.
 #  3. Bấm tay "Run workflow" bất cứ lúc nào (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố).
 # Ngược lại, bấm tay Update Stocks cũng không kích hoạt Update Portfolio.
+# Deploy Pages dùng chung group `pages-deploy` với các workflow khác nên vẫn xếp hàng, không deploy chồng nhau.
 
 on:
-  workflow_run:
-    workflows: ["Update Portfolio"]
-    types: [completed]
+  push:
+    paths:
+      - 'data/dnse/manifest.json'
   schedule:
     - cron: '0 12 * * 1-5'   # 12:00 UTC = 19:00 giờ VN, thứ Hai–thứ Sáu (GitHub: 1 = thứ Hai) — lịch dự phòng
   workflow_dispatch:
@@ -44,18 +45,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
           REPO: ${{ github.repository }}
         run: |
           case "$EVENT" in
             workflow_dispatch)
               echo "Bấm tay -> chạy."; echo "run=true" >> "$GITHUB_OUTPUT" ;;
-            workflow_run)
-              if [ "$UPSTREAM_EVENT" = "push" ]; then
-                echo "Update Portfolio vừa chạy do push (DNSE) -> chạy nối đuôi."; echo "run=true" >> "$GITHUB_OUTPUT"
-              else
-                echo "Update Portfolio không do push (event=$UPSTREAM_EVENT) -> bỏ qua."; echo "run=false" >> "$GITHUB_OUTPUT"
-              fi ;;
+            push)
+              echo "DNSE vừa đẩy dữ liệu (push manifest.json) -> chạy song song với Update Portfolio."; echo "run=true" >> "$GITHUB_OUTPUT" ;;
             schedule)
               # 00:00 hôm nay theo giờ VN, đổi sang UTC
               SINCE=$(TZ=Asia/Ho_Chi_Minh date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
