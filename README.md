@@ -104,7 +104,7 @@ Các file nhạy cảm (`data/dnse/`, `data/archive/`) không được đưa lê
 
 ## Dữ liệu cổ phiếu theo ngày (tab Thị trường → Cổ phiếu → Biểu đồ)
 
-Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy mỗi ngày giao dịch lúc 17:30 giờ VN do Cloudflare Worker kích hoạt (xem mục "Lịch chạy qua Cloudflare"), hoặc bấm Run workflow,
+Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy nối đuôi sau Update Portfolio khi lượt đó do DNSE push (không còn do Cloudflare kích hoạt), có lịch dự phòng 19:00 giờ VN thứ Hai–thứ Sáu nếu hôm nay chưa có lượt Update Portfolio do push (xem mục "Lịch chạy"), hoặc bấm Run workflow,
 độc lập với Update Portfolio / Update News / Update Market.
 
 ```
@@ -164,12 +164,9 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
   → lọc/chấm điểm bằng regex → Gemini chấm 1-5 sao + viết câu bối cảnh
 ```
 
-- **Lịch chạy:** không còn cron. Update News tự chạy **ngay sau khi Update Portfolio chạy xong, nhưng chỉ khi lượt đó do DNSE
-  đẩy dữ liệu mới** (trigger `workflow_run` + điều kiện `workflow_run.event == 'push'`; Update Portfolio chạy khi
-  `data/dnse/manifest.json` đổi, ~19:00 giờ VN). Hai workflow chạy lần lượt nên không tranh push hay deploy Pages.
-  Bấm **Run workflow** ở Update Portfolio thì **không** kéo Update News chạy theo; bấm **Run workflow** ở Update News chỉ chạy tin
-  (không chạy Update Portfolio). Máy chạy DNSE tắt thì tin cũng không tự cập nhật. Lưu ý: `workflow_run` chỉ có hiệu lực khi file
-  `news.yml` nằm trên nhánh mặc định của repo, và chạy cả khi Update Portfolio lỗi.
+- **Lịch chạy:** Cloudflare Worker kích hoạt lúc **08:00 giờ VN mỗi ngày** (kể cả thứ Bảy, Chủ nhật, ngày lễ), cùng lúc với Update Market.
+  Lịch dự phòng 08:30 giờ VN (GitHub `schedule`) chỉ chạy nếu hôm nay Cloudflare chưa kích hoạt. Update News **không còn** chạy theo Update Portfolio.
+  Xem mục "Lịch chạy" bên dưới. Bấm **Run workflow** ở Update News chỉ chạy tin.
 - **Thứ tự hiển thị:** nhiều sao trước, cùng số sao thì tin mới hơn trước (cả mục Tin nổi bật lẫn từng mục).
 - **Secret cần có:** `GEMINI_API_KEY`. Thiếu key / hết hạn mức thì bản tin vẫn ra bằng sao ước lượng từ regex
   (tab hiện cảnh báo, không làm workflow lỗi).
@@ -210,7 +207,7 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
 
 ### Kiến trúc & file mới
 
-- **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` ngày thường lúc `15:45` giờ VN (`08:45 UTC`) do Cloudflare Worker cron kích hoạt qua `workflow_dispatch` (không còn `schedule:` của GitHub), hoặc bấm tay, ghi dữ liệu tĩnh vào:
+- **GitHub Actions (`.github/workflows/market.yml`)**: chạy `market/fetch_market.py` lúc `08:00` giờ VN (`01:00 UTC`) mỗi ngày do Cloudflare Worker cron kích hoạt qua `workflow_dispatch` (dự phòng 08:30 giờ VN bằng `schedule:` của GitHub, xem mục "Lịch chạy"), hoặc bấm tay, ghi dữ liệu tĩnh vào:
   - `data/market/baskets.json` (8 rổ chỉ số SSI: `VN30`, `VN100`, `VNMID`, `VNSML`, `HNX30`, `VNDIAMOND`, `VNFINLEAD`, `VNFINSELECT`)
   - `data/market/fred.json` (17 chuỗi FRED)
   - `data/market/status.json` (trạng thái từng nguồn; lỗi 1 nguồn vẫn giữ file cũ, không làm hỏng workflow)
@@ -252,18 +249,28 @@ Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghi
    ```
 4. Lấy URL Worker vừa deploy (dạng `https://p-market-worker.<subdomain>.workers.dev`), điền vào hằng số `MARKET_WORKER_URL` trong `index.html` (hoặc nhập trực tiếp trong sub-tab **Danh sách theo dõi** của tab Thị trường).
 
-### Lịch chạy qua Cloudflare
+### Lịch chạy
 
-`market.yml` (15:45 giờ VN) và `stocks.yml` (17:30 giờ VN), thứ Hai–thứ Sáu, không dùng `schedule:` của GitHub (hay trễ hoặc bị bỏ khi tải cao).
-Thay vào đó Cloudflare Worker có 2 Cron Trigger (UTC, khai báo trong `worker/wrangler.toml`) và gọi GitHub API `workflow_dispatch`:
-
-| Cron (UTC) | Giờ VN | Workflow |
+| Workflow | Chạy khi nào | Ai kích hoạt |
 |---|---|---|
-| `45 8 * * MON-FRI` | 15:45 | `market.yml` |
-| `30 10 * * MON-FRI` | 17:30 | `stocks.yml` |
+| `market.yml` + `news.yml` | **08:00 giờ VN mỗi ngày** (kể cả thứ Bảy, Chủ nhật, lễ) | Cloudflare Worker, cron `0 1 * * *` (UTC), gửi kèm input `source=cloudflare` |
+| `market.yml` + `news.yml` (dự phòng) | 08:30 giờ VN mỗi ngày, **chỉ khi hôm nay Cloudflare chưa kích hoạt** | GitHub `schedule` (`30 1 * * *`) |
+| `update.yml` (Update Portfolio) | Khi `data/dnse/manifest.json` đổi (~19:00 giờ VN) hoặc bấm tay | Máy local đẩy DNSE |
+| `stocks.yml` (Update Stocks) | Nối đuôi sau Update Portfolio, **chỉ khi lượt đó do push** (bấm tay Update Portfolio thì không) | `workflow_run` |
+| `stocks.yml` (dự phòng) | 19:00 giờ VN thứ Hai–thứ Sáu, **chỉ khi hôm nay (giờ VN) chưa có lượt Update Portfolio do push** | GitHub `schedule` (`0 12 * * 1-5`) |
 
-Chuỗi cron trong `wrangler.toml` phải khớp y hệt `CRON_WORKFLOWS` ở `worker/src/index.js`. Cloudflare đánh số thứ 1 = Chủ nhật nên dùng tên `MON-FRI`.
+Cả bốn workflow đều bấm tay được bất cứ lúc nào.
+
+**Cách lịch dự phòng 08:30 nhận biết Cloudflare đã chạy:** Worker gửi input `source=cloudflare`, workflow ghi nó vào tên lượt chạy (`run-name`, vd "Update News (cloudflare)").
+Lúc 08:30 job `guard` gọi GitHub API tìm lượt `workflow_dispatch` có tên chứa `cloudflare` tạo từ 07:45 giờ VN hôm nay; có thì bỏ qua (job `market`/`news` và `build-site`, `deploy` đều hiện "skipped"), không có thì chạy và ghi `::warning::`.
+Bấm tay (input `source` mặc định `manual`) không làm lịch dự phòng bị bỏ qua.
+
+**Lịch dự phòng của `stocks.yml`:** job `guard` hỏi GitHub API xem hôm nay (từ 00:00 giờ VN) đã có lượt `update.yml` do `push` chưa; có thì bỏ qua, không thì chạy. DNSE cũng đẩy khoảng 19:00 nên hai việc có thể đua nhau: nếu lịch dự phòng kiểm tra trước khi DNSE đẩy, stocks chạy 2 lần (dự phòng + nối đuôi). Không hại, chỉ tốn thời gian.
+
+Cloudflare Worker chỉ có 1 Cron Trigger (UTC, khai báo trong `worker/wrangler.toml`), gọi GitHub API `workflow_dispatch` cho cả `market.yml` và `news.yml`. Hai lệnh gọi độc lập: một cái lỗi không chặn cái kia.
+Chuỗi cron trong `wrangler.toml` phải khớp y hệt `CRON_WORKFLOWS` ở `worker/src/index.js`.
 Gọi lỗi (khác HTTP 204) thì Worker thử lại tối đa 2 lần, vẫn lỗi thì lượt cron báo thất bại trong log của Worker.
+**Thứ tự triển khai:** push các workflow mới lên GitHub **trước**, rồi mới `npx wrangler deploy`. Worker bản mới gửi input `source`; workflow cũ chưa khai báo input này sẽ bị GitHub từ chối (HTTP 422).
 
 **Thiết lập:**
 
@@ -291,11 +298,11 @@ Gọi lỗi (khác HTTP 204) thì Worker thử lại tối đa 2 lần, vẫn l�
   ```
   Trả về `HTTP/2 204` là thành công.
 - Chạy thử handler `scheduled` ở máy: `cd worker && npx wrangler dev --test-scheduled`, rồi mở
-  `http://localhost:8787/__scheduled?cron=45+8+*+*+MON-FRI` (bản Wrangler mới có thể dùng `/cdn-cgi/handler/scheduled?cron=...`).
+  `http://localhost:8787/__scheduled?cron=0+1+*+*+*` (bản Wrangler mới có thể dùng `/cdn-cgi/handler/scheduled?cron=...`).
   Lưu ý `wrangler dev` cần `GH_TOKEN` trong file `worker/.dev.vars` (**tuyệt đối đừng commit file này**) và sẽ kích hoạt workflow thật.
 
 > [!WARNING]
-> Nếu Worker cron lỗi thì **không còn lịch dự phòng**. Vẫn có thể vào tab **Actions** → chọn workflow → **Run workflow** để chạy tay.
+> Nếu Worker cron lỗi, `market.yml` và `news.yml` tự chạy bằng lịch dự phòng 08:30 giờ VN. Nếu **cả hai** hỏng, vào tab **Actions** → chọn workflow → **Run workflow** để chạy tay.
 
 ### Chạy tay workflow Thị trường
 
