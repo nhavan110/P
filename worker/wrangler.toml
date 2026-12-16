@@ -9,12 +9,12 @@ GH_OWNER = "nhavan110"   # tài khoản/tổ chức sở hữu repo
 GH_REPO = "P" # tên repo (P)
 GH_REF = "main"     # nhánh mặc định, thường là main
 
-# Lịch chạy (UTC), thứ Hai–thứ Sáu. Dùng tên thứ vì Cloudflare đánh số 1 = Chủ nhật (khác cron chuẩn).
+# Lịch chạy (UTC), MỖI NGÀY kể cả thứ Bảy, Chủ nhật và ngày lễ.
 # Chuỗi phải khớp Y HỆT CRON_WORKFLOWS trong src/index.js.
-#   08:45 UTC = 15:45 giờ VN -> market.yml
-#   10:30 UTC = 17:30 giờ VN -> stocks.yml
+#   01:00 UTC = 08:00 giờ VN -> market.yml + news.yml (cùng lúc)
+# Lịch dự phòng 08:30 giờ VN nằm ở GitHub (khối `schedule:` trong market.yml / news.yml), KHÔNG nằm ở đây.
 [triggers]
-crons = ["45 8 * * MON-FRI", "30 10 * * MON-FRI"]
+crons = ["0 1 * * *"]
 
 # Sau khi tạo KV namespace bằng `npx wrangler kv namespace create WATCHLIST_KV`,
 # thay ID bên dưới bằng id thật được in ra.
