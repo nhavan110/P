@@ -822,6 +822,13 @@
     .tvx-wl-row.active .tvx-wl-acts{display:flex;}
     .tvx-wl-row.active .tvx-wl-sym{max-width:calc(100% - 70px);}
   }
+  @media (max-width:900px){
+    /* thanh màu/độ dày: nằm gọn 1 hàng trên đầu biểu đồ (sau cột công cụ), vuốt ngang nếu dài, không che vùng vẽ */
+    .tvx-style{left:58px; right:6px; top:6px; width:auto; max-width:none; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+    .tvx-style::-webkit-scrollbar{display:none;}
+    .tvx-style > *{flex:none;}
+    .tvx-cpick{max-width:min(250px, calc(100vw - 16px));}
+  }
   @media (pointer:coarse){
     /* vùng chạm tối thiểu ~40px (khuyến nghị của Apple/Google 44–48px) */
     .tvx .ch-tools{width:50px; gap:4px;}
@@ -829,9 +836,10 @@
     .tvx-btn{min-height:38px; padding:8px 11px;}
     .tvx-btn.sm{min-height:34px; padding:6px 10px;}
     .tvx-sel{min-height:38px;}
-    .tvx-style{gap:8px; padding:8px 10px;}
-    .tvx-style .sw,.tvx-cpick .sw{width:28px; height:28px;}
-    .tvx-style .lwb{width:36px; height:34px;}
+    .tvx-style{gap:6px; padding:4px 8px;}
+    .tvx-style .sw{width:24px; height:24px;}
+    .tvx-cpick .sw{width:26px; height:26px;}
+    .tvx-style .lwb{width:32px; height:30px;}
     .lg-btn{padding:7px 8px;}
     .tvx-x{padding:9px;}
     .tvx-wl-row{padding:11px 10px;}
@@ -4293,6 +4301,7 @@ function mktSetupDrawing(o) {
     style: { color: /^#[0-9a-f]{6}$/i.test(sv.color) ? sv.color : null, lw: [1, 2, 3, 4].includes(sv.lw) ? sv.lw : 2 },
     list: (Array.isArray(saved) ? saved : []).filter(d => d && NEED[d.type] && Array.isArray(d.pts) && d.pts.length >= NEED[d.type]),
   };
+  const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);   // ngón tay: vùng chạm rộng hơn con chuột
   const undoStack = [], redoStack = [];
   const cloneList = (arr = st.list) => JSON.parse(JSON.stringify(arr));
   const pushUndo = (snap) => {
@@ -4340,15 +4349,19 @@ function mktSetupDrawing(o) {
   const selected = () => (st.sel ? st.list.find(x => x.id === st.sel) : null);
 
   // ── Thanh kiểu dáng (màu, độ dày, xoá): hiện khi đang chọn nét vẽ hoặc đang dùng công cụ vẽ ──
+  let styleDismissed = false, barSelSeen = null, barToolSeen = 'cursor';
   const renderStyle = () => {
     const d = selected();
-    const show = !!d || st.tool !== 'cursor';
+    // đổi nét được chọn / đổi công cụ thì hiện lại thanh; bấm ✕ hoặc chọn xong màu (cảm ứng) thì ẩn cho đỡ vướng
+    if (st.sel !== barSelSeen || st.tool !== barToolSeen) { styleDismissed = false; barSelSeen = st.sel; barToolSeen = st.tool; }
+    const show = (!!d || st.tool !== 'cursor') && !styleDismissed;
     styleEl.hidden = !show;
     if (!show) return;
     const cur = (d ? colorOf(d) : (st.style.color || COLORS[st.tool])).toLowerCase();
     const lw = d ? (d.lw || 2) : st.style.lw;
     styleEl.innerHTML =
-      MKT_DRAW_SWATCHES.map(c => `<button type="button" class="sw${c === cur ? ' on' : ''}" data-sc="${c}" style="background:${c}" title="${c}"></button>`).join('')
+      `<button type="button" class="lwb" data-sclose title="Ẩn thanh này" aria-label="Ẩn thanh màu">✕</button><span class="ch-sep v"></span>`
+      + MKT_DRAW_SWATCHES.map(c => `<button type="button" class="sw${c === cur ? ' on' : ''}" data-sc="${c}" style="background:${c}" title="${c}"></button>`).join('')
       + `<label class="sw custom${MKT_DRAW_SWATCHES.includes(cur) ? '' : ' on'}" title="Chọn màu khác"><input type="color" data-scustom value="${cur}"></label>`
       + `<span class="ch-sep v"></span>`
       + [1, 2, 3, 4].map(w => `<button type="button" class="lwb${w === lw ? ' on' : ''}" data-lw="${w}" title="Độ dày ${w}"><i style="height:${w}px"></i></button>`).join('')
@@ -4363,6 +4376,7 @@ function mktSetupDrawing(o) {
     refresh();
     if (final) {
       if (d && styleSnap) { pushUndo(styleSnap); styleSnap = null; save(); }
+      if (coarse) styleDismissed = true;      // điện thoại: chọn xong màu thì tự ẩn thanh
       saveStyle(); renderStyle(); updateUi();
     }
   };
@@ -4437,8 +4451,11 @@ function mktSetupDrawing(o) {
       else if (b.dataset.lw) {
         const w = Number(b.dataset.lw), d = selected();
         if (d && d.lw !== w) { pushUndo(cloneList()); d.lw = w; save(); }
-        st.style.lw = w; saveStyle(); refresh(); updateUi();
-      } else if ('sdel' in b.dataset) removeSel();
+        st.style.lw = w; saveStyle(); refresh();
+        if (coarse) styleDismissed = true;
+        updateUi();
+      } else if ('sclose' in b.dataset) { styleDismissed = true; renderStyle(); }
+      else if ('sdel' in b.dataset) removeSel();
     },
     styleInput(e) { if (e.target.matches('[data-scustom]')) applyColor(e.target.value, e.type === 'change'); },
   };
@@ -4494,7 +4511,6 @@ function mktSetupDrawing(o) {
     save();
   };
   let down = null, drag = null, suppressClick = false;
-  const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);   // ngón tay: vùng chạm rộng hơn con chuột
   const HIT_HANDLE = coarse ? 22 : 10, HIT_LINE = coarse ? 14 : 7, TAP_SLOP = coarse ? 12 : 4;
   const findHit = (loc) => {
     const key = infos[loc.i].key, cv = cvFor(loc.i);
@@ -4548,15 +4564,14 @@ function mktSetupDrawing(o) {
     };
     refresh(); updateUi();
   };
-  const onClick = ev => {
-    if (inLegend(ev)) return;
-    if (suppressClick) { suppressClick = false; return; }
-    const moved = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > TAP_SLOP;
-    const loc = locate(ev);
+  // Xử lý 1 lần "bấm" (chọn nét / đặt điểm vẽ). Dùng chung cho chuột (click) và cảm ứng (touchend).
+  const handleTap = (pt, ev, moved) => {
+    const loc = locate(pt);
     if (st.tool === 'cursor') {
       if (moved || !loc) return;
       const hit = findHit(loc);
       st.sel = hit ? hit.d.id : null;
+      if (hit) styleDismissed = false;      // chạm lại vào nét đang chọn thì hiện lại thanh màu
       refresh(); updateUi();
       return;
     }
@@ -4569,6 +4584,27 @@ function mktSetupDrawing(o) {
     st.draft.pts.push(pf.pt);
     if (st.draft.pts.length >= NEED[st.draft.type]) commit(); else st.draft.prev = pf.pt;
     refresh(); updateUi();
+  };
+  let lastTouchTapAt = -Infinity, tapStart = null;
+  const onClick = ev => {
+    if (inLegend(ev)) return;
+    if (suppressClick) { suppressClick = false; return; }
+    if (performance.now() - lastTouchTapAt < 800) return;      // lần chạm này đã xử lý ở touchend
+    const moved = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > TAP_SLOP;
+    handleTap(ev, ev, moved);
+  };
+  const onTapStart = ev => {
+    const t = ev.touches[0];
+    tapStart = (!inLegend(ev) && ev.touches.length === 1 && t) ? { x: t.clientX, y: t.clientY, t: performance.now() } : null;
+  };
+  const onTapEnd = ev => {
+    const s0 = tapStart; tapStart = null;
+    const t = ev.changedTouches[0];
+    if (!s0 || !t || ev.touches.length || inLegend(ev)) return;
+    if (drag && drag.moved) return;                              // vừa kéo nét vẽ, không phải bấm
+    if (performance.now() - s0.t > 500 || Math.hypot(t.clientX - s0.x, t.clientY - s0.y) > TAP_SLOP) return;
+    lastTouchTapAt = performance.now();
+    handleTap(t, ev, false);
   };
   const onMove = ev => {
     const p = ev.touches ? ev.touches[0] : ev;
@@ -4652,6 +4688,8 @@ function mktSetupDrawing(o) {
   box.addEventListener('mousedown', onDown, true);
   box.addEventListener('touchstart', onDown, { capture: true, passive: true });
   box.addEventListener('click', onClick, true);
+  box.addEventListener('touchstart', onTapStart, { capture: true, passive: true });
+  box.addEventListener('touchend', onTapEnd, { capture: true, passive: true });
   box.addEventListener('dblclick', onDblClick, true);
   window.addEventListener('mousemove', onMove);
   const onTouchMove = ev => { if ((drag || st.draft) && ev.cancelable) ev.preventDefault(); onMove(ev); };   // đang kéo/vẽ: không cho trang cuộn theo ngón tay
@@ -4943,8 +4981,8 @@ async function renderMktChart(content, t) {
       MKT_DRAW_SWATCHES.map(c => `<button type="button" class="sw${c === cur ? ' on' : ''}" data-cpsw="${c}" style="background:${c}" title="${c}"></button>`).join('')
       + `<label class="sw custom${MKT_DRAW_SWATCHES.includes(cur) ? '' : ' on'}" title="Chọn màu RGB tuỳ chỉnh"><input type="color" data-cprgb value="${cur}"></label>`;
     cpickEl.hidden = false;
-    const x = Math.min(window.innerWidth - 270, Math.max(8, (ev?.clientX || 200) - 20));
-    const y = Math.min(window.innerHeight - 70, Math.max(8, (ev?.clientY || 200) + 10));
+    const x = Math.max(8, Math.min(window.innerWidth - Math.min(260, window.innerWidth - 16) - 8, (ev?.clientX || 200) - 20));
+    const y = Math.min(window.innerHeight - 110, Math.max(8, (ev?.clientY || 200) + 10));
     cpickEl.style.left = x + 'px';
     cpickEl.style.top = y + 'px';
     cpickEl.onclick = e => {
@@ -5250,7 +5288,7 @@ async function renderMktChart(content, t) {
   styleEl.addEventListener('input', e => mktState.drawCtl && mktState.drawCtl.styleInput(e));
   styleEl.addEventListener('change', e => mktState.drawCtl && mktState.drawCtl.styleInput(e));
   // bấm ra ngoài thì đóng bảng chỉ báo / so sánh
-  if (mktState.popOutside) document.removeEventListener('mousedown', mktState.popOutside);
+  if (mktState.popOutside) { document.removeEventListener('mousedown', mktState.popOutside); document.removeEventListener('touchstart', mktState.popOutside); }
   mktState.popOutside = ev => {
     if (!root.isConnected) return;
     if (popOpen && !pop.contains(ev.target) && !(ev.target.closest && ev.target.closest('[data-act="ind"], .lg-btn'))) {
@@ -5264,6 +5302,7 @@ async function renderMktChart(content, t) {
     }
   };
   document.addEventListener('mousedown', mktState.popOutside);
+  document.addEventListener('touchstart', mktState.popOutside, { passive: true });   // cảm ứng: chạm ra ngoài là đóng
 
   renderBar(); renderBottom();
 
