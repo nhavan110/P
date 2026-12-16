@@ -1,11 +1,21 @@
-name: Update Stocks
-
-# Chạy mỗi ngày giao dịch sau giờ đóng cửa: lấy giá + BCTC quý, NỐI vào data/stocks/<MÃ>.json, tính lại định giá.
+# Lấy giá + BCTC quý, NỐI vào data/stocks/<MÃ>.json, tính lại định giá.
 # Nếu có BCTC mới (hoặc số liệu quý cũ bị sửa) thì ngày chạy chính là ngày bắt đầu áp dụng cho P/E, P/B, EV/EBITDA...
-# Được kích hoạt bởi Cloudflare Worker cron (17:30 giờ VN, thứ Hai–thứ Sáu), hoặc bấm tay "Run workflow"
-# bất cứ lúc nào (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố sau 17:30).
+# KHÔNG còn do Cloudflare kích hoạt. Ba cách chạy:
+#  1. Nối đuôi sau Update Portfolio (workflow_run), NHƯNG CHỈ khi lượt Update Portfolio đó do DNSE đẩy dữ liệu mới
+#     (event gốc = push vào data/dnse/manifest.json, ~19:00 giờ VN). Update Portfolio bấm tay thì Update Stocks KHÔNG chạy theo.
+#     Chạy cả khi Update Portfolio lỗi. Muốn chỉ chạy khi nó thành công: thêm vào điều kiện `if` của job `guard`
+#       && github.event.workflow_run.conclusion == 'success'
+#  2. Lịch dự phòng: 19:00 giờ VN, thứ Hai–thứ Sáu (GitHub `schedule`). Chỉ chạy nếu HÔM NAY (giờ VN) chưa có lượt
+#     Update Portfolio nào do push (xem job `guard`). Có rồi thì bỏ qua.
+#  3. Bấm tay "Run workflow" bất cứ lúc nào (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố).
+# Ngược lại, bấm tay Update Stocks cũng không kích hoạt Update Portfolio.
 
 on:
+  workflow_run:
+    workflows: ["Update Portfolio"]
+    types: [completed]
+  schedule:
+    - cron: '0 12 * * 1-5'   # 12:00 UTC = 19:00 giờ VN, thứ Hai–thứ Sáu (GitHub: 1 = thứ Hai) — lịch dự phòng
   workflow_dispatch:
     inputs:
       full_fin:
@@ -21,7 +31,51 @@ permissions:
   contents: write
 
 jobs:
+  # ── Quyết định có chạy không ──
+  guard:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Có nên chạy Update Stocks không?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$EVENT" in
+            workflow_dispatch)
+              echo "Bấm tay -> chạy."; echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            workflow_run)
+              if [ "$UPSTREAM_EVENT" = "push" ]; then
+                echo "Update Portfolio vừa chạy do push (DNSE) -> chạy nối đuôi."; echo "run=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "Update Portfolio không do push (event=$UPSTREAM_EVENT) -> bỏ qua."; echo "run=false" >> "$GITHUB_OUTPUT"
+              fi ;;
+            schedule)
+              # 00:00 hôm nay theo giờ VN, đổi sang UTC
+              SINCE=$(TZ=Asia/Ho_Chi_Minh date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
+              N=$(gh api -X GET "repos/$REPO/actions/workflows/update.yml/runs" \
+                    -f event=push -f created=">=$SINCE" -f per_page=50 \
+                    --jq '.workflow_runs | length')
+              echo "Số lượt Update Portfolio do push từ $SINCE (00:00 VN hôm nay): $N"
+              if [ "$N" -gt 0 ]; then
+                echo "Hôm nay đã có Update Portfolio do push -> lịch dự phòng không chạy."; echo "run=false" >> "$GITHUB_OUTPUT"
+              else
+                echo "::warning::Hôm nay chưa có Update Portfolio do push -> lịch dự phòng 19:00 chạy Update Stocks."; echo "run=true" >> "$GITHUB_OUTPUT"
+              fi ;;
+            *)
+              echo "run=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
   stocks:
+    needs: guard
+    # Bị bỏ qua -> build-site và deploy (needs: stocks) cũng tự bị bỏ qua.
+    if: ${{ needs.guard.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

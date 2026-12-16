@@ -1,9 +1,21 @@
 name: Update Market
 
-# Được kích hoạt bởi Cloudflare Worker cron (15:45 giờ VN, thứ Hai–thứ Sáu), hoặc bấm tay "Run workflow".
+# Được kích hoạt bởi Cloudflare Worker cron: 08:00 giờ VN MỖI NGÀY (kể cả thứ Bảy, Chủ nhật, ngày lễ), cùng lúc với news.yml.
+# Lịch dự phòng: 08:30 giờ VN (GitHub `schedule`), chỉ chạy nếu hôm nay Cloudflare chưa kích hoạt (xem job `guard`).
+# Bấm tay "Run workflow" bất cứ lúc nào cũng được.
+
+# Tên lượt chạy ghi rõ nguồn (cloudflare / manual / schedule): job `guard` dựa vào đó để biết Cloudflare đã kích hoạt chưa.
+run-name: Update Market (${{ github.event_name == 'workflow_dispatch' && inputs.source || github.event_name }})
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Nguồn kích hoạt (Cloudflare Worker gửi "cloudflare"; bấm tay để mặc định)'
+        type: string
+        default: 'manual'
+  schedule:
+    - cron: '30 1 * * *'   # 01:30 UTC = 08:30 giờ VN, mỗi ngày — lịch dự phòng
 
 concurrency:
   group: update-market
@@ -13,7 +25,43 @@ permissions:
   contents: write
 
 jobs:
+  # ── Canh lịch dự phòng ──
+  # Lượt `schedule` (08:30 giờ VN) chỉ chạy tiếp nếu hôm nay Cloudflare CHƯA kích hoạt workflow này
+  # (tìm lượt workflow_dispatch có run-name chứa "cloudflare", tạo từ 07:45 giờ VN = 00:45 UTC trở đi).
+  # Lượt do Cloudflare / bấm tay thì luôn chạy. Job này bị bỏ qua hay trả `false` -> các job sau tự bị bỏ qua.
+  guard:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Cloudflare đã kích hoạt hôm nay chưa?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          SINCE=$(date -u +%Y-%m-%dT00:45:00Z)
+          N=$(gh api -X GET "repos/$REPO/actions/workflows/market.yml/runs" \
+                -f event=workflow_dispatch -f created=">=$SINCE" -f per_page=50 \
+                --jq '[.workflow_runs[] | select(.display_title | test("cloudflare"))] | length')
+          echo "Số lượt do Cloudflare kích hoạt từ $SINCE: $N"
+          if [ "$N" -gt 0 ]; then
+            echo "Cloudflare đã kích hoạt rồi -> lịch dự phòng không chạy."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Cloudflare KHÔNG kích hoạt market.yml hôm nay -> lịch dự phòng chạy thay."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   market:
+    needs: guard
+    if: ${{ needs.guard.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -1,19 +1,23 @@
 name: Update News
 
 # Workflow RIÊNG cho tab "Tin tức" — tách khỏi update.yml (Update Portfolio) để lỗi bên này không kéo sập bên kia.
-# Tự chạy khi Update Portfolio chạy xong, NHƯNG CHỈ khi lượt Update Portfolio đó do DNSE đẩy dữ liệu mới
-# (event gốc = push vào data/dnse/manifest.json). Nếu Update Portfolio được bấm "Run workflow" thủ công thì
-# Update News KHÔNG tự chạy theo. Ngược lại, bấm tay Update News cũng không kích hoạt Update Portfolio.
-# Vẫn chạy nối đuôi (không chạy song song) nên hai bên không tranh push / deploy Pages.
-# Chạy cả khi Update Portfolio lỗi, để tin vẫn ra. Muốn chỉ chạy khi nó thành công: thêm vào điều kiện `if` của job `news`
-#   && github.event.workflow_run.conclusion == 'success'
+# Được kích hoạt bởi Cloudflare Worker cron: 08:00 giờ VN MỖI NGÀY (kể cả thứ Bảy, Chủ nhật, ngày lễ), cùng lúc với market.yml.
+# Lịch dự phòng: 08:30 giờ VN (GitHub `schedule`), chỉ chạy nếu hôm nay Cloudflare chưa kích hoạt (xem job `guard`).
+# Bấm tay "Run workflow" bất cứ lúc nào cũng được. KHÔNG còn chạy theo Update Portfolio.
 # Crawl tin -> chấm sao/viết bối cảnh bằng Gemini -> data/news_feed.json -> commit -> deploy Pages.
 
+# Tên lượt chạy ghi rõ nguồn (cloudflare / manual / schedule): job `guard` dựa vào đó để biết Cloudflare đã kích hoạt chưa.
+run-name: Update News (${{ github.event_name == 'workflow_dispatch' && inputs.source || github.event_name }})
+
 on:
-  workflow_run:
-    workflows: ["Update Portfolio"]
-    types: [completed]
-  workflow_dispatch: {}      # bấm "Run workflow" để chạy tay / cập nhật tin ngay
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Nguồn kích hoạt (Cloudflare Worker gửi "cloudflare"; bấm tay để mặc định)'
+        type: string
+        default: 'manual'
+  schedule:
+    - cron: '30 1 * * *'   # 01:30 UTC = 08:30 giờ VN, mỗi ngày — lịch dự phòng
 
 # Không cho 2 lượt chạy tin chồng nhau (vd bấm tay đúng lúc cron đang chạy)
 concurrency:
@@ -24,11 +28,44 @@ permissions:
   contents: write
 
 jobs:
+  # ── Canh lịch dự phòng ──
+  # Lượt `schedule` (08:30 giờ VN) chỉ chạy tiếp nếu hôm nay Cloudflare CHƯA kích hoạt workflow này
+  # (tìm lượt workflow_dispatch có run-name chứa "cloudflare", tạo từ 07:45 giờ VN = 00:45 UTC trở đi).
+  # Lượt do Cloudflare / bấm tay thì luôn chạy. Job này bị bỏ qua hay trả `false` -> các job sau tự bị bỏ qua.
+  guard:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Cloudflare đã kích hoạt hôm nay chưa?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          SINCE=$(date -u +%Y-%m-%dT00:45:00Z)
+          N=$(gh api -X GET "repos/$REPO/actions/workflows/news.yml/runs" \
+                -f event=workflow_dispatch -f created=">=$SINCE" -f per_page=50 \
+                --jq '[.workflow_runs[] | select(.display_title | test("cloudflare"))] | length')
+          echo "Số lượt do Cloudflare kích hoạt từ $SINCE: $N"
+          if [ "$N" -gt 0 ]; then
+            echo "Cloudflare đã kích hoạt rồi -> lịch dự phòng không chạy."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Cloudflare KHÔNG kích hoạt news.yml hôm nay -> lịch dự phòng chạy thay."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   news:
-    # Chạy tay (workflow_dispatch) thì luôn chạy. Chạy theo workflow_run thì chỉ khi lượt Update Portfolio
-    # gốc được kích hoạt bởi `push` (DNSE đẩy manifest.json), không phải bởi bấm tay (`workflow_dispatch`).
-    # Job này bị bỏ qua -> build-site và deploy (needs: news) cũng tự bị bỏ qua.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push' }}
+    # Bị bỏ qua khi lịch dự phòng thấy Cloudflare đã kích hoạt -> build-site và deploy (needs: news) cũng tự bị bỏ qua.
+    needs: guard
+    if: ${{ needs.guard.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
