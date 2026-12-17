@@ -14,6 +14,10 @@ on:
         description: 'Nguồn kích hoạt (Cloudflare Worker gửi "cloudflare"; bấm tay để mặc định)'
         type: string
         default: 'manual'
+      full_fred:
+        description: 'Tải lại TOÀN BỘ lịch sử FRED từ 2010 (mặc định chỉ nối thêm cửa sổ 2 năm gần nhất)'
+        type: boolean
+        default: false
   schedule:
     - cron: '30 1 * * *'   # 01:30 UTC = 08:30 giờ VN, mỗi ngày — lịch dự phòng
 
@@ -76,9 +80,13 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Fetch market data (SSI baskets, FRED)
+      - name: Kiểm thử logic nối dữ liệu (offline)
+        run: python market/test_market_store.py
+
+      - name: Fetch market data (SSI baskets, FRED) -> NỐI vào data/market/
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FRED_FULL: ${{ inputs.full_fred && '1' || '' }}
         run: python market/fetch_market.py
 
       - name: Commit and push updated market data
