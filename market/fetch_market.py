@@ -9,13 +9,17 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
 
+from market_store import (FRED_LOOKBACK_DAYS, fred_window_start, merge_basket_history, merge_fred_points,
+                          merge_wichart_points, wichart_points)
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "market"
+VN_TZ = timezone(timedelta(hours=7))
 
 SSI_HEADERS = {
     "Origin": "https://iboard.ssi.com.vn/",
@@ -142,7 +146,8 @@ def fetch_baskets() -> dict:
 
 
 def fetch_fred(api_key: str) -> dict:
-    """Tải các chuỗi FRED. Một chuỗi lỗi (ID sai/đổi, mạng) KHÔNG làm hỏng cả file:
+    """Tải các chuỗi FRED và NỐI vào dữ liệu đã lưu (không ghi đè cả chuỗi): chỉ tải lại cửa sổ FRED_LOOKBACK_DAYS ngày cuối,
+    điểm cũ hơn giữ nguyên. Đặt FRED_FULL=1 để ép tải lại toàn bộ từ 2010. Một chuỗi lỗi (ID sai/đổi, mạng) KHÔNG làm hỏng cả file:
     chuỗi đó giữ dữ liệu cũ nếu có, và được ghi vào "warnings". Chỉ báo lỗi khi không tải được chuỗi nào."""
     if not api_key:
         raise ValueError("Thiếu FRED_API_KEY")
@@ -150,17 +155,21 @@ def fetch_fred(api_key: str) -> dict:
         old_series = json.loads((OUT_DIR / "fred.json").read_text(encoding="utf-8")).get("series", {})
     except Exception:
         old_series = {}
+    full = os.environ.get("FRED_FULL", "").strip() not in ("", "0")
     series_out: dict[str, dict] = {}
     warnings: list[str] = []
     fresh = 0
+    added = revised = 0
     for meta in FRED_SERIES:
         sid = meta["id"]
         url = "https://api.stlouisfed.org/fred/series/observations"
+        old_points = old_series.get(sid, {}).get("data")
+        window_start = fred_window_start(old_points, FRED_LOOKBACK_DAYS, full)
         params = {
             "series_id": sid,
             "file_type": "json",
             "api_key": api_key,
-            "observation_start": "2010-01-01",
+            "observation_start": window_start,
         }
         try:
             resp = requests.get(url, params=params, timeout=20)
@@ -182,6 +191,9 @@ def fetch_fred(api_key: str) -> dict:
             raw = o.get("value")
             val = None if raw in (None, "", ".") else float(raw)
             points.append([o.get("date"), val])
+        points, info = merge_fred_points(old_points, points, window_start)
+        added += info["added"]
+        revised += info["revised"]
         series_out[sid] = {
             "id": sid,
             "name": meta["name"],
@@ -191,12 +203,85 @@ def fetch_fred(api_key: str) -> dict:
         }
         fresh += 1
         time.sleep(0.15)
+    print(f"[FRED] {'tải đủ' if full else 'nối thêm'}: +{added} điểm mới, {revised} điểm bị nguồn sửa, {fresh}/{len(FRED_SERIES)} chuỗi")
     if fresh == 0:
         raise RuntimeError("FRED: không tải được chuỗi nào (kiểm tra FRED_API_KEY / mạng)")
     result: dict = {"updated_at": _now_iso(), "series": series_out}
     if warnings:
         result["warnings"] = warnings
     return result
+
+
+WICHART_URL = "https://api.wichart.vn/vietnambiz/vi-mo"
+WICHART_KEYS_FILE = ROOT / "market" / "wichart_keys.json"
+
+
+def fetch_wichart() -> dict:
+    """Tải các key WiChart (vĩ mô / tiền tệ / hàng hoá) theo danh sách market/wichart_keys.json và NỐI vào data/market/wichart.json.
+    Điểm cũ không bao giờ bị xoá (kể cả khi WiChart cắt bớt lịch sử); điểm trùng ngày lấy bản mới.
+    Giá trị lưu là giá trị GỐC (web tự nhân `scale` khi vẽ). Một key lỗi giữ nguyên dữ liệu cũ của key đó."""
+    cfg = json.loads(WICHART_KEYS_FILE.read_text(encoding="utf-8"))
+    try:
+        old_keys = json.loads((OUT_DIR / "wichart.json").read_text(encoding="utf-8")).get("keys", {})
+    except Exception:
+        old_keys = {}
+    keys_out: dict[str, dict] = {}
+    warnings: list[str] = []
+    fresh = added = revised = 0
+    total = 0
+    for group, items in cfg.items():
+        if group.startswith("_") or not isinstance(items, list):
+            continue
+        for item in items:
+            key, api_group = item["key"], item.get("api_group", group)
+            ck = f"{key}:{api_group}"   # cùng cách đặt khoá với macroCache trong index.html
+            total += 1
+            params = {"name": key} if api_group != "hang_hoa" else {"key": "hang_hoa", "name": key}
+            try:
+                resp = requests.get(WICHART_URL, params=params, headers={"User-Agent": SSI_HEADERS["User-Agent"]}, timeout=25)
+                resp.raise_for_status()
+                series = ((resp.json() or {}).get("chart") or {}).get("series")
+                if not isinstance(series, list) or not series:
+                    raise ValueError("thiếu chart.series")
+            except Exception as exc:
+                kept = ck in old_keys
+                warnings.append(f"{ck}: {type(exc).__name__} ({'giữ dữ liệu cũ' if kept else 'bỏ qua'})")
+                print(f"[WARN] WiChart {ck}: {type(exc).__name__} ({'giữ dữ liệu cũ' if kept else 'bỏ qua'})")
+                if kept:
+                    keys_out[ck] = old_keys[ck]
+                time.sleep(0.2)
+                continue
+            old_by_idx = {s.get("idx"): s.get("data") for s in old_keys.get(ck, {}).get("series", [])}
+            out_series = []
+            for idx, raw in enumerate(series):
+                data, info = merge_wichart_points(old_by_idx.get(idx), wichart_points(raw))
+                added += info["added"]
+                revised += info["revised"]
+                out_series.append({"idx": idx, "data": data})
+            keys_out[ck] = {"key": key, "api_group": api_group, "series": out_series}
+            fresh += 1
+            time.sleep(0.2)
+    print(f"[WiChart] +{added} điểm mới, {revised} điểm bị nguồn sửa, {fresh}/{total} key")
+    if fresh == 0:
+        raise RuntimeError("WiChart: không tải được key nào")
+    result: dict = {"updated_at": _now_iso(), "keys": keys_out}
+    if warnings:
+        result["warnings"] = warnings
+    return result
+
+
+def update_basket_history(snapshot: dict) -> None:
+    """Nối ảnh chụp rổ hôm nay vào data/market/baskets_history.json (baskets.json vẫn chỉ là bản mới nhất cho web)."""
+    path = OUT_DIR / "baskets_history.json"
+    try:
+        hist = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        hist = None
+    today = datetime.now(VN_TZ).strftime("%Y-%m-%d")
+    hist, res = merge_basket_history(hist, today, snapshot["baskets"])
+    if res != "skipped":
+        _write_json(path, hist)
+    print(f"[OK] baskets_history: {res} ({today}), tổng {len(hist['days'])} phiên")
 
 
 def main() -> int:
@@ -206,6 +291,7 @@ def main() -> int:
 
     tasks = [
         ("baskets", OUT_DIR / "baskets.json", fetch_baskets),
+        ("wichart", OUT_DIR / "wichart.json", fetch_wichart),
         ("fred", OUT_DIR / "fred.json", lambda: fetch_fred(os.environ.get("FRED_API_KEY", "").strip())),
     ]
 
@@ -214,6 +300,8 @@ def main() -> int:
             result = fn()
             warnings = result.pop("warnings", None)
             _write_json(out_path, result)
+            if name == "baskets":
+                update_basket_history(result)
             status["sources"][name] = {"ok": True, "updated_at": result["updated_at"]}
             if warnings:
                 status["sources"][name]["warnings"] = warnings
