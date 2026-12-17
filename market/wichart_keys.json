@@ -1210,62 +1210,6 @@
       ]
     },
     {
-      "key": "cao_su",
-      "api_group": "hang_hoa",
-      "freq": "d",
-      "series": [
-        {
-          "idx": 0,
-          "name": "Giá cao su",
-          "unit": "VNĐ/TSC",
-          "scale": 1.0,
-          "role": "data"
-        }
-      ]
-    },
-    {
-      "key": "phan_dap_trung_quoc",
-      "api_group": "hang_hoa",
-      "freq": "d",
-      "series": [
-        {
-          "idx": 0,
-          "name": "Giá phân DAP",
-          "unit": "CNY/tấn",
-          "scale": 1.0,
-          "role": "data"
-        }
-      ]
-    },
-    {
-      "key": "xi_mang",
-      "api_group": "hang_hoa",
-      "freq": "d",
-      "series": [
-        {
-          "idx": 0,
-          "name": "Giá xi măng",
-          "unit": "CNY/tấn",
-          "scale": 1.0,
-          "role": "data"
-        }
-      ]
-    },
-    {
-      "key": "thiec",
-      "api_group": "hang_hoa",
-      "freq": "d",
-      "series": [
-        {
-          "idx": 0,
-          "name": "Giá thiếc",
-          "unit": "CNY/tấn",
-          "scale": 1.0,
-          "role": "data"
-        }
-      ]
-    },
-    {
       "key": "tom_su",
       "api_group": "hang_hoa",
       "freq": "d",
