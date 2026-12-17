@@ -1,0 +1,2 @@
+# Sổ hạn mức Gemini dùng chung (news/market/update cùng ghi) -> gộp bằng driver riêng, xem crawl/gemini_router.py
+data/news/gemini_usage.json merge=geminiusage

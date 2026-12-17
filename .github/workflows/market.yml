@@ -89,11 +89,27 @@ jobs:
           FRED_FULL: ${{ inputs.full_fred && '1' || '' }}
         run: python market/fetch_market.py
 
+      # ── AI gợi ý vĩ mô: code tính bảng thống kê -> Gemini nhận định -> script kiểm tra id/số liệu rồi mới ghi ──
+      - name: Kiểm thử thống kê + AI gợi ý (offline)
+        run: python market/test_ai_stats.py && python market/test_ai_outlook.py && python market/test_gemini_ledger.py
+
+      - name: Tính bảng thống kê + kiểm tra chất lượng dữ liệu (không gọi mạng)
+        run: python market/ai_stats.py
+
+      # Thiếu GEMINI_API_KEY / hết hạn mức / output hỏng -> script giữ file cũ và thoát 0; continue-on-error là lớp bảo hiểm thứ hai.
+      - name: AI gợi ý vĩ mô (Gemini, tối đa 1 request, có cổng tiết kiệm hạn mức)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python market/ai_outlook.py
+
       - name: Commit and push updated market data
         run: |
           git config user.name "portfolio-bot"
           git config user.email "actions@github.com"
-          git add data/market/
+          # news.yml cũng ghi sổ hạn mức Gemini -> gộp bằng driver riêng để không xung đột khi rebase
+          git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"
+          git add data/market/ data/news/gemini_usage.json
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update market $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do

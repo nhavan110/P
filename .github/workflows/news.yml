@@ -111,6 +111,7 @@ jobs:
         run: |
           git config user.name "portfolio-bot"
           git config user.email "actions@github.com"
+          git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"   # sổ hạn mức Gemini dùng chung
           git add data/news_feed.json data/news/
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update news $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"

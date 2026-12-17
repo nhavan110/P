@@ -90,6 +90,7 @@ jobs:
         run: |
           git config user.name "portfolio-bot"
           git config user.email "actions@github.com"
+          git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"   # sổ hạn mức Gemini dùng chung
           git add data/
           git diff --cached --quiet || git commit -m "Auto update portfolio $(date -u +'%Y-%m-%d %H:%M UTC')"
           # DNSE có thể vừa đẩy -> rebase rồi mới push, thử lại nếu va chạm

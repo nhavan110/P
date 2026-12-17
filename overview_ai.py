@@ -226,41 +226,18 @@ def parse_response(resp):
 # ───────────────────────── Gọi Gemini (1 request) ─────────────────────────
 
 def call_gemini(prompt):
-    """-> (review_đã_chuẩn_hoá, model). Thử lần lượt MODEL_CHAIN, dừng ở lần đầu cho kết quả hợp lệ."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
+    """-> (review_đã_chuẩn_hoá, model). Gọi qua GeminiRouter DÙNG CHUNG (crawl/gemini_router.py): mọi request được ghi vào
+    sổ data/news/gemini_usage.json cùng news_pipeline và market/ai_outlook.py (free tier tính hạn mức theo project/model)."""
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
         raise RuntimeError("Chưa có GEMINI_API_KEY")
-    from google import genai
-    from google.genai import types
+    sys.path.insert(0, str(ROOT / "crawl"))
+    import gemini_router as G
 
-    client = genai.Client(api_key=key)
-    schema = make_schema()
-    last = None
-    for model in MODEL_CHAIN:
-        cfg = {
-            "temperature": 0.2,
-            "max_output_tokens": 4096,
-            "response_mime_type": "application/json",
-            "response_schema": schema,
-        }
-        try:
-            cfg["thinking_config"] = types.ThinkingConfig(thinking_level="low")
-        except Exception:  # noqa: BLE001 - SDK cũ không có thinking_level
-            pass
-        try:
-            resp = client.models.generate_content(
-                model=model, contents=prompt, config=types.GenerateContentConfig(**cfg))
-            cleaned = clean_review(parse_response(resp))
-            if not cleaned:
-                raise ValueError("output thiếu phần cốt lõi (tone/headline/summary/points)")
-            u = getattr(resp, "usage_metadata", None)
-            print(f"✅ {model}: token vào {getattr(u, 'prompt_token_count', '?')}, "
-                  f"ra {getattr(u, 'candidates_token_count', '?')}")
-            return cleaned, model
-        except Exception as e:  # noqa: BLE001 - thử model kế
-            last = e
-            print(f"⚠️  {model} lỗi: {type(e).__name__}: {str(e)[:200]}")
-    raise RuntimeError(f"Mọi model đều lỗi. Lỗi cuối: {last}")
+    dump = lambda d: d.model_dump() if hasattr(d, "model_dump") else d  # noqa: E731
+    router = G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
+    data, model = router.call(prompt, schema=make_schema(), temperature=0.2, max_output_tokens=4096, thinking="low",
+                              validate=lambda d: clean_review(dump(d)) is not None, tag="overview")
+    return clean_review(dump(data)), model
 
 
 # ───────────────────────── main ─────────────────────────

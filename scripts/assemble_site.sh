@@ -22,6 +22,8 @@ if compgen -G "data/stocks/*.json" > /dev/null; then
 else
   echo "Không có data/stocks/*.json, bỏ qua"
 fi
+# ai_stats.json (bảng thống kê cho AI, ~60KB) chỉ dùng trong workflow, web không đọc -> không đưa lên site
+rm -f _site/data/market/ai_stats.json
 [ -f market/wichart_keys.json ] && cp market/wichart_keys.json _site/data/market/ || echo "Không có wichart_keys.json, bỏ qua"
 
 touch _site/.nojekyll
