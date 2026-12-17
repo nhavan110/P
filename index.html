@@ -3019,6 +3019,7 @@ const mktState = {
   fred: null,
   status: null,
   wichartKeys: null,
+  wichart: null,
   watchlist: (() => {
     try {
       const v = JSON.parse(localStorage.getItem(PREFS_KEY_WATCHLIST) || '[]');
@@ -3261,14 +3262,16 @@ async function ensureMarketData() {
       return r.ok ? await r.json() : null;
     } catch { return null; }
   };
-  const [baskets, fred, status, wkeys] = await Promise.all([
+  const [baskets, fred, wichart, status, wkeys] = await Promise.all([
     loadOpt('data/market/baskets.json'),
     loadOpt('data/market/fred.json'),
+    loadOpt('data/market/wichart.json'),
     loadOpt('data/market/status.json'),
     loadOpt('data/market/wichart_keys.json').then(d => d || loadOpt('market/wichart_keys.json')),
   ]);
   mktState.baskets = baskets;
   mktState.fred = fred;
+  mktState.wichart = wichart;   // WiChart đã lưu sẵn (bot nối thêm mỗi ngày); chưa có thì web gọi thẳng WiChart như cũ
   mktState.status = status;
   mktState.wichartKeys = wkeys;
   mktState.loaded = true;
@@ -4046,6 +4049,12 @@ async function renderMktMacro(body) {
       } else {
         const cacheKey = `${sel.key}:${o?.api_group || 'vi_mo'}`;
         let doc = mktState.macroCache[cacheKey];
+        const stored = mktState.wichart?.keys?.[cacheKey];
+        if (!doc && stored && Array.isArray(stored.series) && stored.series.length) {
+          // Dữ liệu đã lưu trong repo: dạng [ngày VN, giá trị gốc]. Đổi về dạng epoch như API để dùng chung đoạn vẽ bên dưới.
+          doc = { chart: { series: stored.series.map(s => ({ data: (s.data || []).map(p => [Date.parse(p[0] + 'T12:00:00+07:00'), p[1]]) })) } };
+          mktState.macroCache[cacheKey] = doc;
+        }
         if (!doc) {
           const url = o?.api_group === 'hang_hoa'
             ? `https://api.wichart.vn/vietnambiz/vi-mo?key=hang_hoa&name=${encodeURIComponent(sel.key)}`
