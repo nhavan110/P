@@ -34,6 +34,40 @@
     "Lợi suất thực TIPS 10 năm Mỹ tăng lên 2,77% (bách phân vị 97) trong khi lạm phát kỳ vọng hoà vốn 10 năm giảm về 2,09% (bách phân vị 1,7).",
     "Tại Việt Nam, lãi suất thực tiền gửi 13 tháng (sau trừ CPI tháng 11/2026) giảm xuống 1,2%, mức thấp nhất (bách phân vị 4,5) trong ~1,8 năm dữ liệu, do CPI ở mức"
    ]
+  },
+  {
+   "as_of": "2026-12-18",
+   "generated_at": "2026-12-18T08:03+07:00",
+   "headline": "Lợi suất thực Mỹ ở vùng bách phân vị cao nhất 5 năm và chênh lệch tín dụng nới rộng, trong khi kinh tế Việt Nam ghi nhận sản xuất và xuất khẩu tăng trưởng cao.",
+   "regimes": [
+    {
+     "area": "Mỹ & toàn cầu",
+     "stance": "Thận trọng"
+    },
+    {
+     "area": "Việt Nam",
+     "stance": "Trung tính"
+    },
+    {
+     "area": "Hàng hoá",
+     "stance": "Trung tính"
+    }
+   ],
+   "chart_titles": [
+    "Lợi suất thực TIPS 10Y và kỳ vọng lạm phát Mỹ",
+    "Chênh lệch tín dụng HY OAS và biến động VIX",
+    "Lãi suất tiền gửi thực 13 tháng và CPI Việt Nam",
+    "Chênh lệch SOFR - LS liên ngân hàng và tỷ giá",
+    "Nguyên liệu ngành thép: Quặng sắt, HRC và Than",
+    "Bán lẻ tiêu dùng và Sản xuất công nghiệp Việt Nam",
+    "Đường cong lợi suất TPCP Mỹ và Chênh lệch 10Y-2Y",
+    "Cán cân xuất nhập khẩu Việt Nam"
+   ],
+   "top_highlights": [
+    "Lợi suất thực TIPS 10 năm của Mỹ đạt 2,81%, ở bách phân vị 97,9 trong cửa sổ 5 năm, trong khi kỳ vọng lạm phát hoà vốn 10 năm giảm xuống 2,13% (bách phân vị 3,6",
+    "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) tăng 1,13 điểm % trong 3 tháng lên 3,89%, đạt bách phân vị 98 trong ~3 năm dữ liệu, cùng lúc chỉ số VIX tăng 38,2",
+    "Lãi suất tiền gửi thực kỳ hạn 13 tháng tại Việt Nam đạt 1,2%, nằm ở bách phân vị 4,5 trong ~1,8 năm dữ liệu do CPI tháng 11/2026 ở mức 4,44% trong khi lãi suất "
+   ]
   }
  ]
 }
