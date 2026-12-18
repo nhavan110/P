@@ -373,7 +373,7 @@
   .co-table-scroll{overflow:auto; max-height:640px; border:1px solid var(--panel-border); border-radius:14px;}
 
   /* ── Tab Tin tức ── */
-  #page-news{max-width:1200px;}
+  #page-news{max-width:none; width:100%; margin:0; padding:0;}
   .nw-brief{
     background:radial-gradient(640px 220px at 92% -40%, rgba(145,129,240,.16), transparent 70%), var(--panel);
     border:1px solid #2a2340; border-radius:24px; padding:20px 26px 6px; margin-bottom:16px;
@@ -383,7 +383,7 @@
   .nw-brief-head span{font-size:12.5px; color:var(--muted);}
   .nw-take{list-style:none;}
   .nw-take li{
-    position:relative; max-width:80ch; font-size:15.5px; font-weight:500; line-height:1.55;
+    position:relative; max-width:120ch; font-size:15.5px; font-weight:500; line-height:1.55;
     padding:13px 0 13px 18px; border-top:1px solid rgba(255,255,255,.07);
   }
   .nw-take li:first-child{border-top:none;}
@@ -419,7 +419,7 @@
   .nw-title{color:var(--text); font-size:16px; font-weight:600; line-height:1.4; text-decoration:none; overflow-wrap:anywhere;}
   .nw-title:hover{color:var(--primary-ink);}
   .nw-title:focus-visible{outline:2px solid var(--primary); outline-offset:3px; border-radius:4px;}
-  .nw-ctx{font-size:13.5px; line-height:1.6; color:#b6b0cc; max-width:72ch;}
+  .nw-ctx{font-size:13.5px; line-height:1.6; color:#b6b0cc; max-width:110ch;}
   .nw-meta{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:12px; color:var(--muted); margin-top:auto; padding-top:2px;}
   .nw-src{color:#a39db9; font-weight:500;}
   .nw-ago{display:none;}
@@ -441,7 +441,7 @@
   .nw-item .nw-title{font-size:15px;}
   .nw-main{display:flex; flex-direction:column; gap:6px; min-width:0;}
   .nw-main .nw-meta{margin-top:0;}
-  .nw-foot{margin-top:6px; font-size:12px; line-height:1.65; color:var(--muted); max-width:84ch;}
+  .nw-foot{margin-top:6px; font-size:12px; line-height:1.65; color:var(--muted); max-width:120ch;}
 
   @media (max-width:899px){
     .nw-filters{margin:0 -14px 16px; padding:8px 14px 10px;}
@@ -532,6 +532,7 @@
   .side-foot{background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.04);}
 
   .main{padding:30px 36px 64px;}
+  .nw-filters{margin:0 -36px 20px; padding:10px 36px 12px;}
   }
   .ov{gap:20px;}
   .live{background:rgba(255,255,255,.03); border-color:rgba(255,255,255,.06);}
@@ -673,35 +674,65 @@
   .mkt-chart-box{width:100%; height:340px;}
   .mkt-chart-sub{width:100%; height:170px; margin-top:10px;}
   .mkt-note{font-size:12px; color:var(--muted); line-height:1.6; margin-top:10px;}
-  /* ── Khối "AI gợi ý" (tab Vĩ mô). Màu lấy từ biến theme; khối "suy đoán" nền vàng nhạt + viền trái vàng đậm ── */
-  :root{ --ai-infer-bg:rgba(230,172,77,.13); --ai-infer-bd:var(--amber); --ai-infer-ink:#f6e2b6; --ai-infer-lbl:#f0c874; }
+  /* ── Khối "Nhận định AI" (tab Vĩ mô): tối giản, nhiều số liệu ít chữ ── */
+  :root{ --ai-infer-bg:rgba(230,172,77,.10); --ai-infer-bd:var(--amber); --ai-infer-ink:#f0dcae; --ai-infer-lbl:#f0c874; }
   [data-theme="light"]{ --ai-infer-bg:#fff4d6; --ai-infer-bd:#b7791f; --ai-infer-ink:#4a3200; --ai-infer-lbl:#7a4f00; }
-  .ai-box{margin-bottom:4px;}
-  .ai-box > summary{cursor:pointer; list-style:none; font-weight:600; font-size:15px; line-height:1.5;}
+  .mkt-seg{display:inline-flex; background:rgba(255,255,255,.04); border-radius:9px; padding:2px; gap:2px;}
+  .mkt-seg button{border:none; background:transparent; color:var(--muted); font-size:12.5px; font-weight:600; padding:5px 11px; border-radius:7px; cursor:pointer; transition:background .15s,color .15s;}
+  .mkt-seg button:hover{color:var(--text);}
+  .mkt-seg button.on{background:var(--primary-soft); color:var(--primary-ink);}
+  .ai-box{margin-top:4px;}
+  .ai-box > summary{cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
   .ai-box > summary::-webkit-details-marker{display:none;}
-  .ai-box > summary::before{content:'▾ '; color:var(--muted);} .ai-box:not([open]) > summary::before{content:'▸ ';}
-  .ai-sub{font-size:12px; color:var(--muted); font-weight:400; margin:2px 0 10px;}
-  .ai-headline{font-size:15px; line-height:1.55; margin:6px 0 12px;}
-  .ai-regimes{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin-bottom:14px;}
-  .ai-card{border:1px solid rgba(255,255,255,.07); border-radius:12px; padding:12px 14px; background:rgba(255,255,255,.02);}
-  .ai-card h5{font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:6px;}
-  .ai-stance{display:inline-block; font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; margin-bottom:6px; border:1px solid currentColor;}
+  .ai-box > summary::before{content:'▾'; color:var(--muted); font-size:12px;} .ai-box:not([open]) > summary::before{content:'▸';}
+  .ai-title{font-size:16px; font-weight:600;}
+  .ai-meta{font-size:12px; color:var(--muted); font-weight:400;}
+  .ai-headline{font-size:15.5px; line-height:1.55; font-weight:500; margin:14px 0 16px; max-width:100ch;}
+  .ai-regimes{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; margin-bottom:6px;}
+  .ai-card{border-radius:14px; padding:14px 16px; background:rgba(255,255,255,.025); display:flex; flex-direction:column; gap:12px; min-width:0;}
+  .ai-card-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .ai-card h5{font-size:14px; font-weight:600; color:var(--text);}
+  .ai-stance{font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:color-mix(in srgb, currentColor 14%, transparent); white-space:nowrap;}
   .ai-stance.s-good{color:var(--mint);} .ai-stance.s-neutral{color:var(--muted);} .ai-stance.s-caution{color:var(--amber);} .ai-stance.s-alert{color:var(--coral);}
-  .ai-card p, .ai-li, .ai-obs{font-size:13.5px; line-height:1.65;}
-  .ai-infer{margin-top:6px; padding:8px 11px; border-left:4px solid var(--ai-infer-bd); background:var(--ai-infer-bg); border-radius:0 8px 8px 0; font-size:13px; line-height:1.6; color:var(--ai-infer-ink);}
-  .ai-infer b{display:block; font-size:10.5px; letter-spacing:.05em; color:var(--ai-infer-lbl); margin-bottom:2px; cursor:help;}
-  .ai-flag{font-size:11.5px; color:var(--amber); margin-left:6px; cursor:help;}
-  .ai-h{font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:14px 0 6px;}
-  .ai-list{padding-left:18px;} .ai-list li{margin-bottom:8px;}
-  .ai-chart{border-top:1px solid rgba(255,255,255,.06); padding-top:12px; margin-top:12px;}
-  .ai-chart-head{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:6px;}
-  .ai-chart-head .t{font-weight:600; font-size:14px;} .ai-rank{font-size:11px; color:var(--muted); margin-right:6px;}
-  .ai-tk{display:inline-block; font-size:11px; font-weight:700; padding:1px 8px; margin-right:4px; border-radius:999px; background:var(--primary-soft); color:var(--primary-ink);}
-  .ai-ev{font-size:11.5px; color:var(--muted); margin-top:4px; font-family:'JetBrains Mono',monospace;}
-  .ai-chart .mkt-chart-box{height:250px;}
-  .ai-old{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0;}
+  .ai-kpis{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .ai-kpi{min-width:0; display:flex; flex-direction:column; gap:3px; padding:9px 10px 8px; border-radius:10px; background:rgba(255,255,255,.03);}
+  .ai-kpi .n{font-size:11.5px; line-height:1.35; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.7em;}
+  .ai-kpi .v{font-size:18px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ai-kpi .v small{font-size:10.5px; font-weight:500; color:var(--muted); margin-left:4px;}
+  .ai-spark{display:block; width:100%; height:26px; color:var(--primary-ink); margin:2px 0;}
+  .ai-kpi .tg{display:flex; flex-direction:column; gap:1px; font-size:11px; color:var(--muted); min-height:2.4em;}
+  .ai-kpi .tg .hi{color:var(--amber);} .ai-kpi .tg .lo{color:var(--cyan);}
+  .ai-more > summary{cursor:pointer; font-size:12.5px; color:var(--muted); list-style:none;}
+  .ai-more > summary::-webkit-details-marker{display:none;}
+  .ai-more > summary::before{content:'＋ ';} .ai-more[open] > summary::before{content:'－ ';}
+  .ai-more p{font-size:13px; line-height:1.65; margin-top:8px; color:#c9c4dd;}
+  .ai-h{font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:24px 0 2px;}
+  .ai-list{padding-left:18px; font-size:13.5px; line-height:1.65;} .ai-list li{margin-bottom:6px;}
+  .ai-item{padding:18px 0 14px; border-top:1px solid rgba(255,255,255,.06);}
+  .ai-item:first-child{border-top:none;}
+  .ai-item-head{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between;}
+  .ai-item-t{display:flex; align-items:center; gap:10px; min-width:0;}
+  .ai-item h4{font-size:15px; font-weight:600; line-height:1.4;}
+  .ai-rank{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; flex:none; font-size:11.5px; font-weight:700; background:var(--primary-soft); color:var(--primary-ink); cursor:help;}
+  .ai-ctl{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .ai-tk{display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--primary-soft); color:var(--primary-ink);}
+  .ai-obs{font-size:13.5px; line-height:1.65; margin:8px 0 0; max-width:110ch;}
+  .ai-flag{font-size:12px; color:var(--amber); margin-left:6px; cursor:help;}
+  .ai-infer{margin-top:8px; padding:8px 12px; border-left:3px solid var(--ai-infer-bd); background:var(--ai-infer-bg); border-radius:0 8px 8px 0; font-size:13px; line-height:1.6; color:var(--ai-infer-ink); max-width:110ch;}
+  .ai-infer b{font-size:11px; letter-spacing:.03em; color:var(--ai-infer-lbl); margin-right:8px; cursor:help;}
+  .ai-legend{display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:12px 0 4px; font-size:12.5px; min-height:20px;}
+  .ai-lg{display:inline-flex; align-items:center; gap:6px;}
+  .ai-lg i{width:16px; height:3px; border-radius:2px; flex:none;}
+  .ai-lg small{color:var(--muted);} .ai-lg b{font-weight:600; margin-left:2px;}
+  .ai-span{margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap;}
+  .ai-item .mkt-chart-box{height:260px;}
+  .ai-old{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0 0;}
   .ai-old select{max-width:100%;}
+  .ai-caveat{margin-top:16px;}
   .ai-caveat > summary{cursor:pointer; font-size:12.5px; color:var(--muted);} .ai-caveat ul{padding-left:18px; margin-top:6px; font-size:12.5px; color:var(--muted); line-height:1.6;}
+  .ai-caveat.sub{margin-top:8px;}
+  .ai-foot{margin-top:16px; font-size:12px; color:var(--muted);}
+  @media (max-width:600px){ .ai-kpis{grid-template-columns:1fr 1fr;} .ai-span{margin-left:0;} }
   /* Thanh chọn mã (tab Cổ phiếu) */
   .stk-bar{margin-bottom:12px;}
   .stk-seg{display:inline-flex; gap:4px; margin-left:auto;}
@@ -3070,7 +3101,7 @@ const mktState = {
   derived: null,      // data/market/derived.json (chuỗi phái sinh do ai_stats.py tính)
   ai: null,           // data/market/ai_outlook.json (chưa có -> ẩn khối AI gợi ý)
   aiHist: null,       // data/market/ai_outlook_history.json
-  aiUi: { open: true, view: 'latest' },   // trạng thái khối AI: CHỈ trong bộ nhớ, không ghi localStorage/Worker
+  aiUi: { open: true, view: 'latest', ranges: {} },   // trạng thái khối AI: CHỈ trong bộ nhớ, không ghi localStorage/Worker
   charts: [],
 };
 
@@ -3924,7 +3955,6 @@ async function renderMktMacro(body) {
 
   body.innerHTML = `
     <div style="display:grid; gap:16px;">
-      <div id="mktAiBox"></div>
       ${panels.map((mc, pIdx) => {
         const selUids = mc.selected.map(mktSelUid);
         const isOpen = mktPick.open === mc.id;
@@ -3939,7 +3969,7 @@ async function renderMktMacro(body) {
               <span style="width:1px; height:18px; background:rgba(255,255,255,.1); margin:0 2px;"></span>` : ''}
               <button type="button" class="mkt-subtab${mc.rebase ? ' active' : ''}" data-mrebase="${pIdx}" title="Quy mọi chuỗi về 100 tại điểm đầu kỳ (dùng giá trị gốc) để so sánh các chuỗi khác đơn vị">Chuẩn hoá = 100</button>
               <span style="width:1px; height:18px; background:rgba(255,255,255,.1); margin:0 2px;"></span>
-              ${['1Y', '3Y', '5Y', 'MAX'].map(r => `<button type="button" class="mkt-subtab${mc.range === r ? ' active' : ''}" data-mp="${pIdx}" data-mrange="${r}">${r === 'MAX' ? 'Tối đa' : r}</button>`).join('')}
+              <span class="mkt-seg" role="group" aria-label="Khung thời gian">${['1Y', '3Y', '5Y', 'MAX'].map(r => `<button type="button" class="${mc.range === r ? 'on' : ''}" aria-pressed="${mc.range === r}" data-mp="${pIdx}" data-mrange="${r}">${r === 'MAX' ? 'Tối đa' : r}</button>`).join('')}</span>
               ${panels.length > 1 ? `<button type="button" class="mkt-btn ghost sq" data-mdelpanel="${pIdx}" title="Xoá khung biểu đồ này">✕</button>` : ''}
             </div>
           </div>
@@ -3978,6 +4008,7 @@ async function renderMktMacro(body) {
       <div style="display:flex; justify-content:center; padding:4px 0 8px;">
         <button type="button" class="mkt-btn" id="macroAddPanelBtn" style="padding:9px 22px; font-size:13.5px;">+ Add</button>
       </div>
+      <div id="mktAiBox"></div>
     </div>`;
 
   renderMktAi(document.getElementById('mktAiBox'), optByUid, body);   // khối AI gợi ý: chỉ ĐỌC, không đụng macroCharts/localStorage
@@ -4076,6 +4107,8 @@ async function renderMktMacro(body) {
 // "Thêm vào biểu đồ của tôi" mới gọi mktAiAddToMine (nằm NGOÀI renderMktAi*) để thêm một khung thủ công. Có test_ai_outlook.py kiểm bằng grep.
 const MKT_AI_STANCE = { 'Thuận lợi': 's-good', 'Trung tính': 's-neutral', 'Thận trọng': 's-caution', 'Cảnh báo': 's-alert' };
 const MKT_AI_INFER_TIP = 'Phần này do AI suy luận (nguyên nhân, cơ chế, điều có thể xảy ra) — KHÔNG có trong dữ liệu. Chỉ để tham khảo, không phải khuyến nghị đầu tư.';
+const MKT_AI_RANGES = [['1Y', '1Y'], ['3Y', '3Y'], ['5Y', '5Y'], ['MAX', 'Tối đa']];
+const MKT_AI_ID_SRC = '(?:fred|derived|wc):[A-Za-z0-9_]+(?::\\d+)?';
 
 function mktAiSel(id, tf) {     // id chuỗi AI -> phần tử `selected` của khung vĩ mô
   if (id.startsWith('fred:')) return { source: 'fred', id: id.slice(5), tf };
@@ -4092,54 +4125,196 @@ function mktAiAddToMine(chart, body) {
   renderMktMacro(body);
 }
 
-function renderMktAiInfer(text) {
-  const t = String(text || '').trim();
+// Văn bản AI hay chèn mã chuỗi ("fred:DGS10", "dựa trên fred:A và fred:B"): bỏ cụm "dựa trên …", còn lại đổi thành tên dễ đọc.
+function mktAiClean(text, optByUid) {
+  let t = String(text || '');
+  t = t.replace(new RegExp(`[\\s,]*dựa trên\\s+${MKT_AI_ID_SRC}(?:\\s*(?:,|và)\\s*${MKT_AI_ID_SRC})*`, 'gi'), '');
+  t = t.replace(new RegExp(MKT_AI_ID_SRC, 'g'), id => { const o = optByUid && optByUid.get(id); return o ? o.name : ''; });
+  return t.replace(/\s+([.,;:])/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+const mktAiFlag = it => it && it.flag === 'observation_has_inference' ? '<span class="ai-flag" title="Câu này có thể chứa suy đoán (nhân quả/dự báo) lẫn trong phần quan sát">⚠</span>' : '';
+
+function mktAiFmt(v) {
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+  const f = (x, d) => x.toLocaleString('vi-VN', { maximumFractionDigits: d });
+  if (a >= 1e9) return f(v / 1e9, 2) + ' tỷ';
+  if (a >= 1e6) return f(v / 1e6, 2) + ' tr';
+  return f(v, a >= 1000 ? 0 : a >= 100 ? 1 : 2);
+}
+
+// Điểm dữ liệu của 1 chuỗi (đọc đồng bộ từ dữ liệu đã nạp; không có thì null)
+function mktAiPoints(o) {
+  if (!o) return null;
+  let raw = null;
+  if (o.source === 'fred') raw = mktState.fred?.series?.[o.id]?.data;
+  else if (o.source === 'derived') raw = mktState.derived?.series?.[o.id]?.data;
+  else {
+    const st = mktState.wichart?.keys?.[`${o.key}:${o.api_group || 'vi_mo'}`];
+    const s = st && Array.isArray(st.series) ? (st.series.find(x => x.idx === o.idx) || st.series[o.idx]) : null;
+    raw = s && s.data;
+  }
+  if (!Array.isArray(raw)) return null;
+  const k = o.source === 'wichart' ? (o.scale || 1) : 1;
+  return raw.filter(p => p[0] && p[1] != null).map(p => ({ time: p[0], value: Number(p[1]) * k }));
+}
+
+function mktAiSpark(pts) {
+  if (!pts || pts.length < 3) return '';
+  const d = new Date(pts[pts.length - 1].time + 'T00:00:00Z');
+  d.setUTCFullYear(d.getUTCFullYear() - 3);
+  const cut = d.toISOString().slice(0, 10);
+  let p = pts.filter(x => x.time >= cut);
+  if (p.length < 3) p = pts.slice(-60);
+  const step = Math.ceil(p.length / 90);
+  const q = p.filter((_, i) => i % step === 0 || i === p.length - 1);
+  const vs = q.map(x => x.value), mn = Math.min(...vs), rg = (Math.max(...vs) - mn) || 1;
+  const path = q.map((x, i) => `${i ? 'L' : 'M'}${((i / (q.length - 1)) * 100).toFixed(1)},${(28 - ((x.value - mn) / rg) * 26).toFixed(1)}`).join('');
+  return `<svg class="ai-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><title>3 năm gần nhất</title><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+
+// Nhãn ngắn từ bằng chứng của AI (vị trí trong lịch sử, thay đổi 3 tháng / 1 năm)
+function mktAiTags(ev, o) {
+  const by = {};
+  ev.forEach(e => { by[e.field] = e.value; });
+  const tags = [];
+  if (typeof by.pctile === 'number') {
+    const p = by.pctile;
+    tags.push(p >= 50 ? { cls: p >= 90 ? 'hi' : '', text: `Cao hơn ${Math.round(p)}% lịch sử` } : { cls: p <= 10 ? 'lo' : '', text: `Thấp hơn ${Math.round(100 - p)}% lịch sử` });
+  }
+  const chg = typeof by.chg_3m === 'number' ? [by.chg_3m, '3 tháng'] : typeof by.chg_1y === 'number' ? [by.chg_1y, '1 năm'] : null;
+  if (chg) {
+    const u = o && /%/.test(o.unit || '') ? ' đ.%' : '%';
+    tags.push({ cls: '', text: `${chg[0] > 0 ? '+' : ''}${mktAiFmt(chg[0])}${u} / ${chg[1]}` });
+  }
+  return tags;
+}
+
+// Ô số liệu chính cho từng nhận định (thay cho đoạn văn dài): tên chỉ tiêu, giá trị mới nhất, đường xu hướng, vị trí so với lịch sử
+function mktAiKpiHtml(evidence, optByUid) {
+  const groups = new Map();
+  (evidence || []).forEach(e => { if (!groups.has(e.series_id)) groups.set(e.series_id, []); groups.get(e.series_id).push(e); });
+  const tiles = [];
+  for (const [sid, ev] of groups) {
+    const o = optByUid.get(sid);
+    if (!o) continue;
+    const pts = mktAiPoints(o);
+    const evLast = ev.find(e => e.field === 'last');
+    const val = evLast ? evLast.value : (pts && pts.length ? pts[pts.length - 1].value : null);
+    const tags = mktAiTags(ev, o);
+    tiles.push(`<div class="ai-kpi" title="${mktEsc(o.name)}">
+      <div class="n">${mktEsc(o.name)}</div>
+      <div class="v">${mktEsc(mktAiFmt(val))}${o.unit ? `<small>${mktEsc(o.unit)}</small>` : ''}</div>
+      ${mktAiSpark(pts)}
+      <div class="tg">${tags.map(t => `<span class="${t.cls}">${mktEsc(t.text)}</span>`).join('')}</div>
+    </div>`);
+    if (tiles.length >= 4) break;
+  }
+  return tiles.length ? `<div class="ai-kpis">${tiles.join('')}</div>` : '';
+}
+
+function renderMktAiInfer(text, optByUid) {
+  const t = mktAiClean(text, optByUid);
   if (!t) return '';
-  return `<div class="ai-infer" title="${mktEsc(MKT_AI_INFER_TIP)}"><b title="${mktEsc(MKT_AI_INFER_TIP)}">SUY ĐOÁN CỦA AI — không có trong dữ liệu</b>${mktEsc(t)}</div>`;
+  return `<div class="ai-infer" title="${mktEsc(MKT_AI_INFER_TIP)}"><b>Nhận định AI</b>${mktEsc(t)}</div>`;
 }
-const mktAiFlag = it => it && it.flag === 'observation_has_inference' ? '<span class="ai-flag" title="Câu này có thể chứa suy đoán (nhân quả/dự báo) lẫn trong phần quan sát">⚠ câu này có thể chứa suy đoán</span>' : '';
-const mktAiNum = v => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000).replace('.', ',') : '—');
-const mktAiEv = list => (list && list.length) ? `<div class="ai-ev">Dẫn chứng: ${list.map(e => mktEsc(`${e.series_id} ${e.field}=${mktAiNum(e.value)}`)).join(' · ')}</div>` : '';
 
-function renderMktAiRegimes(list) {
-  return `<div class="ai-regimes">${(list || []).map(r => `
+function renderMktAiRegimes(list, optByUid) {
+  return `<div class="ai-regimes">${(list || []).map(r => {
+    const kpis = mktAiKpiHtml(r.evidence, optByUid);
+    const sum = mktAiClean(r.summary, optByUid);
+    return `
     <div class="ai-card">
-      <h5>${mktEsc(r.area)}</h5>
-      <span class="ai-stance ${MKT_AI_STANCE[r.stance] || 's-neutral'}" title="Điều kiện cho nhà đầu tư cổ phiếu VN dài hạn — không phải khuyến nghị">${mktEsc(r.stance)}</span>
-      <p>${mktEsc(r.summary || '')}${mktAiFlag(r)}</p>
-      ${renderMktAiInfer(r.inference)}
-      ${mktAiEv(r.evidence)}
-    </div>`).join('')}</div>`;
+      <div class="ai-card-top">
+        <h5>${mktEsc(r.area)}</h5>
+        <span class="ai-stance ${MKT_AI_STANCE[r.stance] || 's-neutral'}" title="Điều kiện cho nhà đầu tư cổ phiếu VN dài hạn — không phải khuyến nghị">${mktEsc(r.stance)}</span>
+      </div>
+      ${kpis}
+      ${sum || r.inference ? `<details class="ai-more"${kpis ? '' : ' open'}><summary>Diễn giải</summary>
+        <p>${mktEsc(sum)}${mktAiFlag(r)}</p>${renderMktAiInfer(r.inference, optByUid)}</details>` : ''}
+    </div>`;
+  }).join('')}</div>`;
 }
 
-function renderMktAiHighlights(list) {
-  if (!list || !list.length) return '';
-  return `<div class="ai-h">Điểm nổi bật</div><ol class="ai-list">${list.map(h => `
-    <li class="ai-li"><span class="ai-obs">${mktEsc(h.observation)}${mktAiFlag(h)}</span>${renderMktAiInfer(h.inference)}${mktAiEv(h.evidence)}</li>`).join('')}</ol>`;
+// Gộp "Điểm nổi bật" và "Biểu đồ AI chọn" thành 1 danh sách: mỗi điểm nổi bật đi kèm biểu đồ của nó.
+// Điểm nổi bật khớp (cùng bộ chuỗi) với 1 biểu đồ thì dùng chung thẻ; không khớp thì dựng biểu đồ từ chính các chuỗi của nó.
+function mktAiItems(ai, optByUid) {
+  const sid = x => (typeof x === 'string' ? x : x.id);
+  const items = (ai.charts || []).map(c => ({ ...c, tickers: c.tickers || [] }));
+  const used = new Set();
+  (ai.highlights || []).forEach(h => {
+    const hs = new Set(h.series || []);
+    let best = -1, bestScore = 0;
+    items.forEach((c, i) => {
+      if (used.has(i) || !hs.size) return;
+      const cs = c.series.map(sid);
+      const inter = cs.filter(x => hs.has(x)).length;
+      const score = inter / (new Set([...cs, ...hs]).size);
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    if (best >= 0 && bestScore >= 0.5) {
+      const c = items[best];
+      used.add(best);
+      c.observation = c.observation || h.observation;
+      c.inference = c.inference || h.inference;
+      c.flag = c.flag || h.flag;
+      c.priority = Math.min(Number(c.priority) || 99, Number(h.priority) || 99);
+      return;
+    }
+    const ids = [...hs];
+    const units = new Set(ids.map(id => (optByUid.get(id) || {}).unit || ''));
+    items.push({
+      priority: Number(h.priority) || 99,
+      title: ids.map(id => (optByUid.get(id) || {}).name).filter(Boolean).join(' · ') || 'Điểm nổi bật',
+      series: ids.map(id => ({ id, tf: 'raw' })), range: '3Y', rebase: units.size > 2,
+      observation: h.observation, inference: h.inference, flag: h.flag, tickers: [],
+    });
+  });
+  return items.sort((a, b) => (Number(a.priority) || 99) - (Number(b.priority) || 99));
 }
 
-function renderMktAiCharts(box, ai, optByUid, body) {
+function renderMktAiCharts(box, items, optByUid, body) {
   const wrap = box.querySelector('[data-aicharts]');
   if (!wrap) return;
-  const charts = ai.charts || [];
-  wrap.innerHTML = charts.map((c, i) => `
-    <div class="ai-chart">
-      <div class="ai-chart-head">
-        <div><span class="ai-rank" title="Thứ hạng ưu tiên do AI chọn (1 = đáng chú ý nhất)">#${mktEsc(c.priority)}</span><span class="t">${mktEsc(c.title)}</span></div>
-        <div>${(c.tickers || []).map(t => `<span class="ai-tk" title="Mã trong danh sách theo dõi có liên quan">${mktEsc(t)}</span>`).join('')}
-          <button type="button" class="mkt-btn ghost" data-aiadd="${i}" title="Tạo một khung biểu đồ mới trong danh sách của bạn (chỉ khi bạn bấm)">＋ Thêm vào biểu đồ của tôi</button></div>
+  const rangeOf = it => mktState.aiUi.ranges[it.title] || (it.range === 'ALL' ? 'MAX' : it.range) || '3Y';
+  wrap.innerHTML = items.map((c, i) => {
+    const cur = rangeOf(c);
+    const noChart = !c.series || !c.series.length;
+    return `
+    <article class="ai-item">
+      <div class="ai-item-head">
+        <div class="ai-item-t"><span class="ai-rank" title="Thứ hạng ưu tiên do AI chọn (1 = đáng chú ý nhất)">${i + 1}</span><h4>${mktEsc(mktAiClean(c.title, optByUid))}</h4></div>
+        <div class="ai-ctl">
+          ${(c.tickers || []).map(t => `<span class="ai-tk" title="Mã trong danh sách theo dõi có liên quan">${mktEsc(t)}</span>`).join('')}
+          ${noChart ? '' : `<span class="mkt-seg" role="group" aria-label="Khung thời gian">${MKT_AI_RANGES.map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-aiview="${v}" data-aiidx="${i}" aria-pressed="${cur === v}">${l}</button>`).join('')}</span>
+          <button type="button" class="mkt-btn ghost sq" data-aiadd="${i}" title="Tạo một khung biểu đồ mới trong danh sách của bạn (chỉ khi bạn bấm)">＋ Lưu</button>`}
+        </div>
       </div>
-      <div class="ai-obs">${mktEsc(c.observation || '')}${mktAiFlag(c)}</div>
-      ${renderMktAiInfer(c.inference)}
-      ${mktAiEv(c.evidence)}
+      <p class="ai-obs">${mktEsc(mktAiClean(c.observation, optByUid))}${mktAiFlag(c)}</p>
+      ${renderMktAiInfer(c.inference, optByUid)}
+      ${noChart ? '' : `<div id="mktAiLg_${i}" class="ai-legend"></div>
       <div id="mktAiChart_${i}" class="mkt-chart-box"></div>
-      <div id="mktAiMsg_${i}" class="mkt-note"></div>
-    </div>`).join('');
-  wrap.querySelectorAll('[data-aiadd]').forEach(b => b.addEventListener('click', () => mktAiAddToMine(charts[Number(b.dataset.aiadd)], body)));
-  charts.forEach((c, i) => {
-    const mc = { selected: c.series.map(x => mktAiSel(x.id, x.tf)), range: c.range === 'ALL' ? 'MAX' : c.range, rebase: !!c.rebase };
-    mktBuildMacroChart(mc, document.getElementById(`mktAiChart_${i}`), document.getElementById(`mktAiMsg_${i}`), optByUid);
-  });
+      <div id="mktAiMsg_${i}" class="mkt-note"></div>`}
+    </article>`;
+  }).join('');
+  const build = i => {
+    const c = items[i];
+    if (!c.series || !c.series.length) return;
+    const mc = { selected: c.series.map(x => mktAiSel(x.id, x.tf)), range: rangeOf(c), rebase: !!c.rebase };
+    mktBuildMacroChart(mc, document.getElementById(`mktAiChart_${i}`), document.getElementById(`mktAiMsg_${i}`), optByUid, document.getElementById(`mktAiLg_${i}`));
+  };
+  wrap.querySelectorAll('[data-aiview]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.aiidx);
+    mktState.aiUi.ranges[items[i].title] = b.dataset.aiview;       // chỉ nhớ trong bộ nhớ, không ghi localStorage
+    b.parentElement.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+    build(i);
+  }));
+  wrap.querySelectorAll('[data-aiadd]').forEach(b => b.addEventListener('click', () => {
+    const c = items[Number(b.dataset.aiadd)];
+    mktAiAddToMine({ ...c, range: rangeOf(c) }, body);
+  }));
+  items.forEach((_, i) => build(i));
 }
 
 function renderMktAi(box, optByUid, body) {
@@ -4149,42 +4324,45 @@ function renderMktAi(box, optByUid, body) {
   const hist = ((mktState.aiHist && mktState.aiHist.items) || []).slice().reverse();
   const old = hist.find(h => h.as_of === mktState.aiUi.view && h.generated_at !== ai.generated_at);
   const viewingOld = mktState.aiUi.view !== 'latest' && !!old;
-  const caveats = [...(ai.data_caveats || []), ...(ai.quality_lines || [])];
-  const head = `AI gợi ý — tạo ngày ${mktEsc(mktFmtTime(ai.generated_at))} · dữ liệu đến ${mktEsc(ai.data_as_of || '—')} · ${mktEsc(ai.model || '')}`;
-  let main;
+  const cavLine = t => mktEsc(mktAiClean(String(t).replace(/^\[unreliable\]\s*/, 'Nghi lỗi: ').replace(/^\[info\]\s*/, 'Ghi chú: '), optByUid));
+  const caveats = (ai.data_caveats || []).filter(t => String(t).length < 500);
+  const detail = (ai.quality_lines || []).filter(t => String(t).length < 400);
+  const meta = `${mktEsc(mktFmtTime(ai.generated_at))} · dữ liệu đến ${mktEsc(ai.data_as_of || '—')}`;
+  let main, items = [];
   if (viewingOld) {                                  // bản cũ: chỉ đọc, chỉ headline + regimes + tiêu đề biểu đồ
     main = `<div class="mkt-note" style="margin:0 0 6px;">Đang xem nhận định cũ (${mktEsc(old.as_of)}, tạo ${mktEsc(mktFmtTime(old.generated_at))}) — chỉ đọc.</div>
-      <div class="ai-headline">${mktEsc(old.headline || '')}</div>
-      <div class="ai-regimes">${(old.regimes || []).map(r => `<div class="ai-card"><h5>${mktEsc(r.area)}</h5><span class="ai-stance ${MKT_AI_STANCE[r.stance] || 's-neutral'}">${mktEsc(r.stance)}</span></div>`).join('')}</div>
-      <div class="ai-h">Biểu đồ khi đó</div><ul class="ai-list">${(old.chart_titles || []).map(t => `<li class="ai-li">${mktEsc(t)}</li>`).join('')}</ul>`;
+      <p class="ai-headline">${mktEsc(mktAiClean(old.headline, optByUid))}</p>
+      <div class="ai-regimes">${(old.regimes || []).map(r => `<div class="ai-card"><div class="ai-card-top"><h5>${mktEsc(r.area)}</h5><span class="ai-stance ${MKT_AI_STANCE[r.stance] || 's-neutral'}">${mktEsc(r.stance)}</span></div></div>`).join('')}</div>
+      <div class="ai-h">Biểu đồ khi đó</div><ul class="ai-list">${(old.chart_titles || []).map(t => `<li>${mktEsc(t)}</li>`).join('')}</ul>`;
   } else {
-    main = `<div class="ai-headline">${mktEsc(ai.headline || '')}${ai.headline_flag ? mktAiFlag({ flag: ai.headline_flag }) : ''}</div>
-      ${renderMktAiRegimes(ai.regimes)}
-      ${(ai.changes_vs_previous || []).length ? `<div class="ai-h">So với nhận định trước</div><ul class="ai-list">${ai.changes_vs_previous.map(t => `<li class="ai-li">${mktEsc(t)}</li>`).join('')}</ul>` : ''}
-      ${renderMktAiHighlights(ai.highlights)}
-      <div class="ai-h">Biểu đồ AI chọn</div><div data-aicharts></div>`;
+    items = mktAiItems(ai, optByUid);
+    main = `<p class="ai-headline">${mktEsc(mktAiClean(ai.headline, optByUid))}${ai.headline_flag ? mktAiFlag({ flag: ai.headline_flag }) : ''}</p>
+      ${renderMktAiRegimes(ai.regimes, optByUid)}
+      ${(ai.changes_vs_previous || []).length ? `<div class="ai-h">So với nhận định trước</div><ul class="ai-list">${ai.changes_vs_previous.map(t => `<li>${mktEsc(mktAiClean(t, optByUid))}</li>`).join('')}</ul>` : ''}
+      <div class="ai-h">Điểm nổi bật</div><div data-aicharts></div>`;
   }
   box.innerHTML = `
     <details class="table-panel ai-box" ${mktState.aiUi.open ? 'open' : ''}>
-      <summary>${head}</summary>
-      <div class="ai-sub">Do AI sinh từ bảng thống kê; không phải khuyến nghị đầu tư.</div>
+      <summary><span class="ai-title">Nhận định AI</span><span class="ai-meta" title="${mktEsc(ai.model || '')} — do AI sinh từ bảng thống kê; không phải khuyến nghị đầu tư">${meta}</span></summary>
       ${hist.length > 1 ? `<div class="ai-old"><label for="mktAiOld" class="mkt-note" style="margin:0;">Xem nhận định cũ</label>
         <select id="mktAiOld" class="mkt-input">
           <option value="latest"${!viewingOld ? ' selected' : ''}>Mới nhất (${mktEsc(ai.as_of || '')})</option>
           ${hist.filter(h => h.generated_at !== ai.generated_at).map(h => `<option value="${mktEsc(h.as_of)}"${viewingOld && old.as_of === h.as_of ? ' selected' : ''}>${mktEsc(h.as_of)} — ${mktEsc((h.headline || '').slice(0, 60))}</option>`).join('')}
         </select></div>` : ''}
       ${main}
-      ${caveats.length ? `<details class="ai-caveat"><summary>Cảnh báo dữ liệu (${caveats.length})</summary><ul>${caveats.map(t => `<li>${mktEsc(t)}</li>`).join('')}</ul></details>` : ''}
+      ${caveats.length ? `<details class="ai-caveat"><summary>Lưu ý về dữ liệu (${caveats.length})</summary><ul>${caveats.map(t => `<li>${cavLine(t)}</li>`).join('')}</ul>
+        ${detail.length ? `<details class="ai-caveat sub"><summary>Chi tiết kiểm tra dữ liệu (${detail.length})</summary><ul>${detail.map(t => `<li>${cavLine(t)}</li>`).join('')}</ul></details>` : ''}</details>` : ''}
+      <div class="ai-foot">Do AI sinh từ bảng thống kê; không phải khuyến nghị đầu tư.</div>
     </details>`;
   const det = box.querySelector('details.ai-box');
-  det.addEventListener('toggle', () => { mktState.aiUi.open = det.open; });
+  det.addEventListener('toggle', e => { if (e.target === det) mktState.aiUi.open = det.open; });
   const sel = box.querySelector('#mktAiOld');
   if (sel) sel.addEventListener('change', () => { mktState.aiUi.view = sel.value; renderMktAi(box, optByUid, body); });
-  if (!viewingOld) renderMktAiCharts(box, ai, optByUid, body);
+  if (!viewingOld) renderMktAiCharts(box, items, optByUid, body);
 }
 
 // Vẽ MỘT biểu đồ vĩ mô từ {selected, range, rebase}. Dùng chung cho khung thủ công và khối "AI gợi ý"; không ghi gì ra storage.
-async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid) {
+async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
   const LWC = window.LightweightCharts;
   const now = new Date();
   if (!chartBox || !msgBox) return;
@@ -4254,11 +4432,20 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid) {
 
   const units = Array.from(new Set(resolved.map(r => r.unit).filter(Boolean)));
   const dualAxis = !rebase && units.length === 2;
+  if (chartBox._lwc) {            // dựng lại (đổi khung thời gian): gỡ biểu đồ cũ trước
+    const k = mktState.charts.indexOf(chartBox._lwc);
+    if (k >= 0) mktState.charts.splice(k, 1);
+    try { chartBox._lwc.remove(); } catch {}
+    chartBox._lwc = null;
+  }
   const chart = LWC.createChart(chartBox, baseChartOptions({
     leftPriceScale: { visible: dualAxis, borderColor: CHART_THEME.border },
   }));
+  chartBox._lwc = chart;
   mktState.charts.push(chart);
 
+  const legend = [];
+  let spanFrom = '', spanTo = '';
   resolved.forEach(r => {
     let pts = r.points.filter(p => p.time >= cutoff);
     if (!pts.length) return;
@@ -4267,11 +4454,25 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid) {
       if (!baseV) return;
       pts = pts.map(p => ({ time: p.time, value: (p.value / baseV) * 100 }));
     }
+    const lastV = pts[pts.length - 1].value;
+    if (!spanFrom || pts[0].time < spanFrom) spanFrom = pts[0].time;
+    if (!spanTo || pts[pts.length - 1].time > spanTo) spanTo = pts[pts.length - 1].time;
+    legend.push({
+      color: MKT_PALETTE[r.ci % MKT_PALETTE.length], name: r.label,
+      unit: rebase ? '' : r.unit, axis: dualAxis ? (r.unit !== units[0] ? 'trục trái' : 'trục phải') : '',
+      val: rebase ? `${lastV - 100 >= 0 ? '+' : ''}${mktAiFmt(lastV - 100)}%` : mktAiFmt(lastV),
+    });
     const scaleId = dualAxis && r.unit !== units[0] ? 'left' : 'right';
     const sr = chart.addSeries(LWC.LineSeries, { color: MKT_PALETTE[r.ci % MKT_PALETTE.length], lineWidth: 2, priceScaleId: scaleId, title: rebase ? '' : r.unit });
     sr.setData(pts);
   });
   chart.timeScale().fitContent();
+
+  if (legendBox) {                // chú thích: màu đường = chỉ số nào, giá trị mới nhất, khoảng thời gian đang xem
+    const my = t => `${t.slice(5, 7)}/${t.slice(0, 4)}`;
+    legendBox.innerHTML = legend.map(l => `<span class="ai-lg"><i style="background:${l.color}"></i>${mktEsc(l.name)}${l.unit || l.axis ? ` <small>(${mktEsc([l.unit, l.axis].filter(Boolean).join(', '))})</small>` : ''}<b>${mktEsc(l.val)}</b></span>`).join('')
+      + (spanFrom ? `<span class="ai-span" title="Khoảng thời gian đang hiển thị">${my(spanFrom)} – ${my(spanTo)}</span>` : '');
+  }
 
   let note = '';
   if (rebase) note = 'Chế độ chuẩn hoá: mọi chuỗi (giá trị gốc) quy về 100 tại điểm đầu của khoảng thời gian đang chọn, dùng chung một trục.';
