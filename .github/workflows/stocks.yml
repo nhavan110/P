@@ -9,6 +9,8 @@
 #     Update Portfolio nào do push (xem job `guard`). Có rồi thì bỏ qua.
 #  3. Bấm tay "Run workflow" bất cứ lúc nào (vd mã mới thêm vào data/stocks/tickers.txt, hoặc muốn bắt BCTC vừa công bố).
 # Ngược lại, bấm tay Update Stocks cũng không kích hoạt Update Portfolio.
+# Khi phát hiện BCTC QUÝ hoặc NĂM mới (hoặc số cũ bị sửa) ở mã nào, job `trigger-bctc` gọi workflow "Fetch Full Financial Statements" của repo BCTC
+# chỉ cho các mã đó (cần secret BCTC_DISPATCH_TOKEN; tuỳ chọn biến BCTC_REPO = owner/tên-repo, mặc định nhavan110/BCTC).
 # Deploy Pages dùng chung group `pages-deploy` với các workflow khác nên vẫn xếp hàng, không deploy chồng nhau.
 
 on:
@@ -70,6 +72,8 @@ jobs:
 
   stocks:
     needs: guard
+    outputs:
+      symbols: ${{ steps.bctc.outputs.symbols }}   # mã có BCTC mới/sửa, cách nhau dấu phẩy (rỗng = không có)
     # Bị bỏ qua -> build-site và deploy (needs: stocks) cũng tự bị bỏ qua.
     if: ${{ needs.guard.outputs.run == 'true' }}
     runs-on: ubuntu-latest
@@ -97,6 +101,7 @@ jobs:
           WATCHLIST_WORKER_URL: ${{ secrets.WATCHLIST_WORKER_URL }}   # vd https://p-market-worker.<tên>.workers.dev
           WATCHLIST_SECRET: ${{ secrets.WATCHLIST_SECRET }}           # đúng mã bí mật bạn nhập ở sub-tab Danh sách theo dõi
           STOCKS_FULL_FIN: ${{ inputs.full_fin && '1' || '' }}        # thứ Hai tự tải đủ; các ngày khác chỉ thăm dò 1 request/mã
+          BCTC_TRIGGER_FILE: ${{ github.workspace }}/bctc_trigger.txt  # fetch_stocks.py ghi danh sách mã có BCTC quý/năm mới vào đây
         run: python market/fetch_stocks.py | tee stocks_run.log
 
       - name: Run summary
@@ -116,6 +121,36 @@ jobs:
             echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
           done
           echo "Push thất bại sau 4 lần"; exit 1
+
+      # Đọc danh sách mã có BCTC mới/sửa (sau khi đã commit dữ liệu giá + định giá) để job trigger-bctc dùng
+      - name: Mã có BCTC mới/sửa
+        id: bctc
+        run: |
+          S=$(cat bctc_trigger.txt 2>/dev/null || true)
+          echo "symbols=$S" >> "$GITHUB_OUTPUT"
+          if [ -n "$S" ]; then echo "### BCTC mới/sửa -> kích hoạt repo BCTC: $S" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # ── Báo repo BCTC cập nhật báo cáo tài chính đầy đủ (năm + quý + thuyết minh) cho đúng các mã vừa có BCTC mới ──
+  # GITHUB_TOKEN không gọi được sang repo khác -> dùng PAT fine-grained (quyền Actions: Read and write trên repo BCTC; thêm repo P nếu muốn BCTC báo ngược lại).
+  # Thiếu secret thì chỉ cảnh báo, không làm hỏng workflow (giá + định giá đã commit xong ở job trên).
+  trigger-bctc:
+    needs: stocks
+    if: ${{ needs.stocks.outputs.symbols != '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Kích hoạt Fetch Full Financial Statements (repo BCTC)
+        env:
+          GH_TOKEN: ${{ secrets.BCTC_DISPATCH_TOKEN }}
+          BCTC_REPO: ${{ vars.BCTC_REPO || 'nhavan110/BCTC' }}
+          SYMBOLS: ${{ needs.stocks.outputs.symbols }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning title=Chưa cấu hình BCTC_DISPATCH_TOKEN::Có BCTC mới ở $SYMBOLS nhưng không kích hoạt được repo BCTC."; exit 0
+          fi
+          gh workflow run fetch-full-financials.yml --repo "$BCTC_REPO" \
+            -f symbols="$SYMBOLS" -f fetch_quarter=true -f source=p-stocks -f refresh_p=true
+          echo "Đã kích hoạt BCTC ($BCTC_REPO) cho: $SYMBOLS"
 
   build-site:
     needs: stocks

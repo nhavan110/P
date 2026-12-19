@@ -168,4 +168,51 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
+# 4. BCTC NĂM + lý do kích hoạt repo BCTC (BCTC_TRIGGER_FILE)
+sec = {"years": [{"yearReport": 2024, "lengthReport": 5, "isa22": 100.0}, {"yearReport": 2025, "lengthReport": 5, "isa22": 150.0},
+                 {"yearReport": 2025, "lengthReport": 1, "isa22": 9.0}, {"yearReport": 2026, "lengthReport": 5, "isa22": None}]}
+assert fs.annual_np(sec) == {"2024": 100.0, "2025": 150.0}, fs.annual_np(sec)       # chỉ lấy lengthReport = 5 và năm có số
+assert fs.annual_changes(None, {"2025": 1.0}) == []                                 # chưa có mốc → chỉ ghi mốc, không kích hoạt
+assert fs.annual_changes({"2024": 100.0}, {"2024": 100.0}) == []                    # không đổi
+assert fs.annual_changes({"2024": 100.0}, {"2024": 100.0, "2025": 150.0}) == ["2025"]   # năm mới
+assert fs.annual_changes({"2024": 100.0, "2025": 150.0}, {"2024": 101.0, "2025": 150.0}) == ["2024"]   # năm cũ bị sửa
+
+tmp = Path(tempfile.mkdtemp())
+try:
+    make_fixture(tmp / "FPT.json")
+    fs.OUT_DIR = tmp
+    fs.fetch_prices = lambda t, start: []
+    fs.fetch_fundamentals = lambda t: ([], {})
+    section = {"years": [{"yearReport": 2025, "lengthReport": 5, "isa22": 150.0}], "quarters": []}
+    fs.vci_get = lambda path: section
+    r = fs.process("FPT", "2026-12-15", {}, None)                                    # lần đầu: ghi mốc năm, KHÔNG kích hoạt
+    assert r["bctc"] == [] and json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["meta"]["annual_np"] == {"2025": 150.0}
+    section = {"years": [{"yearReport": 2025, "lengthReport": 5, "isa22": 150.0}, {"yearReport": 2026, "lengthReport": 5, "isa22": 200.0}], "quarters": []}
+    r = fs.process("FPT", "2026-12-16", {}, None)                                    # năm 2026 mới xuất hiện
+    assert r["bctc"] == ["năm 2026"], r["bctc"]
+    assert json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["meta"]["annual_np"] == {"2025": 150.0, "2026": 200.0}
+    r = fs.process("FPT", "2026-12-17", {}, None)                                    # chạy lại: không còn thay đổi
+    assert r["bctc"] == [], r["bctc"]
+    # quý mới (mã đã có BCTC) → kích hoạt; probe lỗi (vci_get ném lỗi) → không vỡ, không kích hoạt năm
+    q = json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["fin"][-1]
+    newq = {**{f: q[f] for f in fs.FIN_FIELDS}, "y": q["y"] + 1, "q": 1, "pub": None}
+    fs.fetch_fundamentals = lambda t: ([newq], {})
+    r = fs.process("FPT", "2026-12-18", {}, None)
+    assert r["bctc"] == [f"quý Q1/{q['y'] + 1} mới"], r["bctc"]
+    def boom(path): raise RuntimeError("mạng lỗi")
+    fs.vci_get = boom
+    fs.fetch_fundamentals = lambda t: ([], {})
+    r = fs.process("FPT", "2026-12-19", {}, None)
+    assert r["bctc"] == [], r["bctc"]
+    assert json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["meta"]["annual_np"] == {"2025": 150.0, "2026": 200.0}   # mốc cũ được giữ
+    # mã mới thêm lần đầu (chưa có fin) không kích hoạt BCTC dù có quý "mới"
+    (tmp / "FPT.json").unlink()
+    fs.vci_get = lambda path: section
+    fs.fetch_fundamentals = lambda t: ([newq], {})
+    fs.fetch_prices = lambda t, start: [["2026-12-01", 1, 1, 1, 1, 1, 1.0]]
+    r = fs.process("FPT", "2026-12-15", {}, None)
+    assert r["bctc"] == [] or all(not x.startswith("quý") for x in r["bctc"]), r["bctc"]
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
 print("ALL FETCH STOCKS TESTS PASSED")

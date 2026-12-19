@@ -9,7 +9,7 @@ Danh sách mã = hợp của:
 
 Sửa ngày công bố BCTC cho đúng thực tế: data/stocks/publish_dates.csv  (cột: ticker,year,quarter,date  với date=YYYY-MM-DD).
 
-Biến môi trường (tuỳ chọn):  STOCKS_FULL_FIN=1  tải đủ BCTC mọi mã (mặc định chỉ thứ Hai; ngày khác thăm dò 1 request/mã);  STOCKS_ONLY=FPT,HPG  chỉ chạy các mã này;  STOCKS_FROM=2015-01-01  mốc bắt đầu lần đầu.
+Biến môi trường (tuỳ chọn):  STOCKS_FULL_FIN=1  tải đủ BCTC mọi mã (mặc định chỉ thứ Hai; ngày khác thăm dò 1 request/mã);  STOCKS_ONLY=FPT,HPG  chỉ chạy các mã này;  STOCKS_FROM=2015-01-01  mốc bắt đầu lần đầu;  BCTC_TRIGGER_FILE=đường dẫn  ghi danh sách mã có BCTC quý/năm mới hoặc bị sửa (để kích hoạt repo BCTC).
 """
 from __future__ import annotations
 
@@ -356,7 +356,26 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
     return fresh, fields
 
 
-def fin_unchanged(ticker: str, old_fin: list[dict]) -> bool:
+def annual_np(section: dict) -> dict[str, float]:
+    """Lợi nhuận sau thuế (isa22) theo NĂM từ cùng phản hồi INCOME_STATEMENT (mảng `years`, lengthReport = 5). Năm chưa có số → bỏ."""
+    out: dict[str, float] = {}
+    for rec in (section or {}).get("years") or []:
+        y, l = rec.get("yearReport"), rec.get("lengthReport", rec.get("quarterReport"))
+        v = _num(rec, "isa22")
+        if isinstance(y, int) and l == 5 and v is not None:
+            out[str(y)] = v
+    return out
+
+
+def annual_changes(old: dict | None, new: dict) -> list[str]:
+    """Các năm có BCTC năm MỚI hoặc lợi nhuận bị sửa so với bản đã lưu (meta.annual_np). old=None (chưa từng lưu) → chỉ ghi mốc, trả []."""
+    if old is None:
+        return []
+    return [y for y, v in sorted(new.items())
+            if y not in old or old[y] is None or not math.isclose(v, old[y], rel_tol=1e-9, abs_tol=1e-6)]
+
+
+def fin_unchanged(ticker: str, old_fin: list[dict], section: dict | None = None) -> bool:
     """Thăm dò 1 request (INCOME_STATEMENT): True nếu không có quý mới và lợi nhuận sau thuế (isa22) của ~8 quý gần nhất
     trùng bản mới nhất đã lưu. Lỗi mạng/phản hồi → ném lỗi để nơi gọi chạy đủ 4 request (không đoán là không đổi)."""
     latest: dict[tuple, dict] = {}
@@ -364,7 +383,7 @@ def fin_unchanged(ticker: str, old_fin: list[dict]) -> bool:
         k = (r["y"], r["q"])
         if k not in latest or r["seen"] >= latest[k]["seen"]:
             latest[k] = r
-    quarters = _quarters(vci_get(f"{ticker}/financial-statement?section=INCOME_STATEMENT"))
+    quarters = _quarters(section if section is not None else vci_get(f"{ticker}/financial-statement?section=INCOME_STATEMENT"))
     for key in sorted(quarters)[-PROBE_QUARTERS:]:
         np_new = _num(quarters[key], "isa22")
         prev = latest.get(key)
@@ -405,11 +424,17 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     old_fin, old_fields = old.get("fin") or [], (old.get("meta") or {}).get("fields")
     fin_mode = "full"
     fresh, fields = [], old_fields or {}
+    # 1 request INCOME_STATEMENT dùng chung cho thăm dò quý (fin_unchanged) và thăm dò BCTC NĂM (annual_np). Lỗi → các nhánh dưới tự xử lý như cũ.
+    is_probe = None
+    try:
+        is_probe = vci_get(f"{ticker}/financial-statement?section=INCOME_STATEMENT")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] {ticker}: không tải được INCOME_STATEMENT để thăm dò ({type(exc).__name__}: {exc})")
     try:
         unchanged = False
         if not full_fin and old_fin and old_fields:
             try:
-                unchanged = fin_unchanged(ticker, old_fin)
+                unchanged = fin_unchanged(ticker, old_fin, is_probe)
             except Exception as exc:  # noqa: BLE001 - thăm dò lỗi → không đoán là không đổi, tải đủ
                 print(f"[WARN] {ticker}: thăm dò BCTC lỗi {type(exc).__name__}: {exc} (tải đủ 4 request)")
         if unchanged:
@@ -422,6 +447,14 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         fin_mode, fresh, fields = "fallback", [], old_fields or {}
         print(f"[WARN] {ticker}: BCTC lỗi {type(exc).__name__}: {exc} (dùng BCTC đã lưu, vẫn ghi giá mới)")
     fin, finfo = merge_fin(old_fin, fresh, today, overrides.get(ticker))
+    # BCTC NĂM: so lợi nhuận năm với mốc đã lưu trong meta.annual_np (lần đầu chỉ ghi mốc, không kích hoạt)
+    old_annual = (old.get("meta") or {}).get("annual_np")
+    new_annual = annual_np(is_probe) if is_probe is not None else None
+    annual_new = annual_changes(old_annual, new_annual) if new_annual is not None else []
+    annual_store = {**(old_annual or {}), **new_annual} if new_annual is not None else old_annual
+    # Lý do cần chạy lại repo BCTC: quý mới / quý bị sửa (bỏ qua mã mới thêm lần đầu: old_fin rỗng) và năm mới / năm bị sửa
+    bctc = ([f"quý {x} mới" for x in finfo["new_quarters"]] + [f"quý {x} sửa" for x in finfo["revised"]] if old_fin else []) \
+        + [f"năm {y}" for y in annual_new]
     # Sự kiện quyền: nối vào bản đã lưu. Tải hỏng (new_events=None) → dùng bản đã lưu; chưa từng có → events = None:
     # KHÔNG suy đoán từ giá/BCTC — không có điểm cổ tức, val.dy = null, số cp áp từ cuối quý có vốn góp mới.
     stored_ev = old.get("ev")
@@ -437,6 +470,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         "dy_events": compute_dividend_events(px, events=events),
         **({"ev": events} if events is not None else {}),
         "meta": {"fields": fields, "price_first": px["d"][0], "price_last": px["d"][-1],
+                 **({"annual_np": annual_store} if annual_store is not None else {}),
                  "ev_status": "source" if events is not None else "missing",
                  **({"ev_check": ev_check} if ev_check is not None else {}),
                  "note": "val: giá trị âm được giữ; null = không tính được (thiếu dữ liệu hoặc mẫu số = 0)"},
@@ -448,7 +482,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     big = sum(1 for a, b in zip(caps, caps[1:]) if abs(b / a - 1) >= SHARE_STEP_MIN)         # lần vốn góp đổi ≥ 3%
     hit = sum(1 for x in share_schedule(px, fin, events=events) if x["ex"])                    # trong đó ghép được với đợt chia thưởng thật
     return {"price": pinfo, "fin": finfo, "fin_mode": fin_mode, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1],
-            "ev": einfo, "cap_big": big, "cap_hit": hit, "n_div": len(doc["dy_events"]), "ev_check": ev_check,
+            "ev": einfo, "bctc": bctc, "cap_big": big, "cap_hit": hit, "n_div": len(doc["dy_events"]), "ev_check": ev_check,
             "ev_src": "nguồn" if events is not None else "CHƯA CÓ (không hiển thị cổ tức, không suy đoán)"}
 
 
@@ -462,6 +496,7 @@ def main() -> int:
         print(f"::warning title=Đang giữa phiên::Chưa qua {MARKET_FINAL_HM[0]}:{MARKET_FINAL_HM[1]} giờ VN → KHÔNG ghi nến ngày {today} (nến chưa chốt). "
               "Chạy lại sau giờ đóng cửa.")
     index, failed, no_ev = {}, [], []
+    bctc_trigger: dict[str, list[str]] = {}          # mã có BCTC quý/năm mới hoặc bị sửa → workflow gọi repo BCTC
     full_fin = os.environ.get("STOCKS_FULL_FIN") == "1" or date.fromisoformat(today).weekday() == 0     # thứ Hai: làm mới đầy đủ BCTC mọi mã
     print(f"[fin] {'tải đủ 4 request/mã' if full_fin else 'thăm dò 1 request/mã, chỉ tải đủ khi có thay đổi'}")
 
@@ -487,6 +522,9 @@ def main() -> int:
             print(f"     chỉ tiêu khớp: { {k: v for k, v in r['fields'].items() if v} }")
             print(f"     sự kiện quyền: +{r['ev']['added']} mới / ~{r['ev']['changed']} đổi · cổ tức & số cp theo {r['ev_src']}"
                   f" · {r['n_div']} đợt cổ tức · vốn góp đổi ≥3%: {r['cap_big']} lần, ghép được với đợt thưởng/chia: {r['cap_hit']}")
+            if r["bctc"]:
+                bctc_trigger[t] = r["bctc"]
+                print(f"     >>> BCTC thay đổi: {', '.join(r['bctc'])} → sẽ báo repo BCTC cập nhật")
             if r["fin"]["dated_from_source"]:
                 print(f"     ngày công bố BCTC từ nguồn: {', '.join(r['fin']['dated_from_source']) or '-'}")
             if r["ev_check"] is not None:
@@ -502,6 +540,11 @@ def main() -> int:
             old = OUT_DIR / f"{t}.json"
             if old.exists():
                 index[t] = {"stale": True}
+    tf = os.environ.get("BCTC_TRIGGER_FILE", "").strip()      # workflow đọc file này (danh sách mã cách nhau dấu phẩy) để kích hoạt repo BCTC
+    if tf:
+        Path(tf).write_text(",".join(sorted(bctc_trigger)), encoding="utf-8")
+    if bctc_trigger:
+        print(f"[bctc] mã cần cập nhật BCTC đầy đủ: {', '.join(sorted(bctc_trigger))}")
     if no_ev:
         print(f"::warning title=Thiếu lịch sự kiện quyền::{len(no_ev)} mã chưa có lịch cổ tức/chia thưởng từ Vietcap ({', '.join(no_ev)}) — "
               "pane cổ tức để trống, số cổ phiếu áp từ cuối quý. Chạy lại workflow Update Stocks.")
