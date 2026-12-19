@@ -31,13 +31,12 @@ không chặn phần cập nhật portfolio chính khi tính năng này chưa đ
 
 import io
 import json
-import math
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from pathlib import Path
 
 import openpyxl
@@ -98,8 +97,6 @@ def cell_to_json(value):
     """Chuẩn hoá giá trị cell về kiểu JSON-serializable, giữ nguyên number/text."""
     if isinstance(value, (datetime, date)):
         return value.isoformat()
-    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
-        return None
     return value
 
 
@@ -121,19 +118,15 @@ def fill_merged_cells(ws, rows):
 
 def count_uncached_formulas(xlsx_bytes):
     """Đếm ô công thức chưa có giá trị lưu sẵn (đọc data_only ra None)."""
-    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False, read_only=True)
-    wb_v = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True, read_only=True)
+    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
+    wb_v = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
     total = 0
-    try:
-        for ws_f in wb_f.worksheets:
-            ws_v = wb_v[ws_f.title]
-            for row_f, row_v in zip(ws_f.iter_rows(values_only=False), ws_v.iter_rows(values_only=True)):
-                for cf, vv in zip(row_f, row_v):
-                    if cf.data_type == "f" and vv is None:
-                        total += 1
-    finally:
-        wb_f.close()
-        wb_v.close()
+    for ws in wb_f.worksheets:
+        ws_v = wb_v[ws.title]
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f" and ws_v[c.coordinate].value is None:
+                    total += 1
     return total
 
 
@@ -215,6 +208,14 @@ def read_workbook_sheets(xlsx_bytes, label=""):
     return sheets
 
 
+def load_previous_companies(path: Path) -> dict:
+    """Đọc `companies` của data/companies.json hiện có ({} nếu chưa có / hỏng)."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("companies") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def main():
     service_account_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     root_folder_id = os.environ.get("GOOGLE_DRIVE_COMPANIES_FOLDER_ID")
@@ -253,41 +254,56 @@ def main():
     if not company_folders:
         print("⚠️  Không tìm thấy subfolder doanh nghiệp nào trong 'đc/'.")
 
-    companies = {}
+    previous = load_previous_companies(OUTPUT_PATH)   # bản đang chạy trên web: dùng làm dự phòng khi 1 mã lỗi tạm thời
+    companies, kept_old = {}, []
     for folder in sorted(company_folders, key=lambda f: f["name"]):
         ticker = folder["name"].strip().upper()
-        children = list_children(drive, folder["id"])
-        xlsx_files = [
-            f for f in children
-            if f["mimeType"] in (XLSX_MIME, GSHEET_MIME) or f["name"].lower().endswith(".xlsx")
-        ]
-        if not xlsx_files:
-            print(f"⚠️  {ticker}: không tìm thấy file .xlsx trong folder, bỏ qua.")
-            continue
-
-        # Ưu tiên file trùng tên với ticker (vd TCB/TCB.xlsx), nếu không lấy file đầu tiên.
-        target = next(
-            (f for f in xlsx_files if f["name"].lower() == f"{ticker.lower()}.xlsx"),
-            xlsx_files[0],
-        )
-
+        target_name = "?"
         try:
+            children = list_children(drive, folder["id"])
+            xlsx_files = [
+                f for f in children
+                if f["mimeType"] in (XLSX_MIME, GSHEET_MIME) or f["name"].lower().endswith(".xlsx")
+            ]
+            if not xlsx_files:
+                print(f"⚠️  {ticker}: không tìm thấy file .xlsx trong folder, bỏ qua.")
+                continue
+
+            # Ưu tiên file trùng tên với ticker (vd TCB/TCB.xlsx), nếu không lấy file đầu tiên.
+            target = next(
+                (f for f in xlsx_files if f["name"].lower() == f"{ticker.lower()}.xlsx"),
+                xlsx_files[0],
+            )
+            target_name = target["name"]
             xlsx_bytes = download_xlsx_bytes(drive, target)
             sheets = read_workbook_sheets(xlsx_bytes, label=ticker)
         except Exception as e:  # noqa: BLE001 - báo lỗi nhưng vẫn xử lý các mã khác
-            print(f"❌ {ticker}: lỗi khi tải/đọc file '{target['name']}': {e}", file=sys.stderr)
+            print(f"❌ {ticker}: lỗi khi tải/đọc file '{target_name}': {e}", file=sys.stderr)
+            if ticker in previous:                    # lỗi tạm thời (mạng, quota Drive) KHÔNG được làm mã biến mất khỏi web
+                companies[ticker] = previous[ticker]
+                kept_old.append(ticker)
+                print(f"↩️  {ticker}: giữ nguyên bản cũ trong companies.json.")
             continue
 
         companies[ticker] = {"file_name": target["name"], "sheets": sheets}
         print(f"✅ {ticker}: đọc {len(sheets)} sheet từ '{target['name']}'")
 
+    if not companies and previous:
+        # Không đọc được mã nào (Drive đổi quyền, folder trống...) -> không ghi đè dữ liệu đang dùng bằng file rỗng.
+        print("⚠️  Không đọc được doanh nghiệp nào -> giữ nguyên data/companies.json cũ.")
+        return
+    if companies == previous:
+        # Số liệu y hệt: không ghi lại để khỏi tạo commit ~600 KB mỗi ngày chỉ vì đổi `generated_at`.
+        print(f"ℹ️  Số liệu {len(companies)} doanh nghiệp không đổi -> không ghi lại {OUTPUT_PATH.name}.")
+        return
+
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "generated_at": datetime.utcnow().isoformat() + "Z",
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + "Z",
         "companies": companies,
     }
     OUTPUT_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
     print(f"✅ Đã ghi {OUTPUT_PATH} ({len(companies)} doanh nghiệp)")

@@ -121,7 +121,7 @@ def make_fixture(dst: Path) -> None:
     d = json.loads((ROOT / "data" / "stocks" / "FPT.json").read_text(encoding="utf-8"))
     d.pop("ev", None)
     d["dy_events"] = []
-    for k in ("ev_status", "ev_check", "annual_np"):
+    for k in ("ev_status", "ev_check", "annual_np"):   # annual_np cũng do chính code ghi vào FPT.json thật -> phải loại, nếu không test phụ thuộc dữ liệu
         d["meta"].pop(k, None)
     dst.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

@@ -15,6 +15,7 @@
 
 on:
   push:
+    branches: [main]
     paths:
       - 'data/dnse/manifest.json'
   schedule:
@@ -59,7 +60,7 @@ jobs:
               SINCE=$(TZ=Asia/Ho_Chi_Minh date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
               N=$(gh api -X GET "repos/$REPO/actions/workflows/update.yml/runs" \
                     -f event=push -f created=">=$SINCE" -f per_page=50 \
-                    --jq '[.workflow_runs[] | select(.status != "completed" or .conclusion == "success")] | length')
+                    --jq '.workflow_runs | length')
               echo "Số lượt Update Portfolio do push từ $SINCE (00:00 VN hôm nay): $N"
               if [ "$N" -gt 0 ]; then
                 echo "Hôm nay đã có Update Portfolio do push -> lịch dự phòng không chạy."; echo "run=false" >> "$GITHUB_OUTPUT"
@@ -86,7 +87,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install dependencies
         run: pip install requests
@@ -95,6 +95,7 @@ jobs:
         run: |
           python market/test_stock_store.py
           python market/test_fetch_stocks.py
+          python market/test_fin_probe.py
 
       - name: Fetch prices + financials -> data/stocks/
         env:

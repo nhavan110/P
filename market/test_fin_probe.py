@@ -55,9 +55,10 @@ try:
     # thăm dò lỗi → tải đủ (không đoán là không đổi)
     r = run(boom=RuntimeError("x"))
     assert r["fin_mode"] == "full" and full_calls == ["FPT"]
-    # full_fin=True (thứ Hai) → luôn tải đủ, không skip
+    # full_fin=True (thứ Hai) → không thăm dò
     r = run(probe_doc(), full=True)
-    assert r["fin_mode"] == "full" and full_calls == ["FPT"]
+    # process() luôn gọi 1 request INCOME_STATEMENT dùng chung (thăm dò quý + BCTC năm) kể cả full_fin; không có request thăm dò thứ hai
+    assert r["fin_mode"] == "full" and len(calls) == 1 and "INCOME_STATEMENT" in calls[0]
     # tải đủ lỗi + đã có BCTC lưu → dùng bản lưu, vẫn ghi giá/không ném lỗi
     def bad_fund(t): raise RuntimeError("Vietcap down")
     fs.fetch_fundamentals = bad_fund

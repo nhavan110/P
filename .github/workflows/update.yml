@@ -3,6 +3,7 @@ name: Update Portfolio
 on:
   # DNSE (máy local) đẩy data/dnse/* rồi đẩy manifest.json CUỐI CÙNG -> kích hoạt chạy
   push:
+    branches: [main]
     paths:
       - 'data/dnse/manifest.json'
   workflow_dispatch: {}   # cho phép bấm "Run workflow" chạy tay để test
@@ -22,6 +23,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -51,9 +53,17 @@ jobs:
         continue-on-error: true
         run: pip install --no-deps git+https://github.com/thinh-vu/vnstock.git@v4.0.4
 
+      # Kiểm thử offline công thức danh mục (DR/XIRR/Sharpe/phí/thưởng CP) + logic giữ dữ liệu của tab Phân tích. Fail -> không ghi đè dữ liệu.
+      - name: Kiểm thử công thức (offline)
+        run: |
+          python market/test_portfolio_calc.py
+          python market/test_company_financials.py
+
       - name: Run update script
         run: python update_portfolio.py
 
+      # Bước PHỤ: lỗi Drive (403, hết quota...) không được chặn việc commit + deploy dữ liệu danh mục ở cuối job.
+      # Bước vẫn hiện đỏ trong log để bạn biết; continue-on-error chỉ giữ cho job tiếp tục chạy.
       - name: Upload MyPortfolio.xlsx to Google Drive
         continue-on-error: true
         env:
@@ -71,6 +81,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends libreoffice-calc
 
       - name: Fetch company financials (tab Phân tích doanh nghiệp)
+        continue-on-error: true   # bước phụ: lỗi thì giữ nguyên data/companies.json cũ (script cũng tự giữ dữ liệu cũ khi 1 mã lỗi)
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           # ID của folder "đc/" trên Google Drive (chứa TCB/TCB.xlsx, HPG/HPG.xlsx, ...)
@@ -84,6 +95,7 @@ jobs:
       - name: Gemini đánh giá danh mục (tab Tổng quan)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        continue-on-error: true   # bước phụ: script đã tự thoát 0 khi thiếu key/hết hạn mức; đây là lớp bảo hiểm thứ hai
         run: python overview_ai.py
 
       - name: Commit and push updated data
