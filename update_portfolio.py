@@ -206,7 +206,7 @@ def fetch_stock_prices_simplize(codes: list) -> pd.DataFrame:
         resp = requests.get(API_TEMPLATE.format(code), headers=VND_HEADERS, timeout=10)
         resp.raise_for_status()
         df = pd.DataFrame(resp.json()["data"])
-        df["date"] = pd.to_datetime(df["date"], unit="s")
+        df["date"] = pd.to_datetime(df["date"], unit="s").dt.normalize()
         frames.append(df.set_index("date")["priceClose"].rename(code))
     return pd.concat(frames, axis=1).reset_index()   # outer join tự động
 
@@ -282,7 +282,8 @@ for _c in stock_codes:
     if _c not in price_hist.columns:
         price_hist[_c] = np.nan
     # Bù mọi ô thiếu (không chỉ mã mới): API còn giá thì điền, không còn thì để trống (NaN).
-    price_hist[_c] = price_hist[_c].fillna(price_hist["date"].map(_px_api[_c]))
+    if _c in _px_api.columns:
+        price_hist[_c] = price_hist[_c].fillna(price_hist["date"].map(_px_api[_c]))
 if _new_codes:
     print(f"➕ Mã mới, đã bù giá lịch sử từ API: {_new_codes}")
 

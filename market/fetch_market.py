@@ -117,32 +117,45 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 def fetch_baskets() -> dict:
+    old_baskets = _read_json(OUT_DIR / "baskets.json") or {}
+    old_map = old_baskets.get("baskets") or {}
     baskets: dict[str, list[dict]] = {}
+    warnings: list[str] = []
     for name in BASKETS:
         url = f"https://iboard-query.ssi.com.vn/stock/group/{name}"
-        resp = requests.get(url, headers=SSI_HEADERS, timeout=20)
-        resp.raise_for_status()
-        payload = resp.json()
-        if payload.get("code") != "SUCCESS" or not isinstance(payload.get("data"), list):
-            raise ValueError(f"SSI basket {name}: cấu trúc không hợp lệ (code={payload.get('code')})")
-        items = []
-        for item in payload["data"]:
-            if not isinstance(item, dict) or not item.get("stockSymbol"):
-                continue
-            items.append({
-                "stockSymbol": item.get("stockSymbol"),
-                "exchange": item.get("exchange"),
-                "companyNameVi": item.get("companyNameVi"),
-                "companyNameEn": item.get("companyNameEn"),
-                "refPrice": item.get("refPrice"),
-                "matchedPrice": item.get("matchedPrice"),
-                "priceChange": item.get("priceChange"),
-                "priceChangePercent": item.get("priceChangePercent"),
-                "nmTotalTradedQty": item.get("nmTotalTradedQty"),
-            })
-        baskets[name] = items
+        try:
+            resp = requests.get(url, headers=SSI_HEADERS, timeout=20)
+            resp.raise_for_status()
+            payload = resp.json()
+            if payload.get("code") != "SUCCESS" or not isinstance(payload.get("data"), list):
+                raise ValueError(f"SSI basket {name}: cấu trúc không hợp lệ (code={payload.get('code')})")
+            items = []
+            for item in payload["data"]:
+                if not isinstance(item, dict) or not item.get("stockSymbol"):
+                    continue
+                items.append({
+                    "stockSymbol": item.get("stockSymbol"),
+                    "exchange": item.get("exchange"),
+                    "companyNameVi": item.get("companyNameVi"),
+                    "companyNameEn": item.get("companyNameEn"),
+                    "refPrice": item.get("refPrice"),
+                    "matchedPrice": item.get("matchedPrice"),
+                    "priceChange": item.get("priceChange"),
+                    "priceChangePercent": item.get("priceChangePercent"),
+                    "nmTotalTradedQty": item.get("nmTotalTradedQty"),
+                })
+            baskets[name] = items
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"SSI basket {name}: {exc}")
+            if name in old_map:
+                baskets[name] = old_map[name]
         time.sleep(0.3)
-    return {"updated_at": _now_iso(), "baskets": baskets}
+    if not baskets:
+        raise RuntimeError("Không tải được rổ SSI nào: " + "; ".join(warnings))
+    out: dict = {"updated_at": _now_iso(), "baskets": baskets}
+    if warnings:
+        out["warnings"] = warnings
+    return out
 
 
 def fetch_fred(api_key: str) -> dict:

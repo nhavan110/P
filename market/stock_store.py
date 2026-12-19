@@ -415,15 +415,18 @@ def _apply_pending_free_issues(steps: list[dict], caps: list[tuple], cands: list
                and (e["d"] > end_last or (prev_end is not None and not last_stepped and e["d"] > prev_end))]
     for e in sorted(pending, key=lambda e: e["i"]):
         f = 1 / e["rho"]
-        if any(st["d"] == e["d"] for st in steps):
-            continue
         prior = [st for st in steps if st["d"] < e["d"]]
         base = (prior[-1] if prior else steps[0])["sh"]
         for st in steps:
             if st["d"] >= e["d"]:
                 st["sh"] *= f
-        steps.append({"d": e["d"], "sh": base * f, "ex": True, "s": f, "i": e["i"]})
-        steps.sort(key=lambda st: st["d"])
+        existing = next((st for st in steps if st["d"] == e["d"]), None)
+        if existing is not None:
+            existing["ex"] = True
+            existing["s"] = existing.get("s", 1.0) * f
+        else:
+            steps.append({"d": e["d"], "sh": base * f, "ex": True, "s": f, "i": e["i"]})
+            steps.sort(key=lambda st: st["d"])
 
 
 def shares_at(steps: list[dict], t: str):
@@ -479,7 +482,8 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE, events: l
                 break
         return ver
 
-    cache_t = None
+    change_dates = sorted({r["seen"] for r in fin if r.get("seen")})
+    cache_bucket = -1
     snap = None   # (L, ttm dict, bs record)
 
     def snapshot(t):
@@ -511,20 +515,21 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE, events: l
         acc += v
         div_cum.append(acc)
 
+    div_keys = [x[0] for x in div_ex or []]
+
     def dps_12m(t: str) -> float:
         hi = bisect_right(div_keys, t)
         lo = bisect_right(div_keys, add_days(t, -365))
         return (div_cum[hi - 1] if hi else 0.0) - (div_cum[lo - 1] if lo else 0.0)
 
-    div_keys = [x[0] for x in div_ex or []]
-
     for i, t in enumerate(px["d"]):
         raw = px["r"][i]
         if not raw or raw <= 0:
             continue
-        if t != cache_t:
+        bucket = bisect_right(change_dates, t)
+        if bucket != cache_bucket:
             snap = snapshot(t)
-            cache_t = t
+            cache_bucket = bucket
         if snap is None:
             continue
         L, ttm, bs = snap

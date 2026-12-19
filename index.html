@@ -5812,13 +5812,10 @@ async function renderMktChart(content, t) {
       <div class="tvx-wl-list">${rows || '<div class="tvx-empty">Chưa có mã theo dõi. Nhập mã ở trên để thêm.</div>'}</div>`;
   };
   const loadWatchlistPrices = async () => {
-    for (const tk of mktState.watchlist) {
-      if (!wlEl.isConnected) return;
-      if (!mktState.stockCache[tk]) {
-        try { await mktLoadStock(tk); } catch {}
-        if (wlEl.isConnected) renderWatchlistPanel();
-      }
-    }
+    const missing = mktState.watchlist.filter(tk => !mktState.stockCache[tk]);
+    if (!missing.length) return;
+    await Promise.all(missing.map(tk => mktLoadStock(tk).catch(() => {})));
+    if (wlEl.isConnected) renderWatchlistPanel();
   };
   mktState.onWatchlistChange = () => {
     renderWatchlistPanel();

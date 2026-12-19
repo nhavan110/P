@@ -31,6 +31,7 @@ không chặn phần cập nhật portfolio chính khi tính năng này chưa đ
 
 import io
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -97,6 +98,8 @@ def cell_to_json(value):
     """Chuẩn hoá giá trị cell về kiểu JSON-serializable, giữ nguyên number/text."""
     if isinstance(value, (datetime, date)):
         return value.isoformat()
+    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+        return None
     return value
 
 
@@ -118,15 +121,19 @@ def fill_merged_cells(ws, rows):
 
 def count_uncached_formulas(xlsx_bytes):
     """Đếm ô công thức chưa có giá trị lưu sẵn (đọc data_only ra None)."""
-    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
-    wb_v = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False, read_only=True)
+    wb_v = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True, read_only=True)
     total = 0
-    for ws in wb_f.worksheets:
-        ws_v = wb_v[ws.title]
-        for row in ws.iter_rows():
-            for c in row:
-                if c.data_type == "f" and ws_v[c.coordinate].value is None:
-                    total += 1
+    try:
+        for ws_f in wb_f.worksheets:
+            ws_v = wb_v[ws_f.title]
+            for row_f, row_v in zip(ws_f.iter_rows(values_only=False), ws_v.iter_rows(values_only=True)):
+                for cf, vv in zip(row_f, row_v):
+                    if cf.data_type == "f" and vv is None:
+                        total += 1
+    finally:
+        wb_f.close()
+        wb_v.close()
     return total
 
 
@@ -280,7 +287,7 @@ def main():
         "companies": companies,
     }
     OUTPUT_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
         encoding="utf-8",
     )
     print(f"✅ Đã ghi {OUTPUT_PATH} ({len(companies)} doanh nghiệp)")

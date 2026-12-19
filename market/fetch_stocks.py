@@ -299,10 +299,14 @@ def _pub_date(rec: dict | None) -> str | None:
     return v[:10] if isinstance(v, str) and len(v) >= 10 and v[4] == "-" and v[7] == "-" else None
 
 
+_PROBE_IS_CACHE: dict[str, dict] = {}
+
+
 def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
     base = f"{ticker}/financial-statement"
     metrics = vci_get(f"{base}/metrics")
-    is_doc = vci_get(f"{base}?section=INCOME_STATEMENT")
+    cached_is = _PROBE_IS_CACHE.pop(ticker, None)
+    is_doc = cached_is if cached_is is not None else vci_get(f"{base}?section=INCOME_STATEMENT")
     bs_doc = vci_get(f"{base}?section=BALANCE_SHEET")
     cf_doc = vci_get(f"{base}?section=CASH_FLOW")
     m_is, m_bs, m_cf = (metrics.get(k) or [] for k in ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"))
@@ -337,7 +341,8 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
         mi = sum(_num(b_r, f) or 0 for f in fields["mi"])
         if eq is not None and (mi < 0 or mi > eq):
             mi = 0
-        cap = _num(b_r, "bsa175") or _num(b_r, "bsa80")
+        cap_175 = _num(b_r, "bsa175")
+        cap = cap_175 if cap_175 is not None else _num(b_r, "bsa80")
         cash, inv = _num(b_r, fields["cash"]), _num(b_r, fields["st_inv"])
         debts = [_num(b_r, f) for f in fields["debt"]]
         absn = lambda x: None if x is None else abs(x)  # noqa: E731
@@ -440,7 +445,12 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         if unchanged:
             fin_mode = "skip"
         else:
-            fresh, fields = fetch_fundamentals(ticker)
+            if is_probe is not None:
+                _PROBE_IS_CACHE[ticker] = is_probe
+            try:
+                fresh, fields = fetch_fundamentals(ticker)
+            finally:
+                _PROBE_IS_CACHE.pop(ticker, None)
     except Exception as exc:  # noqa: BLE001
         if not old_fin:
             raise
@@ -548,8 +558,12 @@ def main() -> int:
     if no_ev:
         print(f"::warning title=Thiếu lịch sự kiện quyền::{len(no_ev)} mã chưa có lịch cổ tức/chia thưởng từ Vietcap ({', '.join(no_ev)}) — "
               "pane cổ tức để trống, số cổ phiếu áp từ cuối quý. Chạy lại workflow Update Stocks.")
-    (OUT_DIR / "index.json").write_text(json.dumps(
-        {"updated": today, "tickers": index, "failed": failed}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    idx_tmp = (OUT_DIR / "index.json").with_suffix(".json.tmp")
+    idx_tmp.write_text(
+        json.dumps({"updated": today, "tickers": index, "failed": failed}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    idx_tmp.replace(OUT_DIR / "index.json")
     return 1 if tickers and len(failed) == len(tickers) else 0
 
 

@@ -53,7 +53,7 @@ jobs:
           SINCE=$(date -u +%Y-%m-%dT00:45:00Z)
           N=$(gh api -X GET "repos/$REPO/actions/workflows/market.yml/runs" \
                 -f event=workflow_dispatch -f created=">=$SINCE" -f per_page=50 \
-                --jq '[.workflow_runs[] | select(.display_title | test("cloudflare"))] | length')
+                --jq '[.workflow_runs[] | select((.display_title | test("cloudflare")) and (.status != "completed" or .conclusion == "success"))] | length')
           echo "Số lượt do Cloudflare kích hoạt từ $SINCE: $N"
           if [ "$N" -gt 0 ]; then
             echo "Cloudflare đã kích hoạt rồi -> lịch dự phòng không chạy."
@@ -76,6 +76,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
 
       - name: Install dependencies
         run: pip install -r requirements.txt

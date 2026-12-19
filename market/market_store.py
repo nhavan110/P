@@ -41,16 +41,22 @@ def merge_fred_points(old_points: list | None, new_points: list, window_start: s
     if not new_points:
         info["kept"] = len(old_points)
         return old_points, info
-    kept = [p for p in old_points if p[0] < window_start]
+    kept_map = {p[0]: p[1] for p in old_points if p[0] < window_start}
     old_win = {p[0]: p[1] for p in old_points if p[0] >= window_start}
-    for d, v in ((p[0], p[1]) for p in new_points):
-        if d not in old_win:
+    new_win = {}
+    for p in new_points:
+        d, v = p[0], p[1]
+        if d < window_start:
+            kept_map[d] = v
+            continue
+        if d not in old_win and d not in new_win:
             info["added"] += 1
-        elif old_win[d] != v:
+        elif d in old_win and old_win[d] != v:
             info["revised"] += 1
-    info["kept"] = len(kept)
-    merged = kept + [[p[0], p[1]] for p in new_points]
-    merged.sort(key=lambda p: p[0])
+        new_win[d] = v
+    info["kept"] = len(kept_map)
+    merged_map = {**kept_map, **new_win}
+    merged = [[d, merged_map[d]] for d in sorted(merged_map)]
     return merged, info
 
 

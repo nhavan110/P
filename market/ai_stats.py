@@ -138,13 +138,14 @@ def tolerance_days(pts):
     return TOL_MIN_DAYS if g is None else max(TOL_MIN_DAYS, TOL_GAP_FACTOR * g)
 
 
-def change_at(pts, kind, at, days, tol=None):
+def change_at(pts, kind, at, days, tol=None, dates=None):
     """Thay đổi của chuỗi tại ngày `at` so với điểm gần nhất TRƯỚC hoặc TẠI (at − days).
     level -> %, rate -> điểm %. Không có điểm gốc trong dung sai (hoặc gốc ≤ 0 với level) -> None."""
     if not pts:
         return None
     tol = tolerance_days(pts) if tol is None else tol
-    dates = [p[0] for p in pts]
+    if dates is None:
+        dates = [p[0] for p in pts]
     i_at = bisect.bisect_right(dates, at) - 1
     if i_at < 0:
         return None
@@ -224,10 +225,11 @@ def sd_3m(pts, kind, tol=None, max_samples=600):
     if len(pts) < 14:
         return None
     tol = tolerance_days(pts) if tol is None else tol
+    dates = [p[0] for p in pts]
     step = max(1, len(pts) // max_samples)
     out = []
     for i in range(0, len(pts), step):
-        c = change_at(pts[: i + 1], kind, pts[i][0], CHG_DAYS["chg_3m"], tol)
+        c = change_at(pts, kind, pts[i][0], CHG_DAYS["chg_3m"], tol, dates=dates)
         if c is not None:
             out.append(c)
     return statistics.pstdev(out) if len(out) >= 12 else None
@@ -410,7 +412,8 @@ def quality_checks(series_map, catalog, today):
                 add(sid, "unreliable", "jump", f"Bước nhảy bất thường ngày {d.isoformat()} (~{z:.0f} độ lệch chuẩn), không chuỗi liên quan nào cùng nhảy")
 
         # info/missing_latest: null ở các điểm cuối, hoặc thiếu kỳ ngay trước điểm mới nhất
-        tail = raw[-MISSING_LATEST_PERIODS:] if raw else []
+        sorted_raw = sorted((p for p in raw if p and p[0]), key=lambda p: p[0])
+        tail = sorted_raw[-MISSING_LATEST_PERIODS:] if sorted_raw else []
         if tail and any(p[1] is None for p in tail):
             add(sid, "info", "missing_latest", f"Điểm gần nhất bị null ({[p[0] for p in tail if p[1] is None][-1]}) — kỳ mới nhất chưa có số")
         elif freq in ("m", "q", "y") and len(pts) >= 3:

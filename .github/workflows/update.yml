@@ -30,6 +30,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -54,6 +55,7 @@ jobs:
         run: python update_portfolio.py
 
       - name: Upload MyPortfolio.xlsx to Google Drive
+        continue-on-error: true
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
@@ -82,9 +84,7 @@ jobs:
       - name: Gemini đánh giá danh mục (tab Tổng quan)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          pip install google-genai
-          python overview_ai.py
+        run: python overview_ai.py
 
       - name: Commit and push updated data
         run: |

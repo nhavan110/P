@@ -58,8 +58,11 @@ class GeminiRouter:
         self.cool, self.err_n, self._client, self.fatal = {}, {}, None, None
         st = {}
         if self.path.exists():
-            try: st = json.load(open(self.path, encoding="utf-8"))
-            except Exception: st = {}
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    st = json.load(f)
+            except Exception:
+                st = {}
         if st.get("day") != self.today_pt():                # qua mốc reset -> sổ mới (giữ cờ khả năng của model)
             st = {"day": self.today_pt(), "used": {}, "dead": {}, "flags": st.get("flags", {})}
         for k in ("used", "dead", "flags"): st.setdefault(k, {})
@@ -69,7 +72,10 @@ class GeminiRouter:
     def today_pt(): return datetime.now(PT).strftime("%Y-%m-%d")
     def _save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        json.dump(self.st, open(self.path, "w", encoding="utf-8"), ensure_ascii=False)
+        tmp = self.path.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.st, f, ensure_ascii=False)
+        tmp.replace(self.path)
     def left(self, m): return self.limits[m][1] - RPD_RESERVE - self.st["used"].get(m, 0)
     def usable(self, m): return m not in self.st["dead"] and self.left(m) > 0
 
@@ -197,7 +203,8 @@ def merge_ledgers(base, a, b):
 
 def _load(path):
     try:
-        return json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
     except Exception:
         return {}
 
@@ -206,7 +213,8 @@ if __name__ == "__main__":
     import sys
     if len(sys.argv) == 5 and sys.argv[1] == "merge-driver":      # %O %A %B ; kết quả ghi đè %A
         out = merge_ledgers(_load(sys.argv[2]), _load(sys.argv[3]), _load(sys.argv[4]))
-        json.dump(out, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
+        with open(sys.argv[3], "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
         sys.exit(0)
     print("Dùng: python3 crawl/gemini_router.py merge-driver BASE OURS THEIRS", file=sys.stderr)
     sys.exit(2)
