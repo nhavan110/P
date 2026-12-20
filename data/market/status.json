@@ -1,1 +1,1 @@
-{"updated_at":"2026-12-19T01:01:05Z","sources":{"baskets":{"ok":true,"updated_at":"2026-12-19T01:01:19Z"},"wichart":{"ok":true,"updated_at":"2026-12-19T01:02:41Z"},"fred":{"ok":true,"updated_at":"2026-12-19T01:03:08Z"}}}
+{"updated_at":"2026-12-20T01:00:55Z","sources":{"baskets":{"ok":false,"error":"name '_read_json' is not defined","kept_existing":true,"checked_at":"2026-12-20T01:00:55Z"},"wichart":{"ok":true,"updated_at":"2026-12-20T01:02:27Z"},"fred":{"ok":true,"updated_at":"2026-12-20T01:02:53Z"}}}
