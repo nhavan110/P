@@ -116,6 +116,14 @@ def _write_json(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
+def _read_json(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def fetch_baskets() -> dict:
     old_baskets = _read_json(OUT_DIR / "baskets.json") or {}
     old_map = old_baskets.get("baskets") or {}
