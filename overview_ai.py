@@ -43,7 +43,7 @@ DATA_FILE = ROOT / "data" / "data.json"
 OUTPUT_FILE = ROOT / "data" / "overview_ai.json"
 
 # Cùng chuỗi model với crawl/news_pipeline.py (mạnh -> yếu)
-MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+MODEL_CHAIN = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
 
 VN_TZ = timezone(timedelta(hours=7))
 PROMPT_VERSION = "ov-v1"          # đổi chuỗi này khi sửa prompt/schema -> tự đánh giá lại

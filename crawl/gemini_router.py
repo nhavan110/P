@@ -23,8 +23,9 @@ def api_key():
 GEMINI_API_KEY = api_key()   # giữ tên cũ cho news_pipeline
 
 # ---- Chuỗi model: mạnh -> yếu ----
-MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+MODEL_CHAIN = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
 MODEL_LIMITS = {                       # (RPM, RPD) free tier — đối chiếu với https://aistudio.google.com/rate-limit
+    "gemini-helium":         (5, 20),
     "gemini-4-hydrogen":     (5, 20),
     "gemini-3.8-flash":      (5, 20),
     "gemini-3.6-flash":      (5, 20),
