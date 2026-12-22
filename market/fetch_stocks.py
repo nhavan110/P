@@ -347,7 +347,8 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
     first = lambda lst: (lst[0] if lst else None)  # noqa: E731
     fields = {
         "rev": first(pick_fields(m_is, r"^doanh thu thuần")),
-        "pbt": first(pick_fields(m_is, r"^lợi nhuận (kế toán )?trước thuế")),
+        "pbt": first(pick_fields(m_is, r"^(tổng )?(lợi nhuận|lãi/\(lỗ\))( kế toán)?(/lỗ)? trước thuế")) or "isa16",
+        "npt": first(pick_fields(m_is, r"^(lợi nhuận|lãi/\(lỗ\))( kế toán| thuần)? sau thuế")) or "isa20",
         "int": first(pick_fields(m_is, r"chi phí lãi vay")),
         "da": first(pick_fields(m_cf, r"khấu hao", exclude=r"chênh lệch|lãi")),
         "div": first(pick_fields(m_cf, r"cổ tức.*(đã trả|trả cho)")),
@@ -380,7 +381,7 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
         absn = lambda x: None if x is None else abs(x)  # noqa: E731
         rec = {
             "y": key[0], "q": key[1],
-            "np": _num(i_r, "isa22"), "eq": eq, "mi": mi, "cap": cap,
+            "np": _num(i_r, "isa22"), "npt": _num(i_r, fields["npt"]), "eq": eq, "mi": mi, "cap": cap,
             "rev": _num(i_r, fields["rev"]), "pbt": _num(i_r, fields["pbt"]), "int": absn(_num(i_r, fields["int"])),
             "da": absn(cf_series["da"].get(key)), "div": absn(cf_series["div"].get(key)),
             "debt": sum(d or 0 for d in debts) if fields["debt"] and b_r else None,

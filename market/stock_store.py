@@ -34,7 +34,7 @@ from datetime import date, datetime, timedelta
 
 REPORT_LAG_DAYS = 45          # CHỈ dùng khi nguồn không có ngày công bố hợp lệ (publicDate): cuối quý + 45 ngày, ghi src = 'estimated'
 PUB_MAX_LAG_DAYS = 200        # publicDate của Vietcap hợp lệ nếu nằm trong [cuối quý, cuối quý + 200 ngày] và không ở tương lai (nguồn có thể cập nhật lại khi sửa BCTC)
-FIN_FIELDS = ("np", "eq", "mi", "cap", "rev", "pbt", "int", "da", "debt", "cash", "div")
+FIN_FIELDS = ("np", "npt", "eq", "mi", "cap", "rev", "pbt", "int", "da", "debt", "cash", "div")
 VAL_KEYS = ("pe", "pb", "ps", "eveb", "evs", "dy")
 PAR_VALUE = 10000
 EV_SHARE_TOL = 0.05           # nguồn sự kiện: |(1+tỷ lệ)/s − 1| tối đa khi ghép thay đổi vốn góp với (các) đợt chia thưởng (phần lệch là ESOP/phát hành lẻ)
@@ -162,6 +162,13 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
             for r in out:
                 if (r["y"], r["q"]) == key and not r.get("cap"):
                     r["cap"] = rec["cap"]
+        # Bù pbt / npt còn thiếu (chưa trích xuất ở bản cũ) vào các phiên bản cũ của quý, không tính là BCTC sửa đổi
+        if prev is not None:
+            for _bf in ("pbt", "npt"):
+                if prev.get(_bf) is None and rec.get(_bf) is not None:
+                    for r in out:
+                        if (r["y"], r["q"]) == key and r.get(_bf) is None:
+                            r[_bf] = rec[_bf]
         if prev is not None and _vals(prev) == _vals(rec):
             continue
         end = quarter_end(*key)
