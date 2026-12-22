@@ -249,4 +249,14 @@ px2_ = {**px_, "d": px_["d"] + ["2027-01-21"], **{k: px_[k] + [px_[k][-1]] for k
 st2_ = ss.share_schedule(px2_, fin2_, events=ev_)
 assert abs(st2_[-1]["sh"] - 1.5e6 / ss.PAR_VALUE) < 1 and sum(1 for x in st2_ if x["ex"]) == 1, st2_
 
+# ĐHCĐ: parse_meeting nhận AGME/EGME, bỏ DIV; không đụng parse_event
+m = ss.parse_meeting(AGM)
+assert m["c"] == "AGME" and m["ex"] == "2026-03-09" and m["meet"] is None and ss.parse_meeting(FPT_DIV) is None
+
+# Vốn góp ngân hàng từng lưu 0 → bù tại chỗ, không sinh phiên bản sửa đổi giả
+base = {f: 1.0 for f in ss.FIN_FIELDS}
+old = [{"y": 2026, "q": 2, "end": "2026-06-30", "seen": "2026-07-30", "src": "source", **base, "cap": 0.0}]
+got, info = ss.merge_fin(old, [{"y": 2026, "q": 2, **base, "cap": 5e12}], "2026-12-22")
+assert len(got) == 1 and got[0]["cap"] == 5e12 and got[0]["seen"] == "2026-07-30" and not info["revised"]
+
 print("ALL STOCK STORE TESTS PASSED")

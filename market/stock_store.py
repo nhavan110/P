@@ -157,6 +157,11 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
     for rec in sorted(fresh, key=lambda r: (r["y"], r["q"])):
         key = (rec["y"], rec["q"])
         prev = latest.get(key)
+        # Vốn góp từng bị lưu 0 (ngân hàng: bsa175 = 0) rồi nay đọc được → bù vào mọi phiên bản cũ của quý, không tính là BCTC sửa đổi
+        if prev is not None and not prev.get("cap") and rec.get("cap"):
+            for r in out:
+                if (r["y"], r["q"]) == key and not r.get("cap"):
+                    r["cap"] = rec["cap"]
         if prev is not None and _vals(prev) == _vals(rec):
             continue
         end = quarter_end(*key)
@@ -256,6 +261,24 @@ def parse_event(item: dict) -> dict | None:
             "pub": _iso(item.get("publicDate")),
             "vps": _flt(item.get("valuePerShare")) if code == "DIV" else None,
             "r": _flt(item.get("exerciseRatio")) if code == "ISS" else None}
+
+
+MEETING_CODES = ("AGME", "EGME")        # ĐHCĐ thường niên / bất thường
+
+
+def parse_meeting(item: dict) -> dict | None:
+    """1 sự kiện ĐHCĐ của `v1/events` → {id, tk, c, t, ex: ngày GDKHQ, rec: ngày chốt, meet: ngày họp (issueDate), pub}.
+    Lưu ở khoá `mt` của file mã, tách khỏi `ev` để không lẫn vào tính cổ tức / số cổ phiếu."""
+    if not isinstance(item, dict):
+        return None
+    code = str(item.get("eventCode") or "").upper()
+    tk = str(item.get("ticker") or "").strip().upper()
+    eid = item.get("id")
+    if code not in MEETING_CODES or not tk or not eid:
+        return None
+    return {"id": str(eid), "tk": tk, "c": code, "t": str(item.get("eventTitleVi") or ""),
+            "ex": _iso(item.get("exrightDate")), "rec": _iso(item.get("recordDate")),
+            "meet": _iso(item.get("issueDate")), "pub": _iso(item.get("publicDate"))}
 
 
 def merge_events(old: list[dict] | None, fresh: list[dict]) -> tuple[list[dict], dict]:

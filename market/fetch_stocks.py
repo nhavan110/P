@@ -27,7 +27,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stock_store import (FIN_FIELDS, SHARE_STEP_MIN, _cap_by_quarter, check_events_vs_prices, compute_dividend_events, compute_valuation,  # noqa: E402
-                         deaccumulate, empty_px, merge_events, merge_fin, merge_prices, parse_event, pick_fields, share_schedule,\
+                         deaccumulate, empty_px, MEETING_CODES, merge_events, merge_fin, merge_prices, parse_event, parse_meeting, pick_fields, share_schedule,\
                          px_to_rows, rows_to_px)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -218,7 +218,7 @@ def _events_page(code: str, page: int, d0: str, d1: str) -> dict:
     raise RuntimeError(f"v1/events {code} trang {page} hỏng sau {len(EV_RETRIES) + 1} lần ({err})")
 
 
-def _fetch_window(code: str, d0: date, d1: date, keep: dict[str, list[dict]]) -> None:
+def _fetch_window(code: str, d0: date, d1: date, keep: dict[str, list[dict]], parse=parse_event) -> None:
     """Tải trọn 1 cửa sổ [d0, d1] của 1 loại sự kiện, KIỂM đủ số bản ghi theo totalElements (như guard của dlck-vn: thiếu trang là lỗi,
     không bao giờ ghi nửa vời). Cửa sổ báo quá nhiều bản ghi (> EV_MAX_ELEMENTS) hoặc hỏng → chia đôi và thử lại từng nửa."""
     span = (d1 - d0).days
@@ -233,7 +233,7 @@ def _fetch_window(code: str, d0: date, d1: date, keep: dict[str, list[dict]]) ->
         while True:
             content = data["content"]
             n += len(content)
-            got.extend(ev for ev in map(parse_event, content) if ev)
+            got.extend(ev for ev in map(parse, content) if ev)
             total_pages = int(data.get("totalPages") or 1)
             if not content or data.get("last") is True or page + 1 >= total_pages:
                 break
@@ -246,26 +246,26 @@ def _fetch_window(code: str, d0: date, d1: date, keep: dict[str, list[dict]]) ->
             raise RuntimeError(f"v1/events {code} {d0}→{d1} vẫn lỗi ở cửa sổ nhỏ nhất: {exc}") from None
         mid = d0 + timedelta(days=span // 2)
         print(f"[events] {code} {d0}→{d1}: {exc} → chia đôi")
-        _fetch_window(code, d0, mid, keep)
-        _fetch_window(code, mid + timedelta(days=1), d1, keep)
+        _fetch_window(code, d0, mid, keep, parse)
+        _fetch_window(code, mid + timedelta(days=1), d1, keep, parse)
         return
     for ev in got:
         if ev["tk"] in keep:
             keep[ev["tk"]].append(ev)
 
 
-def fetch_events(tickers: set[str], d0: str, d1: str) -> dict[str, list[dict]]:
+def fetch_events(tickers: set[str], d0: str, d1: str, codes=EV_CODES, parse=parse_event) -> dict[str, list[dict]]:
     """Tải TOÀN THỊ TRƯỜNG sự kiện DIV + ISS trong [d0, d1] (endpoint không lọc theo mã) rồi giữ lại các mã đang theo dõi.
     Tải theo từng NĂM (dlck-vn chỉ dùng cửa sổ 90 ngày; một truy vấn 2013→nay có thể vượt trần số bản ghi của endpoint), mỗi cửa sổ tự chia
     nhỏ nếu cần và được kiểm đủ trang. Một cửa sổ hỏng hẳn → ném lỗi (không trả dữ liệu thiếu năm).
     Trả {mã: [sự kiện gọn (parse_event)]}; mã không có sự kiện nào → danh sách rỗng."""
     out: dict[str, list[dict]] = {t: [] for t in tickers}
     start, end = date.fromisoformat(d0), date.fromisoformat(d1)
-    for code in EV_CODES:
+    for code in codes:
         y0 = start
         while y0 <= end:
             y1 = min(date(y0.year, 12, 31), end)
-            _fetch_window(code, y0, y1, out)
+            _fetch_window(code, y0, y1, out, parse)
             y0 = y1 + timedelta(days=1)
     for t, evs in out.items():                    # loại trùng theo id của nguồn (nếu một sự kiện lọt vào 2 cửa sổ) rồi sắp theo ngày
         out[t] = sorted({e["id"]: e for e in evs}.values(), key=lambda e: (e.get("ex") or e.get("pub") or "", e["id"]))
@@ -300,6 +300,37 @@ def _pub_date(rec: dict | None) -> str | None:
 
 
 _PROBE_IS_CACHE: dict[str, dict] = {}
+_ANN_CACHE: dict[str, dict] = {}       # số liệu NĂM lấy ra từ cùng phản hồi BCTC (không tốn thêm request)
+
+
+def annual_fundamentals(is_doc: dict, bs_doc: dict, m_is: list[dict], m_bs: list[dict], debt_fields: list[str]) -> dict[str, dict]:
+    """{năm: {rev, gp, np, assets, equity, debt}} cho bảng So sánh. Chỉ tiêu không khớp tên → None (web hiện "—")."""
+    def one(metrics, *patterns):
+        for p in patterns:
+            found = pick_fields(metrics, p)
+            if found:
+                return found[0]
+        return None
+
+    f_rev = one(m_is, r"^tổng thu nhập hoạt động", r"^doanh thu thuần")
+    f_gp = one(m_is, r"^(lợi nhuận gộp|lãi gộp)")
+    f_assets = one(m_bs, r"^tổng (cộng )?tài sản")
+
+    def years(section):
+        return {r["yearReport"]: r for r in (section or {}).get("years") or []
+                if isinstance(r.get("yearReport"), int) and r.get("lengthReport", r.get("quarterReport")) == 5}
+
+    isy, bsy = years(is_doc), years(bs_doc)
+    out: dict[str, dict] = {}
+    for y in sorted(set(isy) | set(bsy)):
+        i_r, b_r = isy.get(y), bsy.get(y)
+        debts = [_num(b_r, f) for f in debt_fields]
+        row = {"rev": _num(i_r, f_rev), "gp": _num(i_r, f_gp), "np": _num(i_r, "isa22"),
+               "assets": _num(b_r, f_assets), "equity": _num(b_r, "bsa78"),
+               "debt": sum(d or 0 for d in debts) if debt_fields and b_r else None}
+        if any(v is not None for v in row.values()):
+            out[str(y)] = row
+    return out
 
 
 def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
@@ -326,6 +357,7 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
         "mi": pick_fields(m_bs, r"lợi ích.*(thiểu số|không kiểm soát)", exclude=r"trước\s*20\d\d"),
     }
     # Dòng cha/con của "lợi ích CĐKKS" xử lý trong pick_fields (chỉ giữ dòng cha)
+    _ANN_CACHE[ticker] = annual_fundamentals(is_doc, bs_doc, m_is, m_bs, fields["debt"])
 
     isq, bsq, cfq = _quarters(is_doc), _quarters(bs_doc), _quarters(cf_doc)
     cf_series = {}
@@ -342,7 +374,7 @@ def fetch_fundamentals(ticker: str) -> tuple[list[dict], dict]:
         if eq is not None and (mi < 0 or mi > eq):
             mi = 0
         cap_175 = _num(b_r, "bsa175")
-        cap = cap_175 if cap_175 is not None else _num(b_r, "bsa80")
+        cap = cap_175 or _num(b_r, "bsa80")      # ngân hàng trả bsa175 = 0 → lấy vốn điều lệ (như worker)
         cash, inv = _num(b_r, fields["cash"]), _num(b_r, fields["st_inv"])
         debts = [_num(b_r, f) for f in fields["debt"]]
         absn = lambda x: None if x is None else abs(x)  # noqa: E731
@@ -405,7 +437,8 @@ def fin_unchanged(ticker: str, old_fin: list[dict], section: dict | None = None)
 
 
 # ───────────────────────── từng mã ─────────────────────────
-def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None, full_fin: bool = True) -> dict:
+def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None, full_fin: bool = True,
+            new_meetings: list[dict] | None = None) -> dict:
     path = OUT_DIR / f"{ticker}.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     px = old.get("px") or empty_px()
@@ -457,6 +490,11 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         fin_mode, fresh, fields = "fallback", [], old_fields or {}
         print(f"[WARN] {ticker}: BCTC lỗi {type(exc).__name__}: {exc} (dùng BCTC đã lưu, vẫn ghi giá mới)")
     fin, finfo = merge_fin(old_fin, fresh, today, overrides.get(ticker))
+    new_ann = _ANN_CACHE.pop(ticker, None)
+    ann = {**(old.get("ann") or {}), **new_ann} if new_ann is not None else old.get("ann")
+    meetings = old.get("mt")
+    if new_meetings is not None:
+        meetings, _ = merge_events(meetings, new_meetings)
     # BCTC NĂM: so lợi nhuận năm với mốc đã lưu trong meta.annual_np (lần đầu chỉ ghi mốc, không kích hoạt)
     old_annual = (old.get("meta") or {}).get("annual_np")
     new_annual = annual_np(is_probe) if is_probe is not None else None
@@ -479,6 +517,8 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         "ticker": ticker, "updated": today, "px": px, "fin": fin, "val": val,
         "dy_events": compute_dividend_events(px, events=events),
         **({"ev": events} if events is not None else {}),
+        **({"mt": meetings} if meetings is not None else {}),
+        **({"ann": ann} if ann is not None else {}),
         "meta": {"fields": fields, "price_first": px["d"][0], "price_last": px["d"][-1],
                  **({"annual_np": annual_store} if annual_store is not None else {}),
                  "ev_status": "source" if events is not None else "missing",
@@ -523,9 +563,27 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"[WARN] sự kiện quyền: {type(exc).__name__}: {exc} (dùng bản đã lưu; mã chưa có thì để trống, KHÔNG suy đoán)")
 
+    # ĐHCĐ: tải riêng, hỏng thì chỉ mất phần này (cổ tức/giá/BCTC không bị ảnh hưởng)
+    need_mt = any(not (OUT_DIR / f"{t}.json").exists() or "mt" not in json.loads((OUT_DIR / f"{t}.json").read_text(encoding="utf-8"))
+                  for t in tickers)
+    mt_d0 = os.environ.get("STOCKS_EV_FROM", "2013-01-01") if need_mt else (date.fromisoformat(today) - timedelta(days=EV_LOOKBACK_DAYS)).isoformat()
+    mt_by_ticker: dict[str, list[dict]] | None = None
+    try:
+        got = fetch_events(set(tickers), mt_d0, d1, MEETING_CODES, parse_meeting)
+        print(f"[ĐHCĐ] {mt_d0} → {d1}: " + ", ".join(f"{t} {len(v)}" for t, v in sorted(got.items())))
+        if need_mt and not any(got.values()):
+            print("::warning title=Không có sự kiện ĐHCĐ::Nguồn trả rỗng cho mọi mã — kiểm tra mã sự kiện AGME/EGME.")
+        else:
+            mt_by_ticker = got
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] ĐHCĐ: {type(exc).__name__}: {exc} (dùng bản đã lưu)")
+
     for t in tickers:
         try:
-            r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []), full_fin)
+            f = OUT_DIR / f"{t}.json"       # mã chưa có số liệu năm (file cũ) → tải đủ BCTC một lần
+            no_ann = f.exists() and "ann" not in json.loads(f.read_text(encoding="utf-8"))
+            r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []), full_fin or no_ann,
+                        None if mt_by_ticker is None else mt_by_ticker.get(t, []))
             print(f"[OK] {t}: {r['bars']} phiên (đến {r['last']}) · giá +{r['price']['added']}/~{r['price']['updated']}"
                   f"{' · rescale k=%.4f' % r['price']['k'] if r['price']['rescaled'] else ''}"
                   f" · BCTC [{r['fin_mode']}] mới: {r['fin']['new_quarters'] or '-'} · sửa: {r['fin']['revised'] or '-'}")
