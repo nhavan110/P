@@ -7637,4 +7637,10 @@ function initPageTabs() {
     initial = validPages.includes(saved) ? saved : 'overview';
     if (initial !== 'overview') history.replaceState(null, '', '#' + initial);   // để URL phản ánh đúng tab (không kích hoạt hashchange)
   }
-  showPage(in
+  showPage(initial);
+}
+
+prefsBootstrap().finally(loadData);
+</script>
+</body>
+</html>
