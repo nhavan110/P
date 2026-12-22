@@ -3165,6 +3165,27 @@ function mktPortfolioTickers() {
   return new Set(pos.map(p => String(p.code || p.symbol || '').toUpperCase()).filter(Boolean));
 }
 
+// Mô tả doanh nghiệp từ nguồn là HTML -> chữ thuần, giữ ngắt đoạn (DOMParser không chạy script)
+function mktPlainText(html) {
+  const src = String(html || '').replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, '$&\n');
+  const doc = new DOMParser().parseFromString(src, 'text/html');
+  doc.querySelectorAll('script,style').forEach(n => n.remove());
+  return doc.body.textContent.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n\n').trim();
+}
+// Công ty con / liên kết: tên trường của nguồn không cố định nên dò theo mẫu, ưu tiên bản tiếng Việt
+function mktRelInfo(row) {
+  const keys = Object.keys(row || {}).filter(k => k !== '_kind' && row[k] != null && row[k] !== '')
+    .sort((a, b) => /^right|sub|child/i.test(b) - /^right|sub|child/i.test(a));
+  const find = (re, ok = () => true) => keys.find(k => re.test(k) && ok(row[k]));
+  const isText = v => typeof v === 'string';
+  const nameKey = find(/name.*vi|vi.*name/i, isText) || find(/^(?!.*(en$|type|short)).*name/i, isText) || find(/name/i, isText);
+  const tickerKey = find(/ticker|symbol/i, isText);
+  const pctKey = find(/percent|ownership|ratio|rate$/i, v => !isNaN(Number(v)));
+  let pct = pctKey ? Number(row[pctKey]) : null;
+  if (pct != null && pct <= 1) pct *= 100;
+  return { name: nameKey ? row[nameKey] : '—', ticker: tickerKey ? row[tickerKey] : '—', pct };
+}
+
 async function mktFetchJson(url, opts = {}, timeoutMs = 15000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -3644,8 +3665,8 @@ async function renderMktDetail(content, t) {
   const subs = Array.isArray(rel.subsidiaries) ? rel.subsidiaries : [];
   const relRows = [...subs.map(x => ({ ...x, _kind: 'Công ty con' })), ...affs.map(x => ({ ...x, _kind: 'Liên kết' }))];
 
-  const descVi = vci.profile || vnd.vnSummary || 'Chưa có mô tả tiếng Việt.';
-  const descEn = vci.enProfile || vnd.enSummary || 'No English description available.';
+  const descVi = mktPlainText(vci.profile || vnd.vnSummary) || 'Chưa có mô tả tiếng Việt.';
+  const descEn = mktPlainText(vci.enProfile || vnd.enSummary) || 'No English description available.';
 
   content.innerHTML = `
     <div class="mkt-grid">
@@ -3725,12 +3746,12 @@ async function renderMktDetail(content, t) {
         <div class="table-title">Công ty con &amp; Liên kết (${relRows.length})</div>
         ${relRows.length ? `<div class="table-scroll" style="max-height:300px;"><table class="mkt-table">
           <thead><tr><th>Tên doanh nghiệp</th><th>Loại</th><th>Mã</th><th>Tỷ lệ sở hữu</th></tr></thead>
-          <tbody>${relRows.map(r => `<tr>
-            <td>${mktEsc(r.rightOrganName || r.organName || '—')}</td>
+          <tbody>${relRows.map(r => { const x = mktRelInfo(r); return `<tr>
+            <td style="text-align:left; white-space:normal; min-width:180px;">${mktEsc(x.name)}</td>
             <td style="text-align:left;">${mktEsc(r._kind)}</td>
-            <td>${mktEsc(r.rightTicker || r.ticker || '—')}</td>
-            <td>${r.percentage != null ? mktFmtPct(Number(r.percentage) * 100) : '—'}</td>
-          </tr>`).join('')}</tbody></table></div>` : '<p class="mkt-note">Không có dữ liệu công ty con / liên kết.</p>'}
+            <td>${mktEsc(x.ticker)}</td>
+            <td>${x.pct != null ? mktFmtPct(x.pct) : '—'}</td>
+          </tr>`; }).join('')}</tbody></table></div>` : '<p class="mkt-note">Không có dữ liệu công ty con / liên kết.</p>'}
       </div>
     </div>`;
 
