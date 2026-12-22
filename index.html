@@ -958,6 +958,28 @@
     .co-open,.co-toggle{min-height:36px;}
     .co-toggle{margin-top:2px;}
   }
+  .cmp-scroll{overflow:auto; max-height:70vh;}
+  table.cmp-table{border-collapse:collapse; width:100%; min-width:760px; font-size:13px;}
+  table.cmp-table th, table.cmp-table td{padding:10px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--panel-border);}
+  table.cmp-table th{position:sticky; top:0; z-index:2; background:var(--panel);}
+  table.cmp-table th:first-child, table.cmp-table td:first-child{position:sticky; left:0; text-align:left; background:var(--panel); z-index:1;}
+  table.cmp-table th:first-child{z-index:3;}
+  table.cmp-table th button{background:none; border:0; padding:0; font:inherit; font-size:12.5px; color:var(--muted); cursor:pointer;}
+  table.cmp-table th button span{margin-left:4px; font-size:9px; opacity:.5;}
+  table.cmp-table th[aria-sort$="ing"] button{color:var(--primary-ink); font-weight:600;}
+  table.cmp-table th[aria-sort$="ing"] button span{opacity:1;}
+  table.cmp-table td.ft-bad{color:var(--coral);}
+  table.cmp-table td.na{color:var(--muted);}
+  table.cmp-table sup{margin-left:2px; color:var(--muted); font-size:9px;}
+  .cmp-tk{background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--text); cursor:pointer;}
+  .cmp-tk:hover{color:var(--primary-ink);}
+  .tvx-cal{left:auto; right:12px; width:min(380px, calc(100% - 24px)); padding-bottom:8px;}
+  .cal-day{padding:8px 14px 2px; font-size:11.5px; color:var(--tv-muted); font-family:'JetBrains Mono',monospace;}
+  .cal-row{display:flex; gap:8px; align-items:flex-start; width:100%; padding:5px 14px; background:none; border:0; color:var(--tv-text); font:inherit; font-size:12.5px; text-align:left; cursor:pointer;}
+  .cal-row:hover{background:rgba(255,255,255,.05);}
+  .cal-row i{flex:none; width:16px; height:16px; border-radius:4px; font-style:normal; font-size:10px; font-weight:700; color:#fff; display:flex; align-items:center; justify-content:center;}
+  .cal-row b{flex:none; min-width:34px;}
+  .cal-row small{display:block; color:var(--tv-muted); font-size:11px;}
 </style>
 </head>
 <body>
@@ -969,10 +991,10 @@
       </div>
       <nav class="tabs" id="pageTabs">
         <button type="button" data-page="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Danh mục</span></button>
+        <button type="button" data-page="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg><span>Thị trường</span></button>
         <button type="button" data-page="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg><span>Tin tức</span></button>
         <button type="button" data-page="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Số liệu</span></button>
         <button type="button" data-page="company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Phân tích</span></button>
-        <button type="button" data-page="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg><span>Thị trường</span></button>
       </nav>
     </aside>
 
@@ -1005,6 +1027,7 @@ async function loadOverviewAi() {
   } catch (e) { OVERVIEW_AI = null; }
 }
 
+let PORTFOLIO_DATA = null;          // data.json đã tải (dùng để biết mã đang giữ)
 async function loadData() {
   try {
     const aiLoading = loadOverviewAi();
@@ -1012,6 +1035,7 @@ async function loadData() {
     if (!res.ok) throw new Error('not found');
     const json = await res.json();
     await aiLoading;
+    PORTFOLIO_DATA = json;
     render(json);
   } catch (e) {
     document.getElementById('pageTabs').style.display = 'none';
@@ -3100,7 +3124,7 @@ const mktState = {
     const v = loadPref(PREFS_KEY_MKT_SUB);
     // Tương thích tên sub-tab cũ: detail/tech/pepb đã gộp vào 'stock'; room đã bỏ
     if (v === 'detail' || v === 'tech' || v === 'pepb') return 'stock';
-    return ['stock', 'macro', 'baskets', 'watchlist'].includes(v) ? v : 'stock';
+    return ['stock', 'macro', 'compare', 'baskets', 'watchlist'].includes(v) ? v : 'stock';
   })(),
   stockView: (() => {
     const s = loadPref(PREFS_KEY_MKT_SUB);
@@ -3161,7 +3185,7 @@ function mktSaveWatchlistLocal(list) {
 }
 
 function mktPortfolioTickers() {
-  const pos = (typeof DATA !== 'undefined' && DATA && Array.isArray(DATA.positions)) ? DATA.positions : [];
+  const pos = PORTFOLIO_DATA?.positions?.items || [];
   return new Set(pos.map(p => String(p.code || p.symbol || '').toUpperCase()).filter(Boolean));
 }
 
@@ -3459,6 +3483,7 @@ function renderMarketRoot() {
   const tabs = [
     ['stock', 'Cổ phiếu'],
     ['macro', 'Vĩ mô & hàng hoá'],
+    ['compare', 'So sánh'],
     ['baskets', 'Thành phần chỉ số'],
     ['watchlist', 'Danh sách theo dõi'],
   ];
@@ -3488,6 +3513,7 @@ function renderMarketRoot() {
   if (mktState.subTab === 'watchlist') renderMktWatchlist(body);
   else if (mktState.subTab === 'stock') renderMktStock(body);
   else if (mktState.subTab === 'macro') renderMktMacro(body);
+  else if (mktState.subTab === 'compare') renderMktCompare(body);
   else if (mktState.subTab === 'baskets') renderMktBaskets(body);
 }
 
@@ -3588,6 +3614,228 @@ function renderMktWatchlist(body) {
     try { await navigator.clipboard.writeText(link); prefsSetState('ok', 'Đã sao chép link — gửi sang điện thoại rồi mở'); }
     catch (e) { window.prompt('Sao chép link này rồi mở trên điện thoại:', link); }
   });
+}
+
+// ── Sự kiện của 1 mã (dùng chung cho mốc trên biểu đồ và bảng Lịch) ──
+const MKT_EV_KINDS = {
+  D: { label: 'Không hưởng quyền', color: '#00acc1' },
+  T: { label: 'Trả cổ tức',        color: '#2e9e6b' },
+  H: { label: 'ĐHCĐ',              color: '#e8862e' },
+  E: { label: 'BCTC quý',          color: '#7e57c2' },
+};
+
+function mktStockEvents(doc) {
+  const out = [];
+  if (!doc) return out;
+  const add = (date, type, title, detail) => { if (date) out.push({ date, type, title, detail }); };
+  const seenQ = new Set();
+  const fin = [...(doc.fin || [])].sort((a, b) => String(a.seen).localeCompare(String(b.seen)));
+  for (const f of fin) {                       // mỗi quý chỉ lấy lần công bố đầu; ngày ước lượng thì bỏ
+    const key = `${f.y}-${f.q}`;
+    if (seenQ.has(key)) continue;
+    seenQ.add(key);
+    if (f.src !== 'estimated') add(f.seen, 'E', `BCTC Q${f.q}/${f.y}`, `Công bố: ${f.seen}`);
+  }
+  for (const ev of (doc.ev || [])) {
+    const ds = ev.ex || ev.rec || ev.pub;
+    add(ds, 'D', ev.c === 'DIV' ? 'GDKHQ · Cổ tức tiền mặt' : 'GDKHQ · Chia tách / Phát hành', `${ev.t || ''} (${ds})`);
+    if (ev.c === 'DIV') add(ev.pay, 'T', 'Trả cổ tức tiền mặt', `${ev.t || ''} (thanh toán ${ev.pay})`);
+  }
+  for (const m of (doc.mt || [])) {
+    const name = m.t || (m.c === 'EGME' ? 'ĐHCĐ bất thường' : 'ĐHCĐ thường niên');
+    add(m.ex, 'H', 'GDKHQ · Dự ĐHCĐ', `${name} (${m.ex})`);
+    if (m.meet && m.meet !== m.ex && m.meet !== m.rec) add(m.meet, 'H', 'Họp ĐHCĐ', `${name} (${m.meet})`);
+    else if (!m.ex) add(m.rec, 'H', 'Chốt danh sách dự ĐHCĐ', `${name} (${m.rec})`);
+  }
+  return out;
+}
+
+// Chỉ đọc file tĩnh data/stocks/<MÃ>.json (không gọi Worker); null = mã chưa có file
+async function mktLoadDoc(t) {
+  const cached = mktState.stockCache[t]?.doc;
+  if (cached) return cached;
+  mktState.docCache = mktState.docCache || {};
+  if (t in mktState.docCache) return mktState.docCache[t];
+  try {
+    const r = await fetch(`data/stocks/${t}.json?_=${Date.now()}`);
+    mktState.docCache[t] = r.ok ? await r.json() : null;
+  } catch { return null; }
+  return mktState.docCache[t];
+}
+
+const mktFollowedTickers = () => Array.from(new Set([...mktState.watchlist, ...mktPortfolioTickers()])).sort();
+const mktDmy = ds => ds.split('-').reverse().join('/');
+
+function mktCalendarHtml(items, today) {
+  const since = new Date(Date.parse(today) - 180 * 864e5).toISOString().slice(0, 10);
+  const group = list => {
+    let prev = '', html = '';
+    for (const it of list) {
+      if (it.date !== prev) { prev = it.date; html += `<div class="cal-day">${mktDmy(it.date)}${it.date === today ? ' · Hôm nay' : ''}</div>`; }
+      html += `<button type="button" class="cal-row" data-cal="${mktEsc(it.ticker)}" title="${mktEsc(it.detail)}">
+        <i style="background:${MKT_EV_KINDS[it.type].color}">${it.type}</i><b>${mktEsc(it.ticker)}</b>
+        <span>${mktEsc(it.title)}<small>${mktEsc(it.detail)}</small></span></button>`;
+    }
+    return html;
+  };
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date) || a.ticker.localeCompare(b.ticker));
+  const next = sorted.filter(x => x.date >= today);
+  const past = sorted.filter(x => x.date < today && x.date >= since).reverse();
+  return `<div class="tvx-ph">Sắp tới</div>${group(next) || '<div class="tvx-empty">Chưa có sự kiện nào được công bố.</div>'}
+    <div class="tvx-ph">6 tháng qua</div>${group(past) || '<div class="tvx-empty">Không có sự kiện.</div>'}`;
+}
+
+// ── So sánh cổ phiếu ──
+// Chỉ số năm: từ data/stocks (bot cập nhật) hoặc data/companies.json (BCTC trên Drive) — cùng công thức với sheet chi_so_tai_chinh
+function mktAnnualFromSheets(co) {
+  const rowsOf = name => (co?.sheets || []).find(s => s.name === name)?.rows || [];
+  const out = {};
+  const take = (rows, field, ...patterns) => {
+    const head = rows[0] || [];
+    for (const re of patterns) {
+      const row = rows.find(r => re.test(String(r[0] ?? '').trim()));
+      if (!row) continue;
+      head.forEach((y, i) => {
+        if (i && /^20\d\d$/.test(String(y)) && typeof row[i] === 'number') (out[y] = out[y] || {})[field] = row[i];
+      });
+      return true;
+    }
+    return false;
+  };
+  const is = rowsOf('income_statement'), bs = rowsOf('balance_sheet');
+  take(is, 'rev', /^tổng thu nhập hoạt động$/i, /^doanh thu thuần về hoạt động kinh doanh$/i, /^doanh thu thuần$/i);
+  take(is, 'gp', /^(lợi nhuận gộp|lãi gộp)$/i);
+  take(is, 'np', /^(lợi nhuận của )?cổ đông của công ty mẹ$/i, /^lợi nhuận sau thuế phân bổ cho chủ sở hữu$/i);
+  take(bs, 'assets', /^tổng (cộng )?tài sản$/i);
+  take(bs, 'equity', /^vốn chủ sở hữu$/i);
+  const short = {}, long = {};
+  const keep = (re, dst) => {
+    const row = bs.find(r => re.test(String(r[0] ?? '').trim()));
+    if (row) bs[0].forEach((y, i) => { if (i && typeof row[i] === 'number') dst[y] = row[i]; });
+  };
+  keep(/^vay( và nợ thuê tài chính)? ngắn hạn$/i, short);
+  keep(/^vay( và nợ thuê tài chính)? dài hạn$/i, long);
+  for (const y of Object.keys(out)) if (short[y] != null || long[y] != null) out[y].debt = (short[y] || 0) + (long[y] || 0);
+  return out;
+}
+
+function mktCompareMetrics(ann) {
+  const years = Object.keys(ann || {}).filter(y => ann[y].np != null && ann[y].equity != null).sort();
+  const m = { year: null, roe: null, roa: null, cagrRev: null, cagrNp: null, gross: null, net: null, de: null, nRev: 0, nNp: 0 };
+  if (!years.length) return m;
+  const y = Number(years[years.length - 1]), cur = ann[y], prev = ann[y - 1] || {};
+  const avg = k => (cur[k] == null ? null : prev[k] == null ? cur[k] : (cur[k] + prev[k]) / 2);
+  const div = (a, b) => (a == null || b == null || b <= 0 ? null : a / b);
+  m.year = y;
+  m.roe = div(cur.np, avg('equity'));
+  m.roa = div(cur.np, avg('assets'));
+  m.gross = cur.gp ? div(cur.gp, cur.rev) : null;       // ngân hàng không có lãi gộp
+  m.net = div(cur.np, cur.rev);
+  m.de = cur.debt == null || (cur.debt === 0 && !cur.gp) ? null : div(cur.debt, cur.equity);
+  const cagr = k => {                                    // tối đa 5 năm (y-5 → y); ít dữ liệu hơn thì ghi rõ số năm (tối thiểu 3)
+    for (let n = 5; n >= 3; n--) {
+      const a = ann[y - n]?.[k], b = cur[k];
+      if (a == null) continue;
+      return (a > 0 && b > 0) ? { v: Math.pow(b / a, 1 / n) - 1, n } : null;   // gốc hoặc ngọn âm → không tính được
+    }
+    return null;
+  };
+  const r = cagr('rev'), p = cagr('np');
+  if (r) { m.cagrRev = r.v; m.nRev = r.n; }
+  if (p) { m.cagrNp = p.v; m.nNp = p.n; }
+  return m;
+}
+
+const MKT_CMP_COLS = [
+  { k: 'ticker',  label: 'Mã' },
+  { k: 'roe',     label: 'ROE',          pct: true },
+  { k: 'roa',     label: 'ROA',          pct: true },
+  { k: 'cagrRev', label: 'CAGR DT 5N',   pct: true, tip: 'Tăng trưởng doanh thu kép 5 năm' },
+  { k: 'cagrNp',  label: 'CAGR LN 5N',   pct: true, tip: 'Tăng trưởng kép 5 năm của LNST cổ đông công ty mẹ' },
+  { k: 'gross',   label: 'Biên LN gộp',  pct: true },
+  { k: 'net',     label: 'Biên LN ròng', pct: true },
+  { k: 'de',      label: 'D/E',          tip: 'Nợ vay / Vốn chủ sở hữu' },
+  { k: 'pe',      label: 'P/E' },
+  { k: 'pb',      label: 'P/B' },
+];
+const PREFS_KEY_CMP = 'ptv1.marketCompare';
+
+function mktSortRows(rows, k, dir) {          // ô trống luôn nằm cuối, dù tăng hay giảm
+  return [...rows].sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null || y == null) return (x == null) - (y == null) || a.ticker.localeCompare(b.ticker);
+    return (k === 'ticker' ? x.localeCompare(y) : x - y) * dir || a.ticker.localeCompare(b.ticker);
+  });
+}
+
+async function renderMktCompare(body) {
+  const saved = loadPref(PREFS_KEY_CMP) || {};
+  const st = {
+    scope: ['watch', 'held', 'all'].includes(saved.scope) ? saved.scope : 'watch',
+    k: MKT_CMP_COLS.some(c => c.k === saved.k) ? saved.k : 'roe',
+    dir: saved.dir === 1 ? 1 : -1,
+  };
+  body.innerHTML = '<div class="empty">Đang tải số liệu so sánh…</div>';
+  if (!mktState.coData) {
+    try {
+      const r = await fetch('data/companies.json?_=' + Date.now());
+      if (r.ok) mktState.coData = (await r.json()).companies || {};
+    } catch { /* không có companies.json */ }
+  }
+  const cache = {};
+  const rowOf = async t => {
+    const doc = await mktLoadDoc(t);
+    let ann = doc?.ann;
+    if (!ann || !Object.keys(ann).length) ann = mktAnnualFromSheets(mktState.coData?.[t]);
+    const lastOf = k => { const a = doc?.val?.[k]; return a && a.length ? a[a.length - 1] : null; };
+    return { ticker: t, ...mktCompareMetrics(ann), pe: lastOf('pe'), pb: lastOf('pb'), price: doc?.px?.d?.slice(-1)[0] || null };
+  };
+  const tickersOf = scope => {
+    const held = Array.from(mktPortfolioTickers()), watch = mktState.watchlist;
+    return Array.from(new Set(scope === 'held' ? held : scope === 'watch' ? watch : [...watch, ...held]));
+  };
+  const draw = async () => {
+    savePref(PREFS_KEY_CMP, st);
+    const list = tickersOf(st.scope);
+    await Promise.all(list.filter(t => !cache[t]).map(async t => { cache[t] = await rowOf(t); }));
+    if (!body.isConnected || mktState.subTab !== 'compare') return;
+    const rows = mktSortRows(list.map(t => cache[t]), st.k, st.dir);
+    const cell = (r, c) => {
+      const v = r[c.k];
+      if (v == null) return '<td class="na">—</td>';
+      const n = c.k === 'cagrRev' ? r.nRev : c.k === 'cagrNp' ? r.nNp : 5;
+      const txt = c.pct ? mktFmtNum(v * 100, 1) + '%' : mktFmtNum(v, 2);
+      return `<td class="${v < 0 ? 'ft-bad' : ''}">${txt}${n < 5 ? `<sup title="Chỉ đủ dữ liệu ${n} năm">${n}N</sup>` : ''}</td>`;
+    };
+    const head = MKT_CMP_COLS.map(c => {
+      const on = st.k === c.k;
+      return `<th aria-sort="${on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${c.k}" title="${c.tip || c.label} — bấm để sắp xếp">${c.label}<span>${on ? (st.dir > 0 ? '▲' : '▼') : '↕'}</span></button></th>`;
+    }).join('');
+    const years = Array.from(new Set(rows.map(r => r.year).filter(Boolean))).sort();
+    const dates = rows.map(r => r.price).filter(Boolean).sort();
+    const chips = [['watch', 'Theo dõi'], ['held', 'Đang giữ'], ['all', 'Tất cả']]
+      .map(([id, lbl]) => `<button type="button" class="mkt-subtab${st.scope === id ? ' active' : ''}" data-scope="${id}">${lbl}</button>`).join('');
+    const empty = st.scope === 'held' ? 'Hiện không giữ cổ phiếu nào.' : 'Chưa có mã. Thêm mã ở mục “Danh sách theo dõi”.';
+    body.innerHTML = `
+      <div class="table-panel">
+        <div class="table-title"><span>So sánh cổ phiếu (${rows.length} mã)</span></div>
+        <div class="mkt-toolbar">${chips}</div>
+        ${rows.length ? `<div class="cmp-scroll"><table class="cmp-table"><thead><tr>${head}</tr></thead><tbody>${rows.map(r =>
+          `<tr><td><button type="button" class="cmp-tk" data-tk="${mktEsc(r.ticker)}">${mktEsc(r.ticker)}</button></td>${MKT_CMP_COLS.slice(1).map(c => cell(r, c)).join('')}</tr>`).join('')}</tbody></table></div>`
+          : `<div class="empty">${empty}</div>`}
+        <p class="mkt-note">ROE, ROA, biên lợi nhuận, D/E (nợ vay / vốn chủ) và CAGR tính theo BCTC năm${years.length ? ' ' + years.join('/') : ''}; ROE, ROA dùng số bình quân đầu và cuối năm. P/E, P/B theo giá${dates.length ? ' ngày ' + mktDmy(dates[dates.length - 1]) : ''}. Ngân hàng: doanh thu là tổng thu nhập hoạt động, không có biên gộp và D/E. Ô “—” là chưa đủ dữ liệu.</p>
+      </div>`;
+    body.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.sort;
+      if (st.k === k) st.dir = -st.dir; else { st.k = k; st.dir = k === 'ticker' ? 1 : -1; }
+      draw();
+    }));
+    body.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { st.scope = b.dataset.scope; draw(); }));
+    body.querySelectorAll('[data-tk]').forEach(b => b.addEventListener('click', () => mktOpenTicker(b.dataset.tk)));
+  };
+  // chưa có mã theo dõi nào thì mở "Tất cả"
+  if (st.scope === 'watch' && !mktState.watchlist.length) st.scope = 'all';
+  draw();
 }
 
 // ── B. Cổ phiếu: 1 thanh chọn mã dùng chung + 3 mục (Hồ sơ · Kỹ thuật · Định giá) ──
@@ -5573,9 +5821,9 @@ function mktAttachEventMarkers(series, chart, box, events, tipEl) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (const [, group] of byIdx) {
-          const types = Array.from(new Set(group.map(g => g.ev.type)));
+          const types = Object.keys(MKT_EV_KINDS).filter(k => group.some(g => g.ev.type === k));
           types.forEach((tp, k) => {
-            const x = group[0].x + (types.length > 1 ? (k === 0 ? -9 : 9) : 0);
+            const x = group[0].x + (k - (types.length - 1) / 2) * 18;
             const items = group.filter(g => g.ev.type === tp).map(g => g.ev);
             hits.push({ x, y, r: 10, type: tp, items });
             ctx.beginPath();
@@ -5588,7 +5836,7 @@ function mktAttachEventMarkers(series, chart, box, events, tipEl) {
               else { ctx.rect(x - s / 2, y - s / 2, s, s); }
               ctx.fill(); ctx.stroke();
             } else {
-              ctx.fillStyle = '#00acc1';
+              ctx.fillStyle = MKT_EV_KINDS[tp].color;
               ctx.strokeStyle = '#131722';
               ctx.lineWidth = 1.5;
               ctx.arc(x, y, 8.5, 0, Math.PI * 2);
@@ -5719,6 +5967,7 @@ async function renderMktChart(content, t) {
       <div class="tvx-bottom" id="chBottom"></div>
       <div class="tvx-pop" id="chPop" hidden></div>
       <div class="tvx-cmp-pop" id="chCmpPop" hidden></div>
+      <div class="tvx-pop tvx-cal" id="chCalPop" hidden></div>
       <div class="tvx-cpick" id="chColorPick" hidden></div>
     </div>`;
 
@@ -5728,6 +5977,8 @@ async function renderMktChart(content, t) {
   const pop = document.getElementById('chPop');
   const cmpPop = document.getElementById('chCmpPop');
   const wlEl = document.getElementById('chWl');
+  const calPop = document.getElementById('chCalPop');
+  let calOpen = false, calScope = 'one';
   const tipEl = document.getElementById('chEvTip');
   const cpickEl = document.getElementById('chColorPick');
   const openColorPickerAt = (ev, curCol, onLive, onDone) => {
@@ -5776,6 +6027,7 @@ async function renderMktChart(content, t) {
       <button type="button" class="tvx-btn" data-act="ctype" title="${isLine ? 'Đang xem biểu đồ đường — bấm để đổi sang Nến' : 'Đang xem biểu đồ nến — bấm để đổi sang Đường'}">${svg(isLine ? 'line' : 'candles', 16)}<span>${isLine ? 'Đường' : 'Nến'}</span></button>
       <span class="ch-sep v"></span>
       <button type="button" class="tvx-btn${popOpen ? ' on' : ''}" data-act="ind" title="Thêm / chỉnh chỉ báo">${svg('fx', 16)}<span>Chỉ báo</span>${n ? `<i class="cnt">${n}</i>` : ''}</button>
+      <button type="button" class="tvx-btn${calOpen ? ' on' : ''}" data-act="cal" title="Lịch sự kiện theo ngày"><span>Lịch</span></button>
       <span class="ch-sep v"></span>
       <button type="button" class="tvx-btn" data-act="undo" title="Hoàn tác (Ctrl+Z)"${canU ? '' : ' disabled'}>${svg('undo', 15)}</button>
       <button type="button" class="tvx-btn" data-act="redo" title="Làm lại (Ctrl+Y)"${canR ? '' : ' disabled'}>${svg('redo', 15)}</button>
@@ -5847,6 +6099,23 @@ async function renderMktChart(content, t) {
       ${wlQuick.length ? `<div style="font-size:11px;color:var(--tv-muted);margin:6px 0 4px;">Thêm nhanh từ danh sách theo dõi:</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;">${wlQuick.slice(0, 12).map(q => `<button type="button" class="tvx-chip" style="padding:2px 8px;font-size:11.5px;" data-cmpquick="${mktEsc(q)}">+ ${mktEsc(q)}</button>`).join('')}</div>` : ''}`;
   };
+
+  // ── Bảng Lịch sự kiện ──
+  const renderCalPop = async () => {
+    calPop.hidden = !calOpen;
+    if (!calOpen) return;
+    const scope = calScope;
+    const list = scope === 'one' ? [t] : mktFollowedTickers();
+    const docs = await Promise.all(list.map(mktLoadDoc));
+    if (!calPop.isConnected || !calOpen || scope !== calScope) return;
+    const items = docs.flatMap((d, i) => mktStockEvents(d).map(e => ({ ...e, ticker: list[i] })));
+    const missing = list.filter((_, i) => !docs[i]);
+    const chip = (id, label) => `<button type="button" class="tvx-chip${calScope === id ? ' on' : ''}" data-calscope="${id}">${label}</button>`;
+    calPop.innerHTML = `<div class="tvx-chips" style="padding-top:10px;">${chip('one', mktEsc(t))}${chip('all', 'Đang giữ + theo dõi')}</div>`
+      + mktCalendarHtml(items, nwFmtDay.format(new Date()))
+      + (missing.length ? `<div class="tvx-empty">Chưa có dữ liệu sự kiện: ${mktEsc(missing.join(', '))}</div>` : '');
+  };
+  const closeCal = () => { calOpen = false; calPop.hidden = true; };
 
   // ── Cột phải: Danh sách theo dõi kiểu TradingView ──
   const fmtPx = v => (v == null ? '—' : mktFmtNum(v, Math.abs(v) >= 100 ? 0 : 2));
@@ -5956,6 +6225,13 @@ async function renderMktChart(content, t) {
       return;
     }
     if (b.dataset.act === 'toggle-wl') { mktToggleWatchlist(t); return; }
+    if (b.dataset.act === 'cal') { calOpen = !calOpen; if (calOpen) { popOpen = false; cmpOpen = false; } renderBar(); renderPop(); renderCmpPop(); renderCalPop(); return; }
+    if (b.dataset.calscope) { calScope = b.dataset.calscope; renderCalPop(); return; }
+    if (b.dataset.cal) {
+      if (b.dataset.cal !== t) { mktSetTicker(b.dataset.cal); renderMktStock(document.getElementById('mktBody')); }
+      return;
+    }
+    if (b.dataset.act === 'ind' || b.dataset.act === 'cmp') closeCal();
     if (b.dataset.act === 'ind') { popOpen = !popOpen; if (popOpen) cmpOpen = false; renderBar(); renderPop(); renderCmpPop(); return; }
     if (b.dataset.act === 'cmp') { cmpOpen = !cmpOpen; if (cmpOpen) popOpen = false; renderBar(); renderPop(); renderCmpPop(); return; }
     if (b.dataset.act === 'ctype') { cp.chartType = cp.chartType === 'line' ? 'candles' : 'line'; touch(); return; }
@@ -6049,6 +6325,9 @@ async function renderMktChart(content, t) {
     }
     if (cmpOpen && !cmpPop.contains(ev.target) && !(ev.target.closest && ev.target.closest('[data-act="cmp"]'))) {
       cmpOpen = false; renderBar(); renderCmpPop();
+    }
+    if (calOpen && !calPop.contains(ev.target) && !(ev.target.closest && ev.target.closest('[data-act="cal"]'))) {
+      closeCal(); renderBar();
     }
     if (cpickEl && !cpickEl.hidden && !cpickEl.contains(ev.target)) {
       cpickEl.hidden = true;
@@ -6213,19 +6492,21 @@ async function renderMktChart(content, t) {
       }
     }
 
-    // Dấu mốc D (cổ tức, chia tách) & E (BCTC) ở đáy vùng khối lượng kiểu TradingView
+    // Dấu mốc D (không hưởng quyền), T (trả cổ tức), H (ĐHCĐ), E (BCTC) ở đáy vùng khối lượng kiểu TradingView
+    let futureOff = 0;          // số cột cần chừa bên phải cho sự kiện sắp tới
     if (doc) {
       const nextIdx = (ds) => { if (!ds) return -1; const i = endDates.findIndex(d => d >= ds); return i; };
       const deEvents = [];
-      for (const f of (doc.fin || [])) {
-        if (f.src === 'estimated') continue;
-        const idx = nextIdx(f.seen);
-        if (idx >= 0) deEvents.push({ idx, type: 'E', title: `BCTC Q${f.q}/${f.y}`, detail: `Công bố: ${f.seen}` });
-      }
-      for (const ev of (doc.ev || [])) {
-        const ds = ev.ex || ev.rec || ev.pub;
-        const idx = nextIdx(ds);
-        if (idx >= 0) deEvents.push({ idx, type: 'D', title: ev.c === 'DIV' ? 'Cổ tức tiền mặt' : 'Chia tách / Phát hành', detail: `${ev.t || ''} (${ds})` });
+      const barTime = mktMakeTimeMap(endDates), lastEnd = endDates[nBars - 1];
+      for (const e of mktStockEvents(doc)) {
+        if (e.date < dates[0]) continue;
+        let idx = nextIdx(e.date);
+        if (idx < 0) {                                   // sau phiên cuối: đặt vào khoảng trống bên phải (trong 120 ngày)
+          if (Date.parse(e.date) - Date.parse(lastEnd) > 120 * 864e5) continue;
+          idx = Math.max(nBars, Math.round(barTime.toLogical(Date.parse(e.date + 'T00:00:00Z'))));
+          futureOff = Math.max(futureOff, idx - (nBars - 1));
+        }
+        deEvents.push({ ...e, idx });
       }
       if (deEvents.length) mktAttachEventMarkers(mainSeries, chart, box, deEvents, tipEl);
     }
@@ -6369,6 +6650,10 @@ async function renderMktChart(content, t) {
     } else {
       const visBars = from ? dates.filter(d => d >= from).length : dates.length;
       if (from && from > dates[0] && visBars >= 8) chart.timeScale().setVisibleRange({ from, to: last }); else chart.timeScale().fitContent();
+      if (futureOff) {
+        const off = Math.min(futureOff, Math.max(8, Math.round(visBars * 0.25)));
+        chart.timeScale().setVisibleLogicalRange({ from: nBars - Math.max(visBars, 8) - 0.5, to: nBars - 1 + off + 6 });
+      }
     }
     let pressed = false, lastWheel = 0;
     box.addEventListener('mousedown', () => { pressed = true; });
@@ -6471,7 +6756,7 @@ async function renderMktChart(content, t) {
 }
 
 
-// ── ĐIỀU HƯỚNG TRANG (Danh mục / Tin tức / Số liệu / Phân tích / Thị trường) ──
+// ── ĐIỀU HƯỚNG TRANG (Danh mục / Thị trường / Tin tức / Số liệu / Phân tích) ──
 function initPageTabs() {
   const tabs = document.getElementById('pageTabs');
   if (!tabs || tabs.dataset.wired) return; // chỉ gắn sự kiện 1 lần

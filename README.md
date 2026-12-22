@@ -139,6 +139,8 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
   sao cho Π(1 + r) ≈ s (sai ≤ 5%); số cp nhân đúng tỷ lệ **từ ngày `ex`** rồi chốt về vốn góp thật ở cuối quý. Không ghép được thì áp từ cuối quý. Nhờ vậy vốn hoá, P/E, P/B không nhảy bậc đầu quý sau.
 - **Không suy đoán khi thiếu sự kiện** (mã chưa từng tải được `ev`; `meta.ev_status = "missing"`): `dy_events` rỗng, `val.dy = null`, số cổ phiếu áp từ cuối quý có vốn góp mới.
   (Trước đây có đường dự phòng suy ngày không hưởng quyền từ bước nhảy giá và khoản cổ tức đã chi trên BCTC; đã bỏ vì chỉ là xấp xỉ.)
+- **ĐHCĐ** (`mt` trong file mã): cùng endpoint với `eventCode=AGME|EGME`, tải riêng nên hỏng không ảnh hưởng cổ tức/giá. Biểu đồ đánh dấu **D** (không hưởng quyền), **T** (trả cổ tức tiền), **H** (ĐHCĐ), **E** (BCTC quý), kể cả sự kiện sắp tới; nút **Lịch** gom theo ngày cho 1 mã hoặc mọi mã đang giữ + theo dõi.
+- **So sánh** (`ann` trong file mã = số liệu năm lấy từ cùng phản hồi BCTC; thiếu thì dùng `data/companies.json`): ROE, ROA, CAGR 5 năm, biên gộp/ròng, D/E (nợ vay / vốn chủ), P/E, P/B.
 - **Đối chiếu sự kiện ↔ giá điều chỉnh** (`meta.ev_check`, in ở log từng mã, hiện thành ghi chú dưới biểu đồ nếu có lệch): với mỗi đợt cổ tức/phát hành đủ lớn (≥ 0,3%) kiểm giá điều chỉnh của VNDirect có nhảy bậc quanh `ex` (± 2 phiên) không,
   và ngược lại mỗi bước nhảy của hệ số điều chỉnh có sự kiện giải thích không. Chỉ để kiểm, không sinh dữ liệu.
 - **Biểu đồ** (`index.html`, giao diện tối kiểu TradingView; thư viện `lightweight-charts`): một thanh trên gọn (chọn chu kỳ nến + nút **Chỉ báo**),
@@ -155,7 +157,7 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
 
 ## Tab Tin tức (workflow riêng)
 
-Tab **Tin tức** (ngay sau Danh mục) hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
+Thứ tự tab: Danh mục → Thị trường → Tin tức → Số liệu → Phân tích. Tab **Tin tức** hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
 ("Update News") tạo ra — độc lập với workflow chính ở trên.
 
 ```
@@ -203,7 +205,7 @@ update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/over
 
 ## Tab Thị trường
 
-Tab **Thị trường** có bốn sub-tab: **Cổ phiếu** (Hồ sơ doanh nghiệp + Biểu đồ kỹ thuật / định giá theo ngày của 1 mã), **Vĩ mô & hàng hoá** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi), **Thành phần chỉ số** (các rổ VN30, VN100…) và **Danh sách theo dõi** (mã cá nhân + đồng bộ Worker, đặt cuối). Mở lại đúng sub-tab đã xem lần gần nhất.
+Tab **Thị trường** có năm sub-tab (**So sánh** đứng thứ ba): **Cổ phiếu** (Hồ sơ doanh nghiệp + Biểu đồ kỹ thuật / định giá theo ngày của 1 mã), **Vĩ mô & hàng hoá** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi), **Thành phần chỉ số** (các rổ VN30, VN100…) và **Danh sách theo dõi** (mã cá nhân + đồng bộ Worker, đặt cuối). Mở lại đúng sub-tab đã xem lần gần nhất.
 
 ### Kiến trúc & file mới
 
