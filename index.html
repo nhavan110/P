@@ -3977,7 +3977,7 @@ function fcLatestFinMap(doc) {
     if (!r || !r.y || !r.q) continue;
     const k = `${r.y}-${r.q}`;
     const prev = m.get(k);
-    if (!prev || String(r.seen || '') >= String(prev.seen || '')) m.set(k, r);
+    if (!prev || String(r.seen || '') >= String(prev.seen || '')) m.set(k, (!(r.cap > 0) && prev?.cap > 0) ? { ...r, cap: prev.cap } : r);
   }
   return m;
 }
@@ -4024,6 +4024,30 @@ function fcFreeIssueFactorByYear(evList) {
     map.set(y, (map.get(y) || 1) * (1 + Number(e.r)));
   }
   return map;
+}
+
+function fcQEnd(y, q) { return `${y}-${['03-31', '06-30', '09-30', '12-31'][q - 1]}`; }
+
+// Với mỗi quý: hệ số của các đợt thưởng/chia tách đã qua GDKHQ (≤ cuối quý) nhưng vốn góp trong BCTC quý đó CHƯA ghi nhận
+function fcUnbookedFree(finMap, freeEvs) {
+  const rows = Array.from(finMap.values()).filter(r => r.cap > 0).sort((a, b) => (a.y - b.y) || (a.q - b.q));
+  const out = new Map();
+  let pending = [], prev = null;
+  for (const r of rows) {
+    if (prev) {
+      const prevEnd = fcQEnd(prev.y, prev.q), end = fcQEnd(r.y, r.q);
+      pending = pending.concat(freeEvs.filter(e => e.ex > prevEnd && e.ex <= end));
+      let ratio = r.cap / prev.cap;
+      pending = pending.filter(e => {
+        if (ratio >= 1 + 0.7 * e.r) { ratio /= 1 + e.r; return false; }
+        const d = (Date.parse(end) - Date.parse(e.ex)) / 864e5;
+        return d < 200; // quá 2 quý mà không khớp → coi như đã nằm trong vốn góp
+      });
+    }
+    out.set(`${r.y}-${r.q}`, { f: pending.reduce((s, e) => s * (1 + e.r), 1), evs: pending.slice() });
+    prev = r;
+  }
+  return out;
 }
 
 function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
@@ -4156,6 +4180,20 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     sharesSource = 'Nhập tay';
   }
 
+  // Đợt thưởng/chia tách đã có ngày GDKHQ (bỏ dòng trùng) và phần vốn góp BCTC chưa ghi nhận theo từng quý
+  const freeSeen = new Set();
+  const freeEvs = evList.filter(e => {
+    if (e.c !== 'ISS' || fcClassifyEvent(e) !== 'free' || !e.ex || !(e.r > 0)) return false;
+    if ((ov.events?.[e.id]?.enabled) === false) return false;
+    const k = `${e.ex}|${e.r}`;
+    if (freeSeen.has(k)) return false;
+    freeSeen.add(k);
+    return true;
+  }).map(e => ({ id: e.id, ex: e.ex, r: Number(e.r) })).sort((a, b) => a.ex.localeCompare(b.ex));
+  const unbooked = fcUnbookedFree(finMap, freeEvs);
+  const baseKey = lastActRow?.cap > 0 ? `${planYear}-${lastActQ}` : `${planYear - 1}-4`;
+  const pendingIds = new Set((unbooked.get(baseKey)?.evs || []).map(e => e.id));
+
   // Sự kiện vốn trong năm kế hoạch
   const ev2026 = evList
     .filter(e => {
@@ -4166,11 +4204,12 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     .map(e => {
       const kind = fcClassifyEvent(e);
       const qNum = e.ex ? Math.min(4, Math.max(1, Math.ceil(Number(e.ex.slice(5, 7)) / 3))) : 4;
-      const inActBctc = !!(e.ex && lastActEnd && e.ex <= lastActEnd);
+      const inActBctc = !!(e.ex && lastActEnd && e.ex <= lastActEnd) && !pendingIds.has(e.id);
       const inPx = !!(e.ex && lastPxDate && e.ex <= lastPxDate);
       const evOv = (ov.events && ov.events[e.id]) || {};
-      const enabled = evOv.enabled !== undefined ? !!evOv.enabled : true;
       const issuePrice = evOv.price != null && evOv.price !== '' ? Number(evOv.price) : null;
+      // Mặc định KHÔNG tính đợt thưởng chưa có ngày GDKHQ (có thể chỉ là kế hoạch ĐHCĐ, đã đổi tỷ lệ)
+      const enabled = evOv.enabled !== undefined ? !!evOv.enabled : !(kind === 'free' && !e.ex);
       return { ...e, kind, qNum, inActBctc, inPx, enabled, issuePrice };
     })
     .sort((a, b) => String(a.ex || a.pub || '9999').localeCompare(String(b.ex || b.pub || '9999')));
@@ -4189,7 +4228,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     }
     if (!e.inActBctc && e.r > 0) {
       if (e.kind === 'free') futureFreeMul *= (1 + Number(e.r));
-      else if (e.kind === 'rights' || e.kind === 'paid') {
+      // Phát hành thu tiền chỉ cộng CP khi biết giá (để cộng tiền vào VCSH cùng lúc), tránh pha loãng một chiều
+      else if ((e.kind === 'rights' || e.kind === 'paid') && e.issuePrice > 0) {
         futurePaidRatio += Number(e.r);
         if (baseShares != null && e.issuePrice > 0) totalFutureProceeds += baseShares * Number(e.r) * e.issuePrice;
       }
@@ -4251,7 +4291,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     for (const e of ev2026) {
       if (e.enabled && e.kind === 'free' && e.r > 0 && e.ex && e.ex > qEnd) f *= (1 + Number(e.r));
     }
-    return f;
+    return f * (unbooked.get(`${y}-${q}`)?.f || 1);
   };
 
   // Xác định quý thực tế gần nhất làm mốc nội suy hình học đến Q4/2026 (KH)
@@ -4323,7 +4363,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     const actPbt = qs.every(r => r.pbt != null) ? qs.reduce((s, r) => s + Number(r.pbt), 0) : null;
     const actNp = qs.every(r => r.np != null) ? qs.reduce((s, r) => s + Number(r.np), 0) : null;
     let metric = null, planVal = null, actVal = null;
-    if (p.pbt > 0 && actPbt != null) { metric = 'LNTT'; planVal = Number(p.pbt); actVal = actPbt; }
+    const usePbt = fcDetectPlanBasis(p, group) === 'pbt';
+    if (p.pbt > 0 && actPbt != null && (usePbt || !(p.np > 0 && actNp != null))) { metric = 'LNTT'; planVal = Number(p.pbt); actVal = actPbt; }
     else if (p.np > 0 && actNp != null) { metric = 'LNST'; planVal = Number(p.np); actVal = actNp; }
     if (!metric) continue;
     const rate = actVal / planVal;
@@ -4368,6 +4409,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}) {
     planRev, planPbt, planNpt, planNp, planEq, planMi,
     activeRatioObj, effParentRatio, effEqInc, effMiRatio,
     totalFutureProceeds, futureDivCash, autoDiv2026,
+    ytdNp: actQs.length && actQs.every(q => finMap.get(`${planYear}-${q}`).np != null) ? actQs.reduce((s, q) => s + Number(finMap.get(`${planYear}-${q}`).np), 0) : null,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
     ev2026, qCols, histPlan, nHist, kHist, probHistRaw, probHistSmooth,
     backtest, btMedAbsErr,
@@ -4514,6 +4556,8 @@ async function renderMktForecast(content, t) {
         </div>
       </div>
 
+      ${a.lastActQ > 0 && a.lastActQ < 4 && a.planNp != null && a.ytdNp != null && a.ytdNp > a.planNp ? `<p class="fc-note fc-amber">⚠ LNST mẹ luỹ kế ${a.lastActQ} quý (${fcFmtB(a.ytdNp, 0)} tỷ) đã vượt mức KH quy đổi (${fcFmtB(a.planNp, 0)} tỷ): P/E cuối ${a.planYear} đang cao giả tạo. Nhập ${basisLbl} ước tính của bạn vào ô kế hoạch để tính lại.</p>` : ''}
+
       <div class="table-panel" style="margin-bottom:14px;">
         <div class="table-title"><span>1. Bảng lịch sử theo năm &amp; Kế hoạch ${a.planYear}</span><span class="table-hint">Đơn vị: tỷ đồng</span></div>
         <div class="table-scroll">
@@ -4583,7 +4627,10 @@ async function renderMktForecast(content, t) {
                 const isPaid = (e.kind === 'rights' || e.kind === 'paid');
                 const kLbl = e.kind === 'free' ? 'Thưởng / CP' : e.kind === 'rights' ? 'Quyền mua' : e.kind === 'paid' ? 'ESOP / Riêng lẻ' : 'Cổ tức tiền';
                 const ratioStr = e.c === 'DIV' ? (e.vps != null ? `${mktFmtNum(e.vps, 0)} đ` : '—') : (e.r != null ? `${(e.r * 100).toFixed(2)}%` : '—');
-                const st = e.inActBctc ? '<span class="fc-tag act">Đã vào BCTC</span>' : '<span class="fc-tag est">Dự kiến</span>';
+                const st = e.inActBctc ? '<span class="fc-tag act">Đã vào BCTC</span>'
+                  : (e.kind === 'free' && !e.ex && !e.enabled) ? '<span class="fc-tag warn">Chưa có ngày, chưa tính</span>'
+                  : (isPaid && !(e.issuePrice > 0)) ? '<span class="fc-tag warn">Nhập giá để tính</span>'
+                  : '<span class="fc-tag est">Dự kiến</span>';
                 return `<tr>
                   <td style="text-align:center;"><input type="checkbox" data-ev-ck="${mktEsc(e.id)}"${e.enabled ? ' checked' : ''}></td>
                   <td>${mktEsc(e.ex || 'Chưa có ngày')}</td>
@@ -4597,7 +4644,7 @@ async function renderMktForecast(content, t) {
             </tbody>
           </table>
         </div>
-        <p class="fc-note">Với đợt quyền mua / ESOP / riêng lẻ chưa vào BCTC: nhập “Giá phát hành” để tự động cộng tiền thu vào VCSH ${a.planYear} (KH) và điều chỉnh giá lý thuyết (với quyền mua chưa qua ngày GDKHQ).</p>
+        <p class="fc-note">Với đợt quyền mua / ESOP / riêng lẻ chưa vào BCTC: nhập “Giá phát hành” để tính thêm cổ phiếu, cộng tiền thu vào VCSH ${a.planYear} (KH) và điều chỉnh giá lý thuyết (với quyền mua chưa qua ngày GDKHQ).</p>
       </div>` : ''}
 
       <div class="mkt-grid two">
