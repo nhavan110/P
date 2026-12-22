@@ -1,0 +1,20 @@
+{
+ "PNJ": {
+  "np_ty": -6271,
+  "basis": "news",
+  "note": "Kế hoạch 2026 điều chỉnh sang lỗ sau thuế 6.271 tỷ (dự phòng thu đổi). Riêng lẻ tối đa 550 triệu cp, khoảng 8.000 tỷ, dự kiến Q4/2026 đến 2027 nên chưa cộng vào 2026.",
+  "sources": [
+   "https://doanhnhan.baophapluat.vn/ke-hoach-lo-ky-luc-6-271-ty-dong-keo-giam-gia-tri-so-sach-go-nut-that-gia-cho-thuong-vu-huy-dong-8-000-ty-dong-cua-pnj.html",
+   "https://baodautu.vn/pnj-trinh-co-dong-phat-hanh-rieng-le-550-trieu-co-phieu-nhu-cau-von-8000-ty-dong-d728192.html"
+  ],
+  "events": {
+   "6abda762c5919c63307d573c": {
+    "price": 14545,
+    "in_year": false,
+    "basis": "news"
+   }
+  },
+  "updated": "2026-12-22",
+  "last_q": "2026Q3"
+ }
+}
