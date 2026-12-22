@@ -86,8 +86,9 @@ class GeminiRouter:
         w = (61 - (now - q[0])) if len(q) >= self.limits[m][0] else 0
         return max(w, self.cool.get(m, 0) - now, 0)
 
-    def _pick(self, exclude):
+    def _pick(self, exclude, avoid=()):
         alive = [m for m in self.chain if self.usable(m) and m not in exclude]
+        alive = [m for m in alive if m not in avoid] or alive   # ưu tiên model chưa dính 429 trong lệnh gọi này
         if not alive: return None, 0
         waits = {m: self._rpm_wait(m) for m in alive}
         for m in alive:                                      # mạnh -> yếu: lấy model mạnh nhất chờ được trong MAX_WAIT_SEC
@@ -123,6 +124,7 @@ class GeminiRouter:
         """True = đã xử lý, thử lại (có thể ở model khác); False = lỗi không xử lý được (vd key sai) -> dừng."""
         code, msg = getattr(e, "code", None), str(e)
         self._ev(m, False, tag, f"{code}: {msg[:300]}")
+        print(f"  ! {m} lỗi {code}: {msg[:300]}")
         if code == 404: self._kill(m, "404 - model không tồn tại (kiểm tra tên model)"); return True
         if code == 429:
             if re.search(r"PerDay|per day|daily|limit: 0", msg, re.I):
@@ -145,20 +147,23 @@ class GeminiRouter:
         if not api_key(): raise RuntimeError("Chưa có GEMINI_API_KEY — bỏ qua Gemini")
         try: from google.genai import errors
         except ImportError as e: raise RuntimeError(f"Chưa cài google-genai: {e}")
-        exclude = set()
+        exclude, limited = set(), set()
         for _ in range(MAX_ATTEMPTS_PER_CALL):
-            m, wait = self._pick(exclude)
+            m, wait = self._pick(exclude, limited)
             if m is None: raise RuntimeError("Không còn model nào dùng được lúc này. " + self.brief())
             if wait > 0.5: print(f"  … đợi {wait:.0f}s để dùng {m}"); time.sleep(wait)
             self._count(m); t0 = time.time()
             try:
                 resp = self._generate(m, contents, schema, temperature, max_output_tokens, thinking)
             except errors.APIError as e:
-                if self._on_error(m, e, tag): continue
+                if self._on_error(m, e, tag):
+                    if getattr(e, "code", None) == 429: limited.add(m)
+                    continue
                 self.fatal = f"Gemini lỗi không xử lý được ({getattr(e, 'code', '?')}): {str(e)[:200]}"
                 raise RuntimeError(self.fatal) from e
             except Exception as e:                           # lỗi mạng / SDK: bỏ model này cho lệnh gọi này, thử model kế
                 self._ev(m, False, tag, f"{type(e).__name__}: {str(e)[:200]}")
+                print(f"  ! {m} {type(e).__name__}: {str(e)[:200]}")
                 exclude.add(m); continue
             try:
                 data = parse_json_response(resp) if schema is not None else (resp.text or "")
@@ -167,7 +172,9 @@ class GeminiRouter:
             except Exception as ex:
                 data, ok, why = None, False, f"output hỏng: {type(ex).__name__}: {str(ex)[:100]}"
             self._ev(m, ok, tag, why, resp, time.time() - t0)
-            if not ok: exclude.add(m); continue
+            if not ok:
+                print(f"  ! {m}: {why}")
+                exclude.add(m); continue
             self.err_n[m] = 0
             return data, m
         raise RuntimeError(f"Đã thử {MAX_ATTEMPTS_PER_CALL} request mà không có kết quả hợp lệ. " + self.brief())
