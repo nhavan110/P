@@ -35,7 +35,14 @@ function fcTrailingZeros(numB) {
 }
 
 // Tự nhận diện công ty công bố kế hoạch theo LNTT hay LNST dựa trên số VNDirect
-function fcDetectPlanBasis(plan2026, group) {
+// Độ phân tán tương đối của tỷ lệ LNST mẹ / chỉ tiêu: càng nhỏ thì LNST mẹ càng bám sát chỉ tiêu đó
+function fcSpread(ratio) {
+  const v = (ratio?.rows || []).map(x => x.v);
+  const med = fcMedian(v);
+  return v.length >= 2 && med > 0 ? fcMedian(v.map(x => Math.abs(x - med))) / med : Infinity;
+}
+
+function fcDetectPlanBasis(plan2026, group, ratios) {
   if (!plan2026) return group === 'enterprise' ? 'np' : 'pbt';
   const pbt = Number(plan2026.pbt) || 0;
   const np = Number(plan2026.np) || 0;
@@ -48,7 +55,9 @@ function fcDetectPlanBasis(plan2026, group) {
   const zPbt = fcTrailingZeros(pbt / 1e9);
   const zNp = fcTrailingZeros(np / 1e9);
   if (zNp > zPbt) return 'np';
-  return 'pbt';
+  if (zPbt > zNp) return 'pbt';
+  // Hai số tròn như nhau (vd MWG 9.200 và 11.500 = 9.200/0,8): chọn chỉ tiêu mà LNST mẹ lịch sử bám sát hơn
+  return fcSpread(ratios?.npToNpt) <= fcSpread(ratios?.npToPbt) ? 'np' : 'pbt';
 }
 
 // Nội suy hình học đúng theo mẫu Excel: start * ((end / start) ^ (step / totalSteps))
@@ -337,7 +346,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const futureDivCash = (hasExplicitDiv && baseShares != null) ? Number(ov.planDivVps) * baseShares * futureFreeMul : 0;
 
   // Nhận diện chỉ tiêu kế hoạch công ty công bố (LNTT hay LNST)
-  const defPlanType = fcDetectPlanBasis(plan2026, group);
+  const defPlanType = fcDetectPlanBasis(plan2026, group, ratios);
   const planType = (ov.planType === 'pbt' || ov.planType === 'np') ? ov.planType : defPlanType;
   const defPlanB = plan2026 ? (planType === 'pbt' ? (plan2026.pbt ? plan2026.pbt / 1e9 : null) : (plan2026.np ? plan2026.np / 1e9 : null)) : null;
   const planB = (ov.planB != null && ov.planB !== '') ? Number(ov.planB) : defPlanB;
@@ -427,7 +436,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   let planWarn = null;
   if (lastActQ > 0 && lastActQ < 4 && planNp != null) {
     const ytd = [1, 2, 3].slice(0, lastActQ).reduce((t, q) => t + (Number(finMap.get(`${planYear}-${q}`)?.np) || 0), 0);
-    if (planNp > 0 && (ytd > planNp || ytd < planNp * lastActQ / 4 * 0.5)) {
+    if (planNp > 0 && (ytd >= planNp * 0.95 || ytd < planNp * lastActQ / 4 * 0.5)) {
       planWarn = `Lãi ${lastActQ * 3} tháng ${fcFmtB(ytd, 0)} tỷ so với kế hoạch cả năm quy đổi ${fcFmtB(planNp, 0)} tỷ, P/E theo kế hoạch không đáng tin.`;
     }
   }
@@ -512,7 +521,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     const actPbt = qs.every(r => r.pbt != null) ? qs.reduce((s, r) => s + Number(r.pbt), 0) : null;
     const actNp = qs.every(r => r.np != null) ? qs.reduce((s, r) => s + Number(r.np), 0) : null;
     let metric = null, planVal = null, actVal = null;
-    const usePbt = fcDetectPlanBasis(p, group) === 'pbt';
+    const usePbt = fcDetectPlanBasis(p, group, ratios) === 'pbt';
     if (p.pbt > 0 && actPbt != null && (usePbt || !(p.np > 0 && actNp != null))) { metric = 'LNTT'; planVal = Number(p.pbt); actVal = actPbt; }
     else if (p.np > 0 && actNp != null) { metric = 'LNST'; planVal = Number(p.np); actVal = actNp; }
     if (!metric) continue;
@@ -537,7 +546,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     if (!q4 || !pQ4 || q4.eq == null || pQ4.eq == null) continue;
     const prior = fcCalcRatios(finMap, evList, y, 6);
     if (prior.eqInc.n < 2 || prior.eqInc.val == null) continue;
-    const basis = fcDetectPlanBasis(p, group);
+    const basis = fcDetectPlanBasis(p, group, prior);
     let npPlanY = null;
     if (basis === 'pbt' && p?.pbt > 0 && prior.npToPbt.val != null) npPlanY = Number(p.pbt) * prior.npToPbt.val;
     else if (p?.np > 0 && prior.npToNpt.val != null) npPlanY = Number(p.np) * prior.npToNpt.val;
