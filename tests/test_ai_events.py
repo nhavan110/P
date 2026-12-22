@@ -27,14 +27,19 @@ class Fake:
     n = 0
     def call(self, *a, **k):
         Fake.n += 1
-        return json.dumps({"verdicts": {"e1": {**ok, "action": "duplicate", "dup_of": "e2"}}}), "fake"
+        v = {"verdicts": {"e1": {**ok, "action": "duplicate", "dup_of": "e2"}}}
+        return json.dumps({"tickers": {"AAA": v, "BBB": v}}), "fake"
 
 with tempfile.TemporaryDirectory() as d:
     d = Path(d); stocks = d / "stocks"; stocks.mkdir()
     (stocks / "AAA.json").write_text(json.dumps({"ev": EV}), encoding="utf-8")
+    (stocks / "BBB.json").write_text(json.dumps({"ev": EV}), encoding="utf-8")
+    before = (stocks / "AAA.json").read_text(encoding="utf-8")
     for _ in range(2):
-        A.run(Fake(), date(2026, 12, 22), stocks, d / "v.json")
-    assert Fake.n == 1                                                                # lần 2 dùng bản đã lưu
-    A.run(None, date(2026, 12, 23), stocks, d / "v.json")                             # mất key vẫn giữ kết quả
-    assert dropped(json.loads((stocks / "AAA.json").read_text(encoding="utf-8"))["ev"]) == {"old": "new", "e1": "e2"}
+        A.ask(Fake(), date(2026, 12, 22), stocks, d / "v.json")
+    assert Fake.n == 1                                                                # 2 mã = 1 request; lần 2 dùng bản đã lưu
+    assert (stocks / "AAA.json").read_text(encoding="utf-8") == before                # hỏi AI không sửa data/stocks
+    A.apply(stocks, d / "v.json")
+    for t in ("AAA", "BBB"):
+        assert dropped(json.loads((stocks / f"{t}.json").read_text(encoding="utf-8"))["ev"]) == {"old": "new", "e1": "e2"}
 print("ALL AI EVENTS TESTS PASSED")
