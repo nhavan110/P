@@ -380,7 +380,19 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const planRev = plan2026?.rev || null;
   const planPbt = planType === 'pbt' ? (planB != null ? planB * 1e9 : null) : (plan2026?.pbt || null);
   const planNpt = planType === 'np' ? (planB != null ? planB * 1e9 : null) : (plan2026?.np || null);
-  const planNp = (planB != null && effParentRatio != null) ? (planB * 1e9 * effParentRatio) : null;
+  // Cơ cấu sở hữu đổi giữa năm KH (từ Q2 trở đi): tỷ lệ mới chỉ áp cho phần kế hoạch còn lại, các quý trước mốc lấy số thực tế
+  let preQs = [];
+  if (ratios.shifted) {
+    const [, sq, sy] = ratios.shiftLabel.match(/Q(\d)\/(\d+)/).map(Number);
+    if (sy === planYear) preQs = actQs.filter(q => q < sq);
+  }
+  const sumPre = k => preQs.every(q => finMap.get(`${planYear}-${q}`)[k] != null)
+    ? preQs.reduce((s, q) => s + Number(finMap.get(`${planYear}-${q}`)[k]), 0) : null;
+  const preBase = sumPre(planType === 'pbt' ? 'pbt' : 'npt');
+  const preNp = sumPre('np');
+  const splitPlan = preQs.length > 0 && preBase != null && preNp != null;
+  const planNp = (planB != null && effParentRatio != null)
+    ? (splitPlan ? preNp + (planB * 1e9 - preBase) * effParentRatio : planB * 1e9 * effParentRatio) : null;
   const planEq = eqFrom(planNp);
   const planMi = (planEq != null && effMiRatio != null) ? (planEq * effMiRatio) : null;
 
@@ -439,14 +451,18 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
 
   // Cảnh báo kế hoạch lệch xa thực tế (quý còn lại bị ép âm hoặc tăng đột biến)
   let planWarn = null;
+  let planExceeded = false;
   if (lastActQ > 0 && lastActQ < 4 && planNp != null) {
     const ytd = [1, 2, 3].slice(0, lastActQ).reduce((t, q) => t + (Number(finMap.get(`${planYear}-${q}`)?.np) || 0), 0);
-    if (planNp > 0 && (ytd >= planNp * 0.95 || ytd < planNp * lastActQ / 4 * 0.5)) {
+    planExceeded = planNp > 0 && ytd >= planNp * 0.95;
+    if (planNp > 0 && (planExceeded || ytd < planNp * lastActQ / 4 * 0.5)) {
       planWarn = `Lãi ${lastActQ * 3} tháng ${fcFmtB(ytd, 0)} tỷ so với kế hoạch cả năm quy đổi ${fcFmtB(planNp, 0)} tỷ, P/E theo kế hoạch không đáng tin.`;
     }
   }
 
-  const q4Def = (aiNp != null && (ai.basis === 'news' || planWarn)) ? 'ai' : 'plan';
+  // Lãi đã đạt ≥ 95% kế hoạch mà không có số AI: kế hoạch không còn dùng được cho quý cuối → theo đà
+  const q4Def = (aiNp != null && (ai.basis === 'news' || planWarn)) ? 'ai'
+    : (planExceeded && trend('ttm') != null) ? 'geo' : 'plan';
   const q4 = {};
   const pick = (col, k, isQ4) => {
     const c = ov.cols?.[col];
@@ -575,7 +591,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     planYear, group, groupMeta: fcGroupMeta(group),
     ratios, annual, plan2026, defPlanType, planType, planB, defPlanB,
     planRev, planPbt, planNpt, planNp, planEq, planMi, anchored, ytdNp, divVps,
-    activeRatioObj, effParentRatio, effEqInc, effMiRatio,
+    activeRatioObj, effParentRatio, effEqInc, effMiRatio, splitPlan,
     totalFutureProceeds, futureDivCash, autoDiv2026,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
     ev2026, qCols, planWarn,
@@ -763,7 +779,7 @@ async function renderMktForecast(content, t) {
           </table>
         </div>
         <p class="fc-note">
-          <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).
+          <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).${a.splitPlan ? ` Cơ cấu sở hữu đổi giữa năm: tỷ lệ này chỉ áp cho phần kế hoạch còn lại từ ${mktEsc(a.ratios.shiftLabel)}, các quý trước lấy LNST mẹ thực tế.` : ''}
           <b>VCSH ${a.planYear} (KH)</b> = ${a.anchored ? `VCSH Q${a.lastActQ}/${a.planYear} + (LNST mẹ cả năm − lãi ${a.lastActQ * 3} tháng) × tỷ lệ cộng vào VCSH` : `VCSH ${a.planYear - 1} + tỷ lệ tăng VCSH × LNST mẹ`} + tiền phát hành dự kiến − cổ tức tiền chưa ghi sổ.
           ${a.ratios.shifted && a.activeRatioObj.n < 2 ? '<br><span class="fc-amber">Tỷ lệ LNST mẹ mới chỉ dựa trên 1 quý sau khi đổi cấu trúc, nên đọc thận trọng.</span>' : ''}
         </p>
