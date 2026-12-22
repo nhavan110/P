@@ -942,6 +942,22 @@
   button.ai-tk{cursor:pointer; font-family:inherit;}
   button.ai-tk:hover{border-color:var(--primary);}
   @media (pointer:coarse){ button.ai-tk{min-height:34px; min-width:48px;} }
+  /* Tối ưu hiển thị từng tab trên màn hẹp / cảm ứng */
+  @media (max-width:599px){
+    .chart-controls{display:grid; grid-auto-flow:column; grid-template-columns:minmax(0,1.5fr); grid-auto-columns:minmax(0,1fr);}
+    .chart-controls select{width:100%; min-width:0;}
+    .stk-bar #stkTickerInp{flex:1; min-width:0;}
+    .stk-seg{width:100%; margin-left:0;}
+    .stk-seg > *{flex:1;}
+    .mkt-pills{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+    .mkt-pills > *{flex:none;}
+  }
+  @media (pointer:coarse){
+    .nw-chip{min-height:38px;}
+    .nw-tk{min-height:30px; min-width:44px;}
+    .co-open,.co-toggle{min-height:36px;}
+    .co-toggle{margin-top:2px;}
+  }
 </style>
 </head>
 <body>
@@ -1062,7 +1078,7 @@ function render(json) {
   setTableStockCodes(json.stock_codes ?? []);
   const pos = json.positions ?? { as_of_date: null, items: [] };
 
-  PORTFOLIO_UPDATED_TEXT = 'Cập nhật lúc ' + (s.last_updated || '—');
+  PORTFOLIO_UPDATED_TEXT = 'Cập nhật lúc ' + String(s.last_updated || '—').replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/, '$4 ngày $3/$2/$1');
   document.getElementById('updated').textContent = PORTFOLIO_UPDATED_TEXT;
 
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
@@ -1227,7 +1243,7 @@ function fmtPctPlain(n) {
 // cũng không bị kéo giãn thừa thãi, và tổng bảng luôn vừa khít khung (không
 // cần cuộn ngang).
 const TABLE_COLS_HEAD = [
-  { key: 'date',         label: 'date',    title: '',              cls: '',        w: 10, fmt: v => fmtDate(v) },
+  { key: 'date',         label: 'Ngày',    title: '',              cls: '',        w: 10, fmt: v => fmtDate(v) },
 ];
 const TABLE_COLS_TAIL = [
   { key: 'VNINDEX',      label: 'VNINDEX', title: '',              cls: 'g-vni',    w: 8,  fmt: v => fmtNum(v, 2) },
@@ -3438,6 +3454,11 @@ function renderMarketRoot() {
   }
 
   wrap.innerHTML = `${subHtml}${statusHtml}<div id="mktBody"></div>`;
+  // Thanh tab cuộn ngang trên điện thoại: giữ tab đang chọn trong tầm nhìn
+  requestAnimationFrame(() => {
+    const on = wrap.querySelector('.mkt-subtabs .active');
+    if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - (on.parentElement.clientWidth - on.offsetWidth) / 2;
+  });
   wrap.querySelectorAll('.mkt-subtab').forEach(b => {
     b.addEventListener('click', () => mktSetSubTab(b.dataset.msub));
   });
@@ -3607,7 +3628,7 @@ async function renderMktDetail(content, t) {
       data = { profile, personnel, forecast, details, shareholder, relationship };
       mktState.detailCache[t] = data;
     } catch (e) {
-      content.innerHTML = `<div class="empty">Không tải được dữ liệu mã <b>${mktEsc(t)}</b>: ${mktEsc(e.message)}</div>`;
+      content.innerHTML = `<div class="empty">Chưa tải được dữ liệu mã <b>${mktEsc(t)}</b>. Kiểm tra kết nối mạng rồi bấm “Xem” để thử lại.<br><small>Chi tiết lỗi: ${mktEsc(e.message)}</small></div>`;
       return;
     }
   }
@@ -3736,7 +3757,7 @@ function renderMktBaskets(body) {
         <span>Rổ chỉ số ${mktEsc(mktState.basketName)} (${rows.length} mã)</span>
         <span class="table-hint">Cập nhật: ${mktEsc(mktFmtTime(mktState.baskets.updated_at))}</span>
       </div>
-      <div class="mkt-toolbar">
+      <div class="mkt-toolbar mkt-pills">
         ${names.map(n => `<button type="button" class="mkt-subtab${mktState.basketName === n ? ' active' : ''}" data-bname="${mktEsc(n)}">${mktEsc(n)}</button>`).join('')}
       </div>
       <div class="table-scroll" style="max-height:560px;">
