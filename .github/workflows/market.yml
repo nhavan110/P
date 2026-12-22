@@ -104,6 +104,14 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python market/ai_outlook.py
 
+      - name: AI dự phóng cổ phiếu (tra tin, tối đa 6 request)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install google-genai
+          python market/ai_forecast.py
+
       - name: Commit and push updated market data
         run: |
           git config user.name "portfolio-bot"
@@ -111,6 +119,7 @@ jobs:
           # news.yml cũng ghi sổ hạn mức Gemini -> gộp bằng driver riêng để không xung đột khi rebase
           git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"
           git add data/market/ data/news/gemini_usage.json
+          [ -f data/forecast_ai.json ] && git add data/forecast_ai.json
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update market $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do
