@@ -206,8 +206,8 @@ function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
       .sort((a, b) => (a.y - b.y) || (a.q - b.q));
     const postPbt = postQs.filter(r => r.pbt > 0 && r.np != null).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.pbt) }));
     const postNpt = postQs.filter(r => r.npt > 0 && r.np != null).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.npt) }));
-    if (postPbt.length >= 2) npToPbt = { val: fcMedian(postPbt.map(x => x.v)), n: postPbt.length, unit: 'quý', rows: postPbt };
-    if (postNpt.length >= 2) npToNpt = { val: fcMedian(postNpt.map(x => x.v)), n: postNpt.length, unit: 'quý', rows: postNpt };
+    if (postPbt.length >= 1) npToPbt = { val: fcMedian(postPbt.map(x => x.v)), n: postPbt.length, unit: 'quý', rows: postPbt };
+    if (postNpt.length >= 1) npToNpt = { val: fcMedian(postNpt.map(x => x.v)), n: postNpt.length, unit: 'quý', rows: postNpt };
   }
 
   return {
@@ -340,11 +340,18 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     }
   }
 
-  // Cổ tức tiền bổ sung 2026 (nếu người dùng nhập tay; trừ thẳng vào VCSH)
-  const autoDiv2026 = ev2026.filter(e => e.kind === 'div' && String(e.t || '').includes(`${planYear}`) && e.vps > 0)
-    .reduce((s, e) => s + Number(e.vps), 0);
-  const hasExplicitDiv = ov.planDivVps != null && ov.planDivVps !== '' && Number(ov.planDivVps) > 0;
-  const futureDivCash = (hasExplicitDiv && baseShares != null) ? Number(ov.planDivVps) * baseShares * futureFreeMul : 0;
+  // Cổ tức tiền có GDKHQ sau quý BCTC gần nhất (trong năm KH) coi như chưa trừ vào VCSH; người dùng nhập thì ghi đè (kể cả 0)
+  const divSeen = new Set();
+  const autoDiv2026 = evList.filter(e => {
+    if (e.c !== 'DIV' || !(e.vps > 0) || !e.ex || !(e.ex > lastActEnd && e.ex <= `${planYear}-12-31`)) return false;
+    const k = `${e.ex}|${e.vps}`;
+    if (divSeen.has(k)) return false;
+    divSeen.add(k);
+    return true;
+  }).reduce((s, e) => s + Number(e.vps), 0);
+  const hasExplicitDiv = ov.planDivVps != null && ov.planDivVps !== '' && Number(ov.planDivVps) >= 0;
+  const divVps = hasExplicitDiv ? Number(ov.planDivVps) : autoDiv2026;
+  const futureDivCash = baseShares != null ? divVps * baseShares : 0;
 
   // Nhận diện chỉ tiêu kế hoạch công ty công bố (LNTT hay LNST)
   const defPlanType = fcDetectPlanBasis(plan2026, group, ratios);
@@ -355,7 +362,18 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   // Tỷ lệ hiệu dụng (tự động lấy MEDIAN, cho phép ghi đè)
   const activeRatioObj = planType === 'pbt' ? ratios.npToPbt : ratios.npToNpt;
   const effParentRatio = (ov.parentRatio != null && ov.parentRatio !== '') ? Number(ov.parentRatio) : activeRatioObj.val;
-  const effEqInc = (ov.eqInc != null && ov.eqInc !== '') ? Number(ov.eqInc) : ratios.eqInc.val;
+  // Neo từ VCSH quý thực tế gần nhất của năm KH; chưa có quý nào thì đi từ cuối năm trước
+  const anchored = lastActQ > 0 && lastActRow?.eq != null;
+  const ytdNp = anchored ? actQs.reduce((s, q) => s + (Number(finMap.get(`${planYear}-${q}`).np) || 0), 0) : 0;
+  const baseEq = anchored ? Number(lastActRow.eq) : (y2025?.eq ?? null);
+  const defEqInc = anchored ? 1 : (ratios.eqInc.val == null ? null : Math.min(1, Math.max(0, ratios.eqInc.val)));
+  const effEqInc = (ov.eqInc != null && ov.eqInc !== '') ? Number(ov.eqInc) : defEqInc;
+  // np = LNST mẹ cả năm. Phần lỗ trừ thẳng toàn bộ.
+  const eqFrom = np => {
+    if (np == null || baseEq == null) return null;
+    const rest = np - ytdNp;
+    return baseEq + (rest < 0 ? 1 : (effEqInc ?? 1)) * rest + totalFutureProceeds - futureDivCash;
+  };
   const effMiRatio = (ov.miRatio != null && ov.miRatio !== '') ? Number(ov.miRatio) : ratios.miRatio.val;
 
   // 2026 (Kế hoạch) — đúng công thức trong bảng Excel mẫu
@@ -363,18 +381,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const planPbt = planType === 'pbt' ? (planB != null ? planB * 1e9 : null) : (plan2026?.pbt || null);
   const planNpt = planType === 'np' ? (planB != null ? planB * 1e9 : null) : (plan2026?.np || null);
   const planNp = (planB != null && effParentRatio != null) ? (planB * 1e9 * effParentRatio) : null;
-  // Đúng công thức Excel: VCSH 2026 = VCSH 2025 + MEDIAN(%tăng VCSH/LNST mẹ) * LNST mẹ 2026 + tiền phát hành - cổ tức bổ sung.
-  // Riêng khi có đổi cấu trúc sở hữu trong năm kế hoạch (như FPT Q1/2026 thoái vốn công ty con làm VCSH hụt bậc),
-  // neo từ VCSH quý thực tế gần nhất và cộng phần quý còn lại để không bị cộng dồn lệch qua bước nhảy.
-  let planEq = null;
-  if (planNp != null && effEqInc != null) {
-    if (ratios.shifted && lastActQ > 0 && lastActQ < 4 && lastActRow?.eq != null) {
-      const remFrac = (4 - lastActQ) / 4;
-      planEq = Number(lastActRow.eq) + effEqInc * planNp * remFrac + totalFutureProceeds - futureDivCash;
-    } else if (y2025?.eq != null) {
-      planEq = y2025.eq + effEqInc * planNp + totalFutureProceeds - futureDivCash;
-    }
-  }
+  const planEq = eqFrom(planNp);
   const planMi = (planEq != null && effMiRatio != null) ? (planEq * effMiRatio) : null;
 
   // ── Bảng 2: Theo quý Q4/2025 | Q1/2026 | Q2/2026 | Q3/2026 | Q4/2026 ──
@@ -426,9 +433,6 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     if (x == null || b == null) return null;
     return (x > 0 && b > 0) ? x * Math.pow(x / b, stepsToQ4 / 3) : x + (x - b) * stepsToQ4 / 3;
   };
-  // Lỗ thì trừ thẳng toàn bộ vào VCSH, không nhân tỷ lệ giữ lại
-  const eqFrom = np => (np == null || y2025?.eq == null) ? null
-    : y2025.eq + (np < 0 ? 1 : (effEqInc ?? 1)) * np + totalFutureProceeds - futureDivCash;
   const miFrom = eq => (eq != null && effMiRatio != null) ? eq * effMiRatio : null;
   const aiNp = ai?.np_ty != null ? Number(ai.np_ty) * 1e9 : null;
   const aiT = { ttm: aiNp, eq: eqFrom(aiNp), mi: miFrom(eqFrom(aiNp)) };
@@ -499,7 +503,10 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
       const px = i >= 0 ? Number(pxR[i]) : null;
       const pe = i >= 0 ? (doc.val?.pe?.[i] ?? null) : null;
       const pb = i >= 0 ? (doc.val?.pb?.[i] ?? null) : null;
-      const raw = r.cap > 0 ? Number(r.cap) / FC_PAR : null;
+      // Số CP tại ngày lấy giá: gồm cả đợt thưởng/chia tách đã GDKHQ mà vốn góp quý đó chưa ghi nhận (khớp P/E, P/B)
+      const qEnd = fcQEnd(sp.y, sp.q);
+      const f = i >= 0 ? freeEvs.filter(e => e.ex > qEnd && e.ex <= pxD[i]).reduce((s, e) => s * (1 + e.r), unbooked.get(`${sp.y}-${sp.q}`)?.f || 1) : 1;
+      const raw = r.cap > 0 ? Number(r.cap) / FC_PAR * f : null;
       return { ...sp, kind, sh: raw, px, pxDate: i >= 0 ? pxD[i] : '', mcap: px != null && raw ? px * raw : null, eq, mi,
         bv: eq != null ? eq - (mi || 0) : null, bvps: px != null && pb ? px / pb : null, pb, ttm, eps: px != null && pe ? px / pe : null, pe, cells };
     }
@@ -553,7 +560,9 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     else if (p?.np > 0 && prior.npToNpt.val != null) npPlanY = Number(p.np) * prior.npToNpt.val;
     if (npPlanY == null) continue;
     const eq0 = Number(pQ4.eq);
-    const eqEst = eq0 + prior.eqInc.val * npPlanY;
+    const q3 = finMap.get(`${y}-3`);
+    const ytd = [1, 2, 3].reduce((s, q) => s + (Number(finMap.get(`${y}-${q}`)?.np) || 0), 0);
+    const eqEst = q3?.eq != null ? Number(q3.eq) + (npPlanY - ytd) : eq0 + Math.min(1, Math.max(0, prior.eqInc.val)) * npPlanY;
     const miEst = prior.miRatio.val != null ? eqEst * prior.miRatio.val : (Number(q4.mi) || 0);
     const bvEst = eqEst - miEst;
     const bvAct = Number(q4.eq) - (Number(q4.mi) || 0);
@@ -565,7 +574,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   return {
     planYear, group, groupMeta: fcGroupMeta(group),
     ratios, annual, plan2026, defPlanType, planType, planB, defPlanB,
-    planRev, planPbt, planNpt, planNp, planEq, planMi,
+    planRev, planPbt, planNpt, planNp, planEq, planMi, anchored, ytdNp, divVps,
     activeRatioObj, effParentRatio, effEqInc, effMiRatio,
     totalFutureProceeds, futureDivCash, autoDiv2026,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
@@ -705,7 +714,7 @@ async function renderMktForecast(content, t) {
             <input id="fcParentRatio" type="number" step="0.005" class="${isOv('parentRatio') ? 'ov' : ''}" placeholder="—" value="${a.effParentRatio != null ? a.effParentRatio.toFixed(3) : ''}">
           </div>
           <div class="fc-fld">
-            <label>% tăng VCSH / LNST mẹ <small>n=${a.ratios.eqInc.n} năm</small></label>
+            <label>${a.anchored ? '% lãi còn lại cộng vào VCSH' : '% tăng VCSH / LNST mẹ'} <small>${a.anchored ? 'mặc định 100%' : 'n=' + a.ratios.eqInc.n + ' năm'}</small></label>
             <input id="fcEqInc" type="number" step="0.01" class="${isOv('eqInc') ? 'ov' : ''}" placeholder="—" value="${a.effEqInc != null ? a.effEqInc.toFixed(3) : ''}">
           </div>
           <div class="fc-fld">
@@ -713,8 +722,8 @@ async function renderMktForecast(content, t) {
             <input id="fcMiRatio" type="number" step="0.005" class="${isOv('miRatio') ? 'ov' : ''}" placeholder="—" value="${a.effMiRatio != null ? a.effMiRatio.toFixed(3) : ''}">
           </div>
           <div class="fc-fld">
-            <label>Cổ tức tiền bổ sung (đ/cp) <small>${a.autoDiv2026 ? 'đã chia ' + a.autoDiv2026 : 'tuỳ chọn'}</small></label>
-            <input id="fcDiv" type="number" step="100" class="${isOv('planDivVps') ? 'ov' : ''}" placeholder="—" value="${isOv('planDivVps') ? ov.planDivVps : ''}">
+            <label>Cổ tức tiền chưa ghi sổ (đ/cp) <small>${a.autoDiv2026 ? 'lịch: ' + a.autoDiv2026 : 'không có'}</small></label>
+            <input id="fcDiv" type="number" step="100" class="${isOv('planDivVps') ? 'ov' : ''}" placeholder="—" value="${a.divVps || isOv('planDivVps') ? a.divVps : ''}">
           </div>
           <div class="fc-fld">
             <label>Số CP hiện hành (triệu) <small>${a.baseShares ? mktEsc(a.sharesSource) : 'thiếu'}</small></label>
@@ -747,7 +756,7 @@ async function renderMktForecast(content, t) {
               ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), fcFmtB(a.planNp, 0), 'hl')}
               ${yRow(ratioLbl, x => fcFmtPct(a.planType === 'pbt' ? (x.pbt > 0 ? x.np / x.pbt : null) : (x.npt > 0 ? x.np / x.npt : null), 1), fcFmtPct(a.effParentRatio, 1))}
               ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), fcFmtB(a.planEq, 0), 'hl')}
-              ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), fcFmtPct(a.effEqInc, 1))}
+              ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), a.anchored ? '—' : fcFmtPct(a.effEqInc, 1))}
               ${yRow('LICĐKKS', x => fcFmtB(x.mi, 0), fcFmtB(a.planMi, 0))}
               ${yRow('LICĐKKS / VCSH', x => fcFmtPct(x.eq > 0 ? x.mi / x.eq : null, 1), fcFmtPct(a.effMiRatio, 1))}
             </tbody>
@@ -755,7 +764,8 @@ async function renderMktForecast(content, t) {
         </div>
         <p class="fc-note">
           <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).
-          <b>VCSH ${a.planYear} (KH)</b> = VCSH ${a.planYear - 1} + MEDIAN(% tăng VCSH / LNST mẹ) × LNST mẹ ${a.planYear} + tiền phát hành dự kiến − cổ tức tiền bổ sung.
+          <b>VCSH ${a.planYear} (KH)</b> = ${a.anchored ? `VCSH Q${a.lastActQ}/${a.planYear} + (LNST mẹ cả năm − lãi ${a.lastActQ * 3} tháng) × tỷ lệ cộng vào VCSH` : `VCSH ${a.planYear - 1} + tỷ lệ tăng VCSH × LNST mẹ`} + tiền phát hành dự kiến − cổ tức tiền chưa ghi sổ.
+          ${a.ratios.shifted && a.activeRatioObj.n < 2 ? '<br><span class="fc-amber">Tỷ lệ LNST mẹ mới chỉ dựa trên 1 quý sau khi đổi cấu trúc, nên đọc thận trọng.</span>' : ''}
         </p>
       </div>
 
@@ -790,7 +800,7 @@ async function renderMktForecast(content, t) {
           <b>Theo đà / Nội suy</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.
           <b>Kế hoạch</b>: theo kế hoạch công ty công bố. <b>AI</b>: tra tin, không có thì ước lượng. <b>Nhập tay</b>: gõ lợi nhuận và VCSH vào ô.
           ${ai?.compare ? `<br><b>AI đánh giá:</b> ${mktEsc(ai.compare)}` : ''}</div>
-        <p class="fc-note">Quý đã có BCTC: giá, P/E, P/B lấy tại ngày công bố BCTC, số CP là số thực tại quý đó (chưa điều chỉnh chia tách). Quý chưa có: tính theo giá mới nhất và số CP sau các đợt phát hành được chọn.</p>
+        <p class="fc-note">Quý đã có BCTC: giá, P/E, P/B lấy tại ngày công bố BCTC, số CP là số tại ngày lấy giá (gồm đợt thưởng/chia tách đã GDKHQ). Quý chưa có: tính theo giá mới nhất và số CP sau các đợt phát hành được chọn.</p>
       </div>
 
       ${evRows.length ? `
