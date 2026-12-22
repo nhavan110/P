@@ -132,6 +132,20 @@ def valid_pub(key: tuple, pub: str | None, today: str) -> str | None:
     return pub if end <= pub <= min(add_days(end, PUB_MAX_LAG_DAYS), today) else None
 
 
+def _repair_zero_cap(fin: list[dict]) -> list[dict]:
+    """Sửa dữ liệu đã lưu: phiên bản sau bị ghi vốn góp 0 đè lên số đúng → bù số cũ; nếu khi đó trùng hệt bản trước thì bỏ."""
+    out, last = [], {}
+    for r in sorted((dict(x) for x in fin), key=lambda x: (x["y"], x["q"], x["seen"])):
+        prev = last.get((r["y"], r["q"]))
+        if prev is not None and prev.get("cap") and not r.get("cap"):
+            r["cap"] = prev["cap"]
+            if _vals(r) == _vals(prev):
+                continue
+        last[(r["y"], r["q"])] = r
+        out.append(r)
+    return out
+
+
 def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | None = None,
               bootstrap_lag: int = REPORT_LAG_DAYS) -> tuple[list[dict], dict]:
     """Nối số liệu quý mới lấy được (`fresh`) vào các phiên bản đã lưu (`old`).
@@ -145,7 +159,7 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
     Số liệu sửa đổi (khác phiên bản gần nhất) luôn thêm phiên bản mới với seen = hôm nay (src = 'observed').
     """
     overrides = overrides or {}
-    out = [dict(r) for r in old]
+    out = _repair_zero_cap(old)
     latest: dict[tuple, dict] = {}
     for r in out:
         key = (r["y"], r["q"])
@@ -157,6 +171,9 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
     for rec in sorted(fresh, key=lambda r: (r["y"], r["q"])):
         key = (rec["y"], rec["q"])
         prev = latest.get(key)
+        # Nguồn trả vốn góp 0/thiếu cho quý đã có số → là lỗi nguồn, giữ số cũ (không tạo phiên bản "sửa đổi" làm mất P/E, P/B)
+        if prev is not None and prev.get("cap") and not rec.get("cap"):
+            rec = {**rec, "cap": prev["cap"]}
         # Vốn góp từng bị lưu 0 (ngân hàng: bsa175 = 0) rồi nay đọc được → bù vào mọi phiên bản cũ của quý, không tính là BCTC sửa đổi
         if prev is not None and not prev.get("cap") and rec.get("cap"):
             for r in out:
