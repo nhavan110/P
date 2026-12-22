@@ -37,7 +37,7 @@ def main():
         calls += 1
         q = [{k: r.get(k) for k in ("y", "q", "np", "eq", "cap")} for r in fin]
         ev = [{k: e.get(k) for k in ("id", "t", "r", "ex")} for e in doc.get("ev", [])
-              if e.get("c") == "ISS" and str(YEAR) in f"{e.get('t')} {e.get('ex')} {e.get('pub')}"]
+              if e.get("c") == "ISS" and not e.get("dup_of") and str(YEAR) in f"{e.get('t')} {e.get('ex')} {e.get('pub')}"]
         prompt = f"""Hôm nay {today}. Mã {t} (Việt Nam). Tìm tin mới nhất về ước lãi {YEAR}, điều chỉnh kế hoạch, phát hành cổ phiếu.
 BCTC quý (VND): {json.dumps(q)}
 Sự kiện vốn: {json.dumps(ev, ensure_ascii=False)}

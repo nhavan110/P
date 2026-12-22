@@ -314,11 +314,53 @@ def merge_events(old: list[dict] | None, fresh: list[dict]) -> tuple[list[dict],
         prev = by_id.get(e["id"])
         if prev is None:
             info["added"] += 1
-        elif prev != e:
+        elif {k: v for k, v in prev.items() if k not in DUP_KEYS} != e:
             info["changed"] += 1
         by_id[e["id"]] = e
     out = sorted(by_id.values(), key=lambda e: (e.get("ex") or e.get("pub") or "", e["id"]))
-    return out, info
+    return mark_superseded(out), info
+
+
+# Nguồn hay giữ cả bản KẾ HOẠCH (chưa có ngày GDKHQ) sau khi đã có bản điều chỉnh / bản chính thức của cùng đợt phát hành.
+SUPERSEDE_DAYS = 365                                                       # bản mới phải công bố trong vòng này
+SUPERSEDE_TOL = {"free": 0.25, "esop": 0.20, "rights": 0.01, "private": 0.01}  # lệch tỷ lệ tối đa so với bản mới
+
+
+DUP_KEYS = ("dup_of", "dup_by", "dup_why", "dup_src")
+
+
+def _issue_kind(title: str) -> str | None:
+    t = (title or "").lower()
+    if re.search(r"esop|cbcnv|người lao động", t):
+        return "esop"
+    if "quyền mua" in t:
+        return "rights"
+    if "riêng lẻ" in t:
+        return "private"
+    return "free" if is_free_issue(t) else None
+
+
+def mark_superseded(events: list[dict]) -> list[dict]:
+    """Gắn `dup_of` = id bản thay thế cho dòng ISS CHƯA có ngày GDKHQ khi có bản cùng loại công bố SAU nó (≤ SUPERSEDE_DAYS),
+    tỷ lệ lệch ≤ SUPERSEDE_TOL (cổ tức bằng cổ phiếu và cổ phiếu thưởng tính cùng loại). Dòng đã có ngày GDKHQ không bao giờ bị bỏ.
+    Mỗi bản mới chỉ thay được một bản cũ. Không xoá dữ liệu; tính lại từ đầu mỗi lần chạy."""
+    out = [{k: v for k, v in e.items() if k not in DUP_KEYS} for e in events]
+    day = lambda s: datetime.strptime(s, "%Y-%m-%d")
+    used = set()
+    for old in sorted(out, key=lambda e: e.get("pub") or "", reverse=True):
+        kind, r = _issue_kind(old.get("t")), old.get("r") or 0
+        if old.get("c") != "ISS" or old.get("ex") or not old.get("pub") or r <= 0 or not kind:
+            continue
+        cands = [n for n in out
+                 if n is not old and n.get("c") == "ISS" and n["id"] not in used and not n.get("dup_of")
+                 and (n.get("r") or 0) > 0 and n.get("tk") == old.get("tk") and _issue_kind(n.get("t")) == kind and n.get("pub")
+                 and 0 < (day(n["pub"]) - day(old["pub"])).days <= SUPERSEDE_DAYS
+                 and abs(r / n["r"] - 1) <= SUPERSEDE_TOL[kind] + 1e-9]
+        if cands:
+            new = min(cands, key=lambda n: (abs(r / n["r"] - 1), n["pub"]))
+            old["dup_of"] = new["id"]
+            used.add(new["id"])
+    return out
 
 
 def is_free_issue(title: str) -> bool:
