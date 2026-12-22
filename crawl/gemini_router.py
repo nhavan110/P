@@ -116,6 +116,7 @@ class GeminiRouter:
         if thinking and not self.st["flags"].get(m, {}).get("no_thinking"):
             try: cfg["thinking_config"] = types.ThinkingConfig(thinking_level=thinking)
             except Exception: pass                           # SDK không có thinking_level -> gọi không kèm cấu hình thinking
+        if getattr(self, "tools", None): cfg["tools"] = self.tools   # vd Google Search
         return self._client.models.generate_content(model=m, contents=contents, config=types.GenerateContentConfig(**cfg))
 
     def _on_error(self, m, e, tag):
