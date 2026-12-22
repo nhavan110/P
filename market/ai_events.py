@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Lớp 2 lọc sự kiện phát hành trùng: quy tắc (stock_store.mark_superseded) chạy trước, Gemini (Google Search) phân xử phần còn mơ hồ.
 
-Mã được hỏi: còn dòng ISS CHƯA có ngày GDKHQ công bố trong RECENT_DAYS. Phán quyết lưu ở data/events_ai.json (chỉ hỏi lại khi
-danh sách đổi hoặc quá FRESH_DAYS) rồi áp lên data/stocks/<MÃ>.json. Thiếu key / lỗi: áp phán quyết đã lưu, còn lại theo quy tắc.
+Update Market: `ai_events.py` gom MỌI mã cần hỏi vào 1 request, chỉ ghi phán quyết vào data/events_ai.json (không sửa data/stocks/).
+Update Stocks: `ai_events.py --apply` không gọi AI, áp phán quyết đã lưu lên data/stocks/<MÃ>.json.
+Mã được hỏi: còn dòng ISS CHƯA có ngày GDKHQ công bố trong RECENT_DAYS. Chỉ gọi khi có mã đổi danh sách hoặc quá FRESH_DAYS.
 Chốt chặn: AI không bao giờ bỏ dòng đã có ngày GDKHQ; mọi thay đổi cần confidence=high và có link nguồn."""
 import hashlib, json, sys
 from datetime import date, timedelta
@@ -14,7 +15,7 @@ import stock_store as ss
 
 OUT = ROOT / "data" / "events_ai.json"
 STOCKS = ROOT / "data" / "stocks"
-MAX_CALLS, FRESH_DAYS, RECENT_DAYS = 4, 14, 540
+FRESH_DAYS, RECENT_DAYS = 14, 540
 ACTIONS = ("keep", "duplicate", "cancelled")
 
 
@@ -33,10 +34,15 @@ def fingerprint(events, today):
 
 
 def parse(text):
+    """-> {mã: {id: phán quyết}}, bỏ mã trả sai định dạng; None nếu không còn mã nào."""
     try:
-        v = json.loads(text[text.index("{"):text.rindex("}") + 1])["verdicts"]
-        assert isinstance(v, dict) and all(x.get("action") in ACTIONS for x in v.values())
-        return v
+        d = json.loads(text[text.index("{"):text.rindex("}") + 1])["tickers"]
+        out = {}
+        for t, x in d.items():
+            v = x.get("verdicts") if isinstance(x, dict) else None
+            if isinstance(v, dict) and all(isinstance(y, dict) and y.get("action") in ACTIONS for y in v.values()):
+                out[t] = v
+        return out or None
     except Exception:
         return None
 
@@ -67,17 +73,19 @@ def apply_verdicts(events, verdicts):
     return out
 
 
-def prompt(ticker, events, today):
-    rows = [{k: e.get(k) for k in ("id", "t", "r", "ex", "pub", "dup_of")} for e in recent_issues(events, today)]
-    return f"""Hôm nay {today}. Mã {ticker} (Việt Nam). Dưới đây là các sự kiện phát hành cổ phiếu từ một nguồn dữ liệu có thể giữ cả bản kế hoạch cũ.
+def prompt(batch, today):
+    """batch: {mã: danh sách sự kiện}."""
+    data = {t: [{k: e.get(k) for k in ("id", "t", "r", "ex", "pub", "dup_of")} for e in recent_issues(ev, today)]
+            for t, ev in batch.items()}
+    return f"""Hôm nay {today}. Dưới đây là sự kiện phát hành cổ phiếu của các mã Việt Nam, từ một nguồn dữ liệu có thể giữ cả bản kế hoạch cũ.
 r = số cp mới / cp cũ; ex = ngày GDKHQ (null = chưa có); pub = ngày công bố; dup_of = quy tắc tự động đang coi là bị thay thế.
-{json.dumps(rows, ensure_ascii=False)}
-Tra tin công bố và phán quyết CHO TỪNG dòng có ex = null:
-- "duplicate": cùng một đợt với một dòng khác trong danh sách (ghi id dòng được giữ vào dup_of).
+{json.dumps(data, ensure_ascii=False)}
+Tra tin công bố RIÊNG cho từng mã và phán quyết CHO TỪNG dòng có ex = null:
+- "duplicate": cùng một đợt với một dòng khác của CÙNG mã (ghi id dòng được giữ vào dup_of).
 - "cancelled": đợt đã bị huỷ hoặc thay bằng phương án không có trong danh sách.
 - "keep": đợt riêng, còn hiệu lực hoặc đã thực hiện.
 Chỉ đặt confidence "high" khi tìm được nguồn nói rõ. Không chắc thì "keep" với "low". Không bịa link.
-Chỉ trả JSON: {{"verdicts": {{"<id>": {{"action": "keep|duplicate|cancelled", "dup_of": "<id hoặc null>", "confidence": "high|low", "reason": "1 câu", "sources": [url]}}}}}}"""
+Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"verdicts": {{"<id>": {{"action": "keep|duplicate|cancelled", "dup_of": "<id hoặc null>", "confidence": "high|low", "reason": "1 câu", "sources": [url]}}}}}}}}}}"""
 
 
 def make_router():
@@ -88,27 +96,43 @@ def make_router():
     return router
 
 
-def run(router, today=None, stocks=STOCKS, out_path=OUT):
+def load_docs(stocks):
+    return {f: json.loads(f.read_text(encoding="utf-8")) for f in sorted(stocks.glob("*.json")) if f.stem != "index"}
+
+
+def ask(router, today=None, stocks=STOCKS, out_path=OUT):
+    """Tối đa 1 lệnh gọi cho tất cả mã. Chỉ ghi out_path."""
     today = today or date.today()
     cache = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
-    docs = {f: json.loads(f.read_text(encoding="utf-8")) for f in sorted(stocks.glob("*.json")) if f.stem != "index"}
-    calls = 0
-    for f, doc in sorted(docs.items(), key=lambda x: cache.get(x[0].stem, {}).get("updated", "")):   # cũ nhất trước
+    batch, fps, stale = {}, {}, False
+    for f, doc in load_docs(stocks).items():
         t, ev = f.stem, doc.get("ev") or []
-        if router is None or calls >= MAX_CALLS or not needs_ai(ev, today):
+        if not needs_ai(ev, today):
             continue
-        old, fp = cache.get(t, {}), fingerprint(ev, today)
-        if old.get("fp") == fp and old.get("updated", "") > str(today - timedelta(days=FRESH_DAYS)):
-            continue
-        calls += 1
-        try:
-            text, model = router.call(prompt(t, ss.mark_superseded(ev), today), thinking="low", validate=parse, tag="ai_events")
-        except RuntimeError as exc:
-            print(f"[ai_events] {t}: {exc}")
-            break
-        cache[t] = {"fp": fp, "updated": str(today), "model": model, "verdicts": parse(text)}
-        out_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
-    for f, doc in docs.items():
+        old, fps[t] = cache.get(t, {}), fingerprint(ev, today)
+        batch[t] = ss.mark_superseded(ev)
+        stale |= old.get("fp") != fps[t] or old.get("updated", "") <= str(today - timedelta(days=FRESH_DAYS))
+    if not stale:
+        print("[ai_events] không có gì mới — 0 request")
+        return
+    try:
+        text, model = router.call(prompt(batch, today), thinking="low", validate=parse, tag="ai_events")
+    except RuntimeError as exc:
+        print(f"[ai_events] {exc}")
+        return
+    got = parse(text)
+    for t in batch:
+        if t in got:
+            cache[t] = {"fp": fps[t], "updated": str(today), "model": model, "verdicts": got[t]}
+        else:
+            print(f"[ai_events] {t}: AI không trả kết quả, lượt sau hỏi lại")
+    out_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def apply(stocks=STOCKS, out_path=OUT):
+    """Áp quy tắc + phán quyết đã lưu lên data/stocks/ (không gọi mạng)."""
+    cache = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+    for f, doc in load_docs(stocks).items():
         ev = doc.get("ev")
         if not ev:
             continue
@@ -122,16 +146,17 @@ def run(router, today=None, stocks=STOCKS, out_path=OUT):
 
 
 def main():
-    router = None
+    if "--apply" in sys.argv:
+        apply()
+        return
     try:
         import gemini_router as G
-        if G.api_key():
-            router = make_router()
-        else:
-            print("[ai_events] chưa có GEMINI_API_KEY — chỉ áp quy tắc + phán quyết đã lưu")
+        if not G.api_key():
+            print("[ai_events] chưa có GEMINI_API_KEY — giữ phán quyết cũ")
+            return
+        ask(make_router())
     except ImportError as exc:
         print(f"[ai_events] thiếu thư viện: {exc}")
-    run(router)
 
 
 if __name__ == "__main__":
