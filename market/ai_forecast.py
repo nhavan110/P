@@ -28,6 +28,15 @@ def parse(text):
             pass
     return out or None
 
+def build_prompt(today, batch):
+    return f"""Hôm nay {today}. Với TỪNG mã cổ phiếu Việt Nam dưới đây, tìm tin mới nhất về ước lãi {YEAR}, điều chỉnh kế hoạch, phát hành cổ phiếu.
+Dữ liệu theo mã (bctc_quy: VND; su_kien_von: sự kiện vốn; ke_hoach: kế hoạch {YEAR}):
+{json.dumps(batch, ensure_ascii=False, separators=(",", ":"))}
+Giá phát hành chưa công bố thì ước lượng theo tỷ lệ giá phát hành/thị giá các đợt trước.
+Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"np_ty": LNST cổ đông mẹ cả năm {YEAR} (tỷ, lỗ là số âm), "basis": "news" nếu dựa trên tin công bố, "estimate" nếu tự ước lượng,
+"note": "1-2 câu lý do", "compare": "2-3 câu đánh giá nên tin cách nào cho mã này: theo đà quý, kế hoạch công ty hay AI, vì sao", "sources": [url], "events": {{"<id>": {{"price": đồng/cp, "in_year": hoàn tất trong {YEAR} hay không, "basis": "news"|"estimate"}}}}}}}}}}
+Không có tin thì vẫn ước lượng từ đà các quý và mùa vụ. Không bịa nguồn."""
+
 def main():
     from google.genai import types
     out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
@@ -50,13 +59,7 @@ def main():
     if not stale:
         print("[ai_forecast] không có gì mới — 0 request")
         return
-    prompt = f"""Hôm nay {today}. Với TỪNG mã cổ phiếu Việt Nam dưới đây, tìm tin mới nhất về ước lãi {YEAR}, điều chỉnh kế hoạch, phát hành cổ phiếu.
-Dữ liệu theo mã (bctc_quy: VND; su_kien_von: sự kiện vốn; ke_hoach: kế hoạch {YEAR}):
-{json.dumps(batch, ensure_ascii=False, separators=(",", ":"))}
-Giá phát hành chưa công bố thì ước lượng theo tỷ lệ giá phát hành/thị giá các đợt trước.
-Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"np_ty": LNST cổ đông mẹ cả năm {YEAR} (tỷ, lỗ là số âm), "basis": "news" nếu dựa trên tin công bố, "estimate" nếu tự ước lượng,
-"note": "1-2 câu lý do", "compare": "2-3 câu đánh giá nên tin cách nào cho mã này: theo đà quý, kế hoạch công ty hay AI, vì sao", "sources": [url], "events": {{"<id>": {{"price": đồng/cp, "in_year": hoàn tất trong {YEAR} hay không, "basis": "news"|"estimate"}}}}}}}}}}
-Không có tin thì vẫn ước lượng từ đà các quý và mùa vụ. Không bịa nguồn."""
+    prompt = build_prompt(today, batch)
     router = G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
     router.tools = [types.Tool(google_search=types.GoogleSearch())]
     try:
@@ -65,6 +68,13 @@ Không có tin thì vẫn ước lượng từ đà các quý và mùa vụ. Kh�
         print(f"[ai_forecast] {e}")
         return
     got = parse(text)
+    missing = {t: batch[t] for t in batch if t not in got}
+    if missing:   # AI hay trả thiếu mã: hỏi lại đúng 1 lần cho các mã còn thiếu
+        try:
+            text, _ = router.call(build_prompt(today, missing), thinking="low", validate=parse, tag="ai_forecast")
+            got.update({t: d for t, d in parse(text).items() if t in missing})
+        except RuntimeError as e:
+            print(f"[ai_forecast] hỏi lại: {e}")
     for t in batch:
         if t not in got:
             print(f"{t}: AI không trả kết quả, giữ số cũ")
