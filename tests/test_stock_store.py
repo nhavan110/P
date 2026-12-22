@@ -259,4 +259,15 @@ old = [{"y": 2026, "q": 2, "end": "2026-06-30", "seen": "2026-07-30", "src": "so
 got, info = ss.merge_fin(old, [{"y": 2026, "q": 2, **base, "cap": 5e12}], "2026-12-22")
 assert len(got) == 1 and got[0]["cap"] == 5e12 and got[0]["seen"] == "2026-07-30" and not info["revised"]
 
+# bản kế hoạch chưa có ngày bị thay bằng bản công bố sau (cùng loại, tỷ lệ gần nhau)
+def _iss(i, title, r, pub, ex=None):
+    return {"id": i, "tk": "TCB", "c": "ISS", "t": title, "ex": ex, "pub": pub, "r": r}
+got, _ = merge_events([], [
+    _iss("bonus60", "Cổ phiếu thưởng", 0.6, "2026-05-14"), _iss("div50", "Trả Cổ tức bằng Cổ phiếu", 0.5, "2026-10-23", "2026-10-29"),
+    _iss("esopA", "Phát hành cho CBCNV", 0.00316, "2026-05-14"), _iss("esopB", "Phát hành cho CBCNV", 0.00282, "2026-11-20"),
+    _iss("esopOther", "Phát hành cho CBCNV", 0.01, "2026-04-01"),                  # lệch tỷ lệ nhiều → giữ
+    _iss("rightsX", "Quyền mua CP", 0.5, "2026-05-01")])                           # khác loại → giữ
+assert {e["id"]: e["dup_of"] for e in got if "dup_of" in e} == {"bonus60": "div50", "esopA": "esopB"}, got
+again, info = merge_events(got, [_iss("bonus60", "Cổ phiếu thưởng", 0.6, "2026-05-14")])
+assert info == {"added": 0, "changed": 0} and again == got, (info, again)
 print("ALL STOCK STORE TESTS PASSED")
