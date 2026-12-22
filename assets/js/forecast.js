@@ -126,6 +126,30 @@ function fcFreeIssueFactorByYear(evList) {
 
 function fcQEnd(y, q) { return `${y}-${['03-31', '06-30', '09-30', '12-31'][q - 1]}`; }
 
+// Đợt cổ tức tiền đã được BCTC trừ vào VCSH (ghi sổ từ ĐHĐCĐ, trước GDKHQ): VCSH mẹ hụt so với
+// (VCSH mẹ quý trước + lãi quý) khớp ±10% với tổng các đợt kế tiếp. -> Set khoá `ex|vps`
+function fcBookedDivs(finMap, divEvs, year) {
+  const booked = new Set();
+  const bv = r => r && r.eq != null ? Number(r.eq) - (Number(r.mi) || 0) : null;
+  for (const q of [1, 2, 3, 4]) {
+    const r = finMap.get(`${year}-${q}`);
+    const prev = q === 1 ? finMap.get(`${year - 1}-4`) : finMap.get(`${year}-${q - 1}`);
+    if (bv(r) == null || bv(prev) == null || r.np == null || !(prev.cap > 0)) continue;
+    const gap = bv(prev) + Number(r.np) - bv(r);
+    const prevEnd = fcQEnd(prev.y, prev.q);
+    let sum = 0, keys = [], hit = [];
+    for (const e of divEvs) {
+      const k = `${e.ex}|${e.vps}`;
+      if (e.ex <= prevEnd || booked.has(k) || keys.includes(k)) continue;
+      sum += Number(e.vps) * Number(prev.cap) / FC_PAR;
+      keys.push(k);
+      if (Math.abs(gap - sum) <= 0.1 * sum) hit = keys.slice();
+    }
+    hit.forEach(k => booked.add(k));
+  }
+  return booked;
+}
+
 // Với mỗi quý: hệ số của các đợt thưởng/chia tách đã qua GDKHQ (≤ cuối quý) nhưng vốn góp trong BCTC quý đó CHƯA ghi nhận
 function fcUnbookedFree(finMap, freeEvs) {
   const rows = Array.from(finMap.values()).filter(r => r.cap > 0).sort((a, b) => (a.y - b.y) || (a.q - b.q));
@@ -148,6 +172,9 @@ function fcUnbookedFree(finMap, freeEvs) {
   return out;
 }
 
+// Tỷ lệ LNST mẹ / chỉ tiêu chỉ có nghĩa khi công ty mẹ có lãi
+function fcRatioOk(np, base) { return base > 0 && np > 0; }
+
 function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
   const yearsSet = new Set();
   for (const r of finMap.values()) if (r.y < cutoffYear) yearsSet.add(r.y);
@@ -163,8 +190,8 @@ function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
   const miRows = [];
 
   for (const a of annual) {
-    if (a.pbt > 0 && a.np != null) npToPbtRows.push({ y: a.y, v: a.np / a.pbt });
-    if (a.npt > 0 && a.np != null) npToNptRows.push({ y: a.y, v: a.np / a.npt });
+    if (fcRatioOk(a.np, a.pbt)) npToPbtRows.push({ y: a.y, v: a.np / a.pbt });
+    if (fcRatioOk(a.np, a.npt)) npToNptRows.push({ y: a.y, v: a.np / a.npt });
     if (a.np > 0 && a.eq != null && a.prevEq != null) {
       let hasPaidCap = false;
       if (a.cap && a.prevCap) {
@@ -204,8 +231,8 @@ function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
     const postQs = Array.from(finMap.values())
       .filter(r => r.y <= cutoffYear && (r.y > shift.y || (r.y === shift.y && r.q >= shift.q)))
       .sort((a, b) => (a.y - b.y) || (a.q - b.q));
-    const postPbt = postQs.filter(r => r.pbt > 0 && r.np != null).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.pbt) }));
-    const postNpt = postQs.filter(r => r.npt > 0 && r.np != null).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.npt) }));
+    const postPbt = postQs.filter(r => fcRatioOk(r.np, r.pbt)).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.pbt) }));
+    const postNpt = postQs.filter(r => fcRatioOk(r.np, r.npt)).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.npt) }));
     if (postPbt.length >= 1) npToPbt = { val: fcMedian(postPbt.map(x => x.v)), n: postPbt.length, unit: 'quý', rows: postPbt };
     if (postNpt.length >= 1) npToNpt = { val: fcMedian(postNpt.map(x => x.v)), n: postNpt.length, unit: 'quý', rows: postNpt };
   }
@@ -342,10 +369,13 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
 
   // Cổ tức tiền có GDKHQ sau quý BCTC gần nhất (trong năm KH) coi như chưa trừ vào VCSH; người dùng nhập thì ghi đè (kể cả 0)
   const divSeen = new Set();
+  const divEvs = evList.filter(e => e.c === 'DIV' && e.vps > 0 && e.ex && e.ex <= `${planYear}-12-31`)
+    .sort((a, b) => a.ex.localeCompare(b.ex));
+  const bookedDivs = fcBookedDivs(finMap, divEvs, planYear);
   const autoDiv2026 = evList.filter(e => {
     if (e.c !== 'DIV' || !(e.vps > 0) || !e.ex || !(e.ex > lastActEnd && e.ex <= `${planYear}-12-31`)) return false;
     const k = `${e.ex}|${e.vps}`;
-    if (divSeen.has(k)) return false;
+    if (divSeen.has(k) || bookedDivs.has(k)) return false;
     divSeen.add(k);
     return true;
   }).reduce((s, e) => s + Number(e.vps), 0);
