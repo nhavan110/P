@@ -2,6 +2,7 @@
 """Gemini tra tin (Google Search), 1 request cho TẤT CẢ mã, rồi dự phóng LNST mẹ cả năm + đợt phát hành chưa vào BCTC -> data/forecast_ai.json.
 Không có tin mới thì AI tự ước lượng. Lỗi / hết quota: giữ số cũ."""
 import json, sys
+from urllib.request import Request, urlopen
 from datetime import date, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,6 +13,19 @@ import ai_events as E
 
 OUT = ROOT / "data" / "forecast_ai.json"
 YEAR, FRESH_DAYS = 2026, 7
+PLAN_URL = "https://api-finfo.vndirect.com.vn/v4/company_forecast?q=code:{}~fiscalYear:{}&size=10"
+
+def fetch_plan(ticker):
+    """Kế hoạch năm YEAR từ VNDirect (cùng nguồn với tab Dự phóng), đơn vị VND. Lỗi / không có: []."""
+    try:
+        req = Request(PLAN_URL.format(ticker, YEAR), headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        with urlopen(req, timeout=15) as r:
+            rows = json.load(r)["data"]
+        return [{"y": YEAR, "doanh_thu": x.get("netRevenueEst"), "lntt": x.get("profitBefTaxEst"),
+                 "lnst": x.get("profitAftTaxEst")} for x in rows if int(x["fiscalYear"]) == YEAR]
+    except Exception as e:
+        print(f"[ai_forecast] {ticker}: không lấy được kế hoạch ({e})")
+        return []
 
 def parse(text):
     """-> {mã: dự phóng}, bỏ mã thiếu trường; None nếu không còn mã nào."""
@@ -55,10 +69,12 @@ def main():
             "bctc_quy": [{k: r.get(k) for k in ("y", "q", "np", "eq", "cap")} for r in fin],
             "su_kien_von": [{k: e.get(k) for k in ("id", "t", "r", "ex")} for e in events
                             if e.get("c") == "ISS" and not e.get("dup_of") and str(YEAR) in f"{e.get('t')} {e.get('ex')} {e.get('pub')}"],
-            "ke_hoach": [r for r in doc.get("forecast", []) if r.get("y") == YEAR]}
+            "ke_hoach": []}
     if not stale:
         print("[ai_forecast] không có gì mới — 0 request")
         return
+    for t in batch:   # chỉ gọi mạng khi thực sự sẽ hỏi AI
+        batch[t]["ke_hoach"] = fetch_plan(t)
     prompt = build_prompt(today, batch)
     router = G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
     router.tools = [types.Tool(google_search=types.GoogleSearch())]
