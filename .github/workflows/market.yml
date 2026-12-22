@@ -92,7 +92,7 @@ jobs:
 
       # ── AI gợi ý vĩ mô: code tính bảng thống kê -> Gemini nhận định -> script kiểm tra id/số liệu rồi mới ghi ──
       - name: Kiểm thử thống kê + AI gợi ý (offline)
-        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py
+        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py && python tests/test_ai_events.py
 
       - name: Tính bảng thống kê + kiểm tra chất lượng dữ liệu (không gọi mạng)
         run: python market/ai_stats.py
@@ -104,7 +104,14 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python market/ai_outlook.py
 
-      - name: AI dự phóng cổ phiếu (tra tin, tối đa 6 request)
+      # Chạy TRƯỚC bước dự phóng để dự phóng dùng kết quả lọc mới nhất. Chỉ ghi data/events_ai.json.
+      - name: AI lọc sự kiện phát hành trùng (tra tin, 1 request cho mọi mã)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python market/ai_events.py
+
+      - name: AI dự phóng cổ phiếu (tra tin, 1 request cho mọi mã)
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -119,7 +126,7 @@ jobs:
           # news.yml cũng ghi sổ hạn mức Gemini -> gộp bằng driver riêng để không xung đột khi rebase
           git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"
           git add data/market/ data/news/gemini_usage.json
-          [ -f data/forecast_ai.json ] && git add data/forecast_ai.json
+          for f in data/forecast_ai.json data/events_ai.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update market $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do
