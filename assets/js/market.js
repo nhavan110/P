@@ -530,7 +530,7 @@ function mktStockEvents(doc) {
     seenQ.add(key);
     if (f.src !== 'estimated') add(f.seen, 'E', `BCTC Q${f.q}/${f.y}`, `Công bố: ${f.seen}`);
   }
-  for (const ev of (doc.ev || [])) {
+  for (const ev of (doc.ev || []).filter(e => !e.dup_of)) {
     const ds = ev.ex || ev.rec || ev.pub;
     add(ds, 'D', ev.c === 'DIV' ? 'GDKHQ · Cổ tức tiền mặt' : 'GDKHQ · Chia tách / Phát hành', `${ev.t || ''} (${ds})`);
     if (ev.c === 'DIV') add(ev.pay, 'T', 'Trả cổ tức tiền mặt', `${ev.t || ''} (thanh toán ${ev.pay})`);

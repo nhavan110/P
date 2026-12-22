@@ -234,7 +234,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const planYear = FC_PLAN_YEAR;
   const group = fcDetectGroup(doc);
   const finMap = fcLatestFinMap(doc);
-  const evList = Array.isArray(doc?.ev) ? doc.ev : [];
+  const allEv = Array.isArray(doc?.ev) ? doc.ev : [];
+  const evList = allEv.filter(e => !e.dup_of);   // bỏ bản kế hoạch đã được thay thế (stock_store.mark_superseded)
   const fcRows = (Array.isArray(liveForecast) && liveForecast.length) ? liveForecast : (Array.isArray(doc?.forecast) ? doc.forecast : []);
   const fcByY = new Map(fcRows.map(r => [Number(r.y ?? r.fiscalYear), {
     y: Number(r.y ?? r.fiscalYear),
@@ -568,7 +569,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     activeRatioObj, effParentRatio, effEqInc, effMiRatio,
     totalFutureProceeds, futureDivCash, autoDiv2026,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
-    ev2026, qCols, planWarn, histPlan, nHist, kHist, probHistRaw, probHistSmooth,
+    ev2026, qCols, planWarn,
+    dropped: allEv.filter(e => e.dup_of && String(e.pub || '').startsWith(`${planYear}-`)), histPlan, nHist, kHist, probHistRaw, probHistSmooth,
     backtest, btMedAbsErr,
   };
 }
@@ -807,6 +809,7 @@ async function renderMktForecast(content, t) {
             </tr>`).join('')}</tbody>
           </table>
         </div>
+        ${a.dropped.length ? `<p class="fc-note">Đã bỏ ${a.dropped.length} dòng trùng / đã huỷ: ${a.dropped.map(e => `${mktEsc(String(e.t).replace('Phát hành cổ phiếu - ', ''))} (công bố ${mktEsc(e.pub)}${e.dup_by === 'ai' ? `, AI: ${mktEsc(e.dup_why)}${/^https?:/.test(e.dup_src || '') ? ` <a href="${mktEsc(e.dup_src)}" target="_blank" rel="noopener">nguồn</a>` : ''}` : ''})`).join('; ')}.</p>` : ''}
       </div>` : ''}
 
       <div class="mkt-grid two">
