@@ -93,9 +93,9 @@ jobs:
 
       - name: Kiểm thử công thức (offline)
         run: |
-          python market/test_stock_store.py
-          python market/test_fetch_stocks.py
-          python market/test_fin_probe.py
+          python tests/test_stock_store.py
+          python tests/test_fetch_stocks.py
+          python tests/test_fin_probe.py
 
       - name: Fetch prices + financials -> data/stocks/
         env:

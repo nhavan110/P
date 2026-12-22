@@ -11,7 +11,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent / "market"
 sys.path.insert(0, str(HERE))
 import ai_stats as S
 import ai_outlook as AO
@@ -363,7 +363,7 @@ def js_functions(src, prefix):
     return out
 
 
-html = (HERE.parent / "index.html").read_text(encoding="utf-8")
+html = "\n".join(p.read_text(encoding="utf-8") for p in [HERE.parent / "index.html", *sorted((HERE.parent / "assets" / "js").glob("*.js"))])
 fns = js_functions(html, "renderMktAi")
 assert "renderMktAi" in fns, "index.html chưa có hàm renderMktAi*"
 FORBIDDEN = [r"savePref\(", r"localStorage\.setItem\(", r"mktSaveMacroCharts\(", r"mktState\.macroCharts\b", r"sessionStorage\.setItem\("]

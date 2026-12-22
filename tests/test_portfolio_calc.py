@@ -65,7 +65,7 @@ pd.DataFrame(columns=["vị thế", "Khối lượng cộng dồn", "Giá vốn 
 out = px.reset_index(names="date"); out["date"] = out["date"].dt.strftime("%d/%m/%Y"); out.to_csv(tmp / "data/price_history.csv", index=False)
 
 # ───── 2. Chạy update_portfolio.py thật (chỉ thay lệnh gọi API bằng giá từ price_history.csv) ─────
-src = (ROOT / "update_portfolio.py").read_text(encoding="utf-8")
+src = (ROOT / "portfolio" / "update_portfolio.py").read_text(encoding="utf-8")
 for old, new in [
     ("df_prices = fetch_stock_prices(stock_codes)",
      '_raw = pd.read_csv(PRICE_HISTORY_FILE); _raw["date"] = pd.to_datetime(_raw["date"], format="%d/%m/%Y"); df_prices = _raw[["date", *stock_codes]].copy()'),
@@ -74,10 +74,10 @@ for old, new in [
 ]:
     assert old in src, f"update_portfolio.py đã đổi, cập nhật test: {old!r}"
     src = src.replace(old, new)
-g = {"__file__": str(tmp / "update_portfolio.py"), "__name__": "__main__"}
+g = {"__file__": str(tmp / "portfolio" / "update_portfolio.py"), "__name__": "__main__"}
 log = io.StringIO()
 with contextlib.redirect_stdout(log):
-    exec(compile(src, str(tmp / "update_portfolio.py"), "exec"), g)
+    exec(compile(src, str(tmp / "portfolio" / "update_portfolio.py"), "exec"), g)
 assert "⚠️" not in log.getvalue() and "❌" not in log.getvalue(), log.getvalue()
 
 js = json.loads((tmp / "data/data.json").read_text(encoding="utf-8"))

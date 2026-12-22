@@ -82,7 +82,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Kiểm thử logic nối dữ liệu (offline)
-        run: python market/test_market_store.py
+        run: python tests/test_market_store.py
 
       - name: Fetch market data (SSI baskets, FRED) -> NỐI vào data/market/
         env:
@@ -92,7 +92,7 @@ jobs:
 
       # ── AI gợi ý vĩ mô: code tính bảng thống kê -> Gemini nhận định -> script kiểm tra id/số liệu rồi mới ghi ──
       - name: Kiểm thử thống kê + AI gợi ý (offline)
-        run: python market/test_ai_stats.py && python market/test_ai_outlook.py && python market/test_gemini_ledger.py
+        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py
 
       - name: Tính bảng thống kê + kiểm tra chất lượng dữ liệu (không gọi mạng)
         run: python market/ai_stats.py

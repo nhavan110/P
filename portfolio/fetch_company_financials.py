@@ -49,7 +49,7 @@ from googleapiclient.http import MediaIoBaseDownload
 from upload_to_drive import load_credentials_info  # tái dùng hàm parse secret
 
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
-OUTPUT_PATH = Path(__file__).resolve().parent / "data" / "companies.json"
+OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data" / "companies.json"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 GSHEET_MIME = "application/vnd.google-apps.spreadsheet"
 FOLDER_MIME = "application/vnd.google-apps.folder"

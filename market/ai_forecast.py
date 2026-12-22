@@ -41,8 +41,10 @@ def main():
         prompt = f"""Hôm nay {today}. Mã {t} (Việt Nam). Tìm tin mới nhất về ước lãi {YEAR}, điều chỉnh kế hoạch, phát hành cổ phiếu.
 BCTC quý (VND): {json.dumps(q)}
 Sự kiện vốn: {json.dumps(ev, ensure_ascii=False)}
+Kế hoạch {YEAR}: {json.dumps([r for r in doc.get("forecast", []) if r.get("y") == YEAR])}
+Giá phát hành chưa công bố thì ước lượng theo tỷ lệ giá phát hành/thị giá các đợt trước.
 Chỉ trả JSON: {{"np_ty": LNST cổ đông mẹ cả năm {YEAR} (tỷ, lỗ là số âm), "basis": "news" nếu dựa trên tin công bố, "estimate" nếu tự ước lượng,
-"note": "1-2 câu lý do", "sources": [url], "events": {{"<id>": {{"price": đồng/cp, "in_year": hoàn tất trong {YEAR} hay không, "basis": "news"|"estimate"}}}}}}
+"note": "1-2 câu lý do", "compare": "2-3 câu đánh giá nên tin cách nào cho mã này: theo đà quý, kế hoạch công ty hay AI, vì sao", "sources": [url], "events": {{"<id>": {{"price": đồng/cp, "in_year": hoàn tất trong {YEAR} hay không, "basis": "news"|"estimate"}}}}}}
 Không có tin thì vẫn ước lượng từ đà các quý và mùa vụ. Không bịa nguồn."""
         try:
             text, model = router.call(prompt, thinking="low", validate=parse, tag="ai_forecast")

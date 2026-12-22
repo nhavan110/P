@@ -102,7 +102,7 @@ def build_prompt(parts, as_of, latest, watchlist_text, catalog_text, stats_table
 def _sector_map():
     """Map mã -> ngành từ SECTOR_MAP trong update_portfolio.py (đọc bằng ast, không import thư viện nặng)."""
     try:
-        tree = ast.parse((ROOT / "update_portfolio.py").read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "portfolio" / "update_portfolio.py").read_text(encoding="utf-8"))
         for n in tree.body:
             if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "SECTOR_MAP" for t in n.targets):
                 return dict(ast.literal_eval(n.value))

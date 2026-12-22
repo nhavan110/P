@@ -9,11 +9,11 @@ lên Google Drive.
 ```
 [Máy local, IP VN]                                 [GitHub: repo P]
 event_manual.py ─► event_manual.csv ─┐
-                ─► positions.csv ────┼─ publish_to_github.py ─► data/dnse/*  ─► update_portfolio.py
+                ─► positions.csv ────┼─ publish_to_github.py ─► data/dnse/*  ─► portfolio/update_portfolio.py
                 ─► holdings_history.csv ┘   (manifest.json đẩy cuối, kích hoạt workflow)   (giá từ API)
 
 data/dnse/holdings_history.csv ─┐
-data/price_history.csv ─────────┴─► update_portfolio.py ─┬─► data/portfolio_history.csv
+data/price_history.csv ─────────┴─► portfolio/update_portfolio.py ─┬─► data/portfolio_history.csv
                                                            ├─► data/data.json
                                                            └─► data/MyPortfolio.xlsx ──► Google Drive
 ```
@@ -80,8 +80,8 @@ Script chỉ fetch giá cho những ngày **sau** ngày mới nhất đang có t
 - Workflow `.github/workflows/update.yml` **chỉ** chạy khi `data/dnse/manifest.json` đổi (DNSE vừa đẩy dữ liệu,
 khoảng 19:00 giờ VN hằng ngày) — không còn lịch cron riêng. Nếu máy chạy DNSE tắt thì P không chạy; khi đó
 bấm **Run workflow** trên tab Actions để chạy tay bất cứ lúc nào.
-- Thứ tự các bước: `update_portfolio.py` (tính toán + ghi các file trong
-`data/`) → `upload_to_drive.py` (đẩy `MyPortfolio.xlsx` lên Google Drive)
+- Thứ tự các bước: `portfolio/update_portfolio.py` (tính toán + ghi các file trong
+`data/`) → `portfolio/upload_to_drive.py` (đẩy `MyPortfolio.xlsx` lên Google Drive)
 → commit + push toàn bộ thay đổi trong `data/` về repo.
 - Job `deploy` (cùng file `update.yml`, chạy sau job `update`) đưa `index.html`, `data/data.json`,
 `data/companies.json` lên GitHub Pages, thay cho workflow tự động “pages build and deployment”.
@@ -110,7 +110,7 @@ Workflow **riêng** `.github/workflows/stocks.yml` ("Update Stocks") chạy song
 ```
 market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu đồ nhiều pane)
   VNDirect: giá OHLCV (thô + điều chỉnh)        market/stock_store.py: nối dữ liệu + tính định giá
-  Vietcap IQ: BCTC quý (KQKD, CĐKT, LCTT)       market/test_stock_store.py: kiểm thử offline (chạy trong workflow)
+  Vietcap IQ: BCTC quý (KQKD, CĐKT, LCTT)       tests/test_stock_store.py: kiểm thử offline (chạy trong workflow)
 ```
 
 - **Mã được theo dõi** = `data/stocks/tickers.txt` ∪ các cột mã trong `data/dnse/holdings_history.csv` ∪ danh sách theo dõi trên web (Worker KV, qua secrets `WATCHLIST_WORKER_URL` + `WATCHLIST_SECRET`). Không còn đọc `companies.json`. Không đọc được danh sách web → dùng tạm các mã đã có file trong `data/stocks/`.
@@ -151,7 +151,7 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
   - **Không có mặc định cứng**: mọi lựa chọn (mã, Hồ sơ/Biểu đồ, chu kỳ nến, khoảng xem, chỉ báo và tham số, khối lượng, Log, nam châm) và cả khung nhìn khi kéo/phóng to
     được nhớ theo lần đóng gần nhất (`localStorage`, khoá `ptv1.chart2`, `ptv1.marketTicker`, `ptv1.marketStockView`). Chỉ lần đầu tiên chưa có gì mới dùng nến ngày, 1 năm, chỉ có khối lượng.
   - **Công cụ vẽ** (đường thẳng, đường ngang, hồi quy, kênh song song, nam châm): mỗi nét có **màu và độ dày riêng** (thanh nổi trên biểu đồ khi đang vẽ hoặc chọn nét; màu/độ dày đang chọn được nhớ cho nét mới);
-    lưu theo mã trong `localStorage`. Kiểm thử phần tính toán: `node market/test_indicators.mjs`.
+    lưu theo mã trong `localStorage`. Kiểm thử phần tính toán: `node tests/test_indicators.mjs`.
 - Log của workflow in ra **mã chỉ tiêu đã khớp theo tên** (doanh thu, khấu hao, nợ vay, tiền, cổ tức…) và chế độ lưu chuyển tiền tệ (`ytd` = cộng dồn
   đã được tách về từng quý). Sau lần chạy đầu hãy đối chiếu các dòng này với BCTC thật.
 
@@ -193,12 +193,12 @@ Gemini đọc các chỉ số + biến động của danh mục (đúng những 
 hiện trên cùng khối **Tổng giá trị danh mục / Tích lũy / % Tích lũy** .
 
 ```
-update_portfolio.py ─► data/data.json ─► overview_ai.py ─► data/overview_ai.json ─► tab Danh mục
+portfolio/update_portfolio.py ─► data/data.json ─► portfolio/overview_ai.py ─► data/overview_ai.json ─► tab Danh mục
                        (summary, history, positions, events)   (1 request Gemini)
 ```
 
-- `overview_ai.py` chạy trong `update.yml` ngay sau `fetch_company_financials.py`; rút gọn `data.json` thành 1 prompt (chỉ số tổng, % theo năm so với VNINDEX, 20 phiên gần nhất, vị thế/tỷ trọng/đóng góp, sự kiện mua bán) và gọi Gemini **đúng 1 request**.
-- Hash của dữ liệu đầu vào (không gồm `last_updated`) lưu trong `overview_ai.json`. Dữ liệu không đổi → 0 request; có phiên giao dịch mới → 1 request. Sửa prompt/schema: đổi `PROMPT_VERSION` trong `overview_ai.py`. Buộc đánh giá lại: `OVERVIEW_AI_FORCE=1`. Xem prompt mà không gọi Gemini: `OVERVIEW_AI_DRY=1 python overview_ai.py`.
+- `portfolio/overview_ai.py` chạy trong `update.yml` ngay sau `portfolio/fetch_company_financials.py`; rút gọn `data.json` thành 1 prompt (chỉ số tổng, % theo năm so với VNINDEX, 20 phiên gần nhất, vị thế/tỷ trọng/đóng góp, sự kiện mua bán) và gọi Gemini **đúng 1 request**.
+- Hash của dữ liệu đầu vào (không gồm `last_updated`) lưu trong `overview_ai.json`. Dữ liệu không đổi → 0 request; có phiên giao dịch mới → 1 request. Sửa prompt/schema: đổi `PROMPT_VERSION` trong `portfolio/overview_ai.py`. Buộc đánh giá lại: `OVERVIEW_AI_FORCE=1`. Xem prompt mà không gọi Gemini: `OVERVIEW_AI_DRY=1 python portfolio/overview_ai.py`.
 - Cần secret `GEMINI_API_KEY` (dùng chung với tab Tin tức). Thiếu key / hết hạn mức / output lỗi → giữ nguyên `overview_ai.json` cũ, workflow không lỗi.
 - Schema `overview_ai.json`: `tone` (Tốt/Ổn/Cảnh báo), `headline`, `summary`, `points[]` (`label`, `tone`, `text`; 3-5 mục), `watch[]` (2-3 mục), kèm `as_of_date`, `model`, `hash`, `generated_at`.
 - Chỉ số rủi ro (Sharpe, Beta...) còn `n/a` khi số phiên chưa đủ; prompt đã dặn AI nói "chưa đủ dữ liệu" thay vì diễn giải.
@@ -316,7 +316,7 @@ Trên GitHub: tab **Actions** → **Update Market** → **Run workflow**.
 
 ## Tab Phân tích (doanh nghiệp)
 
-Tab **Phân tích** (trước đây là "Doanh nghiệp") đọc tĩnh `data/companies.json` (số liệu, do `fetch_company_financials.py` tạo) và `data/company_ai.json`.
+Tab **Phân tích** (trước đây là "Doanh nghiệp") đọc tĩnh `data/companies.json` (số liệu, do `portfolio/fetch_company_financials.py` tạo) và `data/company_ai.json`.
 `company_ai.json` **không còn được workflow tạo/ghi đè**: file này do bạn tự tổng hợp (AI ngoài) rồi commit lên repository.
 Workflow chỉ copy nó lên Pages. Đã xoá `company_ai.py` và bước Gemini của tab này khỏi `update.yml`.
 
@@ -354,3 +354,9 @@ Vì vậy mọi khoá `ptv1.*` được đồng bộ qua Cloudflare Worker (`GET
 - Lỗi Google Drive 403 thường do: (1) chưa share quyền Editor folder cho
 service account, hoặc (2) chưa enable Google Drive API cho project đó
 trong Google Cloud Console.
+
+## Cấu trúc thư mục
+- `index.html` + `assets/css`, `assets/js`: web (sửa tab dự phóng ở `assets/js/forecast.js`)
+- `portfolio/`: cập nhật danh mục, Drive, dữ liệu doanh nghiệp
+- `market/`: dữ liệu thị trường, giá cổ phiếu, AI
+- `crawl/`: tin tức · `tests/`: kiểm thử · `data/`: dữ liệu · `worker/`: Cloudflare · `archive/`: lưu trữ

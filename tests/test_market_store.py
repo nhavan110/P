@@ -1,7 +1,7 @@
 """Kiểm thử offline cho market_store.py:  python market/test_market_store.py"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "market"))
 import market_store as ms
 
 # FRED: chưa có dữ liệu cũ → tải đủ từ 2010

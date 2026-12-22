@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "crawl"), str(ROOT / "market"), str(ROOT)]
+sys.path[:0] = [str(ROOT / "crawl"), str(ROOT / "market"), str(ROOT / "portfolio")]
 import gemini_router as G
 import ai_outlook as AO
 import overview_ai as OV

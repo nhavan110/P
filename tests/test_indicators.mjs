@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 // Trích trực tiếp 4 hàm chỉ báo từ index.html để kiểm tra đúng mã chạy trên trình duyệt
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../assets/js/market.js', import.meta.url), 'utf8');
 const match = html.match(/\/\/ ── Công thức chỉ báo kỹ thuật thuần JS ──([\s\S]*?)async function mktSyncWatchlist/);
 assert.ok(match, 'Không tìm thấy khối hàm chỉ báo trong index.html');
 

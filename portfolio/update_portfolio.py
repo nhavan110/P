@@ -39,7 +39,7 @@ except Exception:  # noqa: BLE001 - vnstock chỉ dùng làm fallback cho VNINDE
     Vnstock = None
 
 # ── CẤU HÌNH ─────────────────────────────────────────────────────────────────
-BASE_DIR     = Path(__file__).resolve().parent
+BASE_DIR     = Path(__file__).resolve().parent.parent
 PRICE_HISTORY_FILE     = BASE_DIR / "data" / "price_history.csv"      # giá thô (input/cache), KHÔNG chứa W/D hay kết quả
 DNSE_DIR                = BASE_DIR / "data" / "dnse"                  # DNSE (chạy local) đẩy lên đây, xem DNSE/publish_to_github.py
 HOLDINGS_FILE           = DNSE_DIR / "holdings_history.csv"           # SOURCE OF TRUTH: số lượng từng mã + D/W theo ngày

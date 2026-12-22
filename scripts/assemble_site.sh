@@ -3,6 +3,7 @@ set -euo pipefail
 
 mkdir -p _site/data _site/data/market _site/data/stocks
 cp index.html _site/
+cp -r assets _site/
 [ -f manifest.webmanifest ] && cp manifest.webmanifest _site/ || echo "Không có manifest.webmanifest, bỏ qua"
 if [ -d icons ] && compgen -G "icons/*.png" > /dev/null; then mkdir -p _site/icons && cp icons/*.png _site/icons/; fi
 

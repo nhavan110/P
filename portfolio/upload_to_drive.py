@@ -11,7 +11,7 @@ from googleapiclient.http import MediaFileUpload
 
 SCOPES = ["https://www.googleapis.com/auth/drive"]
 FILE_NAME = "MyPortfolio.xlsx"
-FILE_PATH = Path(__file__).resolve().parent / "data" / FILE_NAME
+FILE_PATH = Path(__file__).resolve().parent.parent / "data" / FILE_NAME
 
 
 def load_credentials_info(raw: str) -> dict:

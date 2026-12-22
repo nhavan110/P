@@ -1,7 +1,7 @@
 """Kiểm thử offline cho stock_store.py:  python market/test_stock_store.py"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "market"))
 import stock_store as ss
 from stock_store import check_events_vs_prices, dividend_events_from_source, dividend_label, free_issue_candidates, is_free_issue, merge_events, parse_event, compute_dividend_events, compute_valuation, detect_adjustments, share_schedule, shares_at, deaccumulate, merge_fin, merge_prices, empty_px, pick_fields, valid_pub
 

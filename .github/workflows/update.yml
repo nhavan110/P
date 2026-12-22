@@ -56,11 +56,11 @@ jobs:
       # Kiểm thử offline công thức danh mục (DR/XIRR/Sharpe/phí/thưởng CP) + logic giữ dữ liệu của tab Phân tích. Fail -> không ghi đè dữ liệu.
       - name: Kiểm thử công thức (offline)
         run: |
-          python market/test_portfolio_calc.py
-          python market/test_company_financials.py
+          python tests/test_portfolio_calc.py
+          python tests/test_company_financials.py
 
       - name: Run update script
-        run: python update_portfolio.py
+        run: python portfolio/update_portfolio.py
 
       # Bước PHỤ: lỗi Drive (403, hết quota...) không được chặn việc commit + deploy dữ liệu danh mục ở cuối job.
       # Bước vẫn hiện đỏ trong log để bạn biết; continue-on-error chỉ giữ cho job tiếp tục chạy.
@@ -69,7 +69,7 @@ jobs:
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
-        run: python upload_to_drive.py
+        run: python portfolio/upload_to_drive.py
 
       # File xlsx doanh nghiệp tạo bằng code thường có ô công thức nhưng KHÔNG lưu sẵn giá trị
       # (Excel tự tính lại khi mở, còn openpyxl đọc ra trống). LibreOffice dùng để tính lại các ô đó.
@@ -87,7 +87,7 @@ jobs:
           # ID của folder "đc/" trên Google Drive (chứa TCB/TCB.xlsx, HPG/HPG.xlsx, ...)
           # dùng cho tab "Phân tích doanh nghiệp". Để trống nếu chưa dùng tính năng này.
           GOOGLE_DRIVE_COMPANIES_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_COMPANIES_FOLDER_ID }}
-        run: python fetch_company_financials.py
+        run: python portfolio/fetch_company_financials.py
 
       # Đánh giá AI cho tab Tổng quan: gộp chỉ số + biến động trong data/data.json vào 1 request Gemini
       # -> data/overview_ai.json. Dữ liệu không đổi thì 0 request; thiếu key/lỗi thì bỏ qua, không làm lỗi workflow.
@@ -96,7 +96,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         continue-on-error: true   # bước phụ: script đã tự thoát 0 khi thiếu key/hết hạn mức; đây là lớp bảo hiểm thứ hai
-        run: python overview_ai.py
+        run: python portfolio/overview_ai.py
 
       - name: Commit and push updated data
         run: |
