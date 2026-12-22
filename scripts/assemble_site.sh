@@ -10,6 +10,7 @@ if [ -d icons ] && compgen -G "icons/*.png" > /dev/null; then mkdir -p _site/ico
 [ -f data/companies.json ] && cp data/companies.json _site/data/ || echo "Không có companies.json, bỏ qua"
 [ -f data/company_ai.json ] && cp data/company_ai.json _site/data/ || echo "Không có company_ai.json, bỏ qua"
 [ -f data/overview_ai.json ] && cp data/overview_ai.json _site/data/ || echo "Không có overview_ai.json, bỏ qua"
+[ -f data/forecast_ai.json ] && cp data/forecast_ai.json _site/data/ || echo "Không có forecast_ai.json, bỏ qua"
 [ -f data/news_feed.json ] && cp data/news_feed.json _site/data/ || echo "Không có news_feed.json, bỏ qua"
 
 if compgen -G "data/market/*.json" > /dev/null; then
