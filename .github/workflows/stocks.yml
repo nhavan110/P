@@ -96,6 +96,7 @@ jobs:
           python tests/test_stock_store.py
           python tests/test_fetch_stocks.py
           python tests/test_fin_probe.py
+          python tests/test_ai_events.py
 
       - name: Fetch prices + financials -> data/stocks/
         env:
@@ -106,6 +107,14 @@ jobs:
           BCTC_TRIGGER_FILE: ${{ github.workspace }}/bctc_trigger.txt  # fetch_stocks.py ghi danh sách mã có BCTC quý/năm mới vào đây
         run: python market/fetch_stocks.py | tee stocks_run.log
 
+      - name: AI lọc sự kiện phát hành trùng (tra tin, tối đa 4 request)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install google-genai
+          python market/ai_events.py
+
       - name: Run summary
         if: always()
         run: |
@@ -115,7 +124,9 @@ jobs:
         run: |
           git config user.name "portfolio-bot"
           git config user.email "actions@github.com"
+          git config merge.geminiusage.driver "python3 crawl/gemini_router.py merge-driver %O %A %B"   # sổ hạn mức Gemini dùng chung
           git add data/stocks/
+          for f in data/events_ai.json data/news/gemini_usage.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update stocks $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do
