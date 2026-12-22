@@ -931,6 +931,17 @@
     .tvx-ir,.tvx-ar{padding-top:8px; padding-bottom:8px;}
     .tvx-pop .ic{width:32px; height:32px;}
   }
+
+  /* Tối ưu quét nhanh tab Thị trường */
+  .mkt-subtabs{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+  .mkt-subtabs::-webkit-scrollbar{display:none;}
+  .mkt-subtabs > *{flex:none; white-space:nowrap;}
+  .ai-stance::before{content:''; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:currentColor; vertical-align:1px;}
+  .ai-pct{display:block; height:3px; border-radius:2px; background:rgba(255,255,255,.1); margin:2px 0 3px;}
+  .ai-pct i{display:block; height:100%; border-radius:2px; background:var(--primary-ink);}
+  button.ai-tk{cursor:pointer; font-family:inherit;}
+  button.ai-tk:hover{border-color:var(--primary);}
+  @media (pointer:coarse){ button.ai-tk{min-height:34px; min-width:48px;} }
 </style>
 </head>
 <body>
@@ -3996,7 +4007,7 @@ async function renderMktMacro(body) {
               const c = MKT_PALETTE[i % MKT_PALETTE.length];
               return `<span class="mkt-chip" style="border-color:${c};">
                 <i class="dot" style="background:${c};"></i>
-                <span>${mktEsc(o ? `${o.label} (${mktUnitAfter(o.unit, tf)})` : uid)}</span>
+                <span title="${mktEsc(o ? o.label : uid)}">${mktEsc(o ? `${o.name} (${mktUnitAfter(o.unit, tf)})` : uid)}</span>
                 <select class="mkt-tf" data-mtfp="${pIdx}" data-mtf="${i}">
                   ${MKT_TF_LABELS.map(([v, l]) => `<option value="${v}"${tf === v ? ' selected' : ''}>${l}</option>`).join('')}
                 </select>
@@ -4194,6 +4205,12 @@ function mktAiTags(ev, o) {
   return tags;
 }
 
+function mktAiPctBar(ev) {
+  const p = ev.find(e => e.field === 'pctile')?.value;
+  if (typeof p !== 'number') return '';
+  return `<span class="ai-pct" aria-hidden="true"><i style="width:${Math.min(100, Math.max(0, p))}%"></i></span>`;
+}
+
 // Ô số liệu chính cho từng nhận định (thay cho đoạn văn dài): tên chỉ tiêu, giá trị mới nhất, đường xu hướng, vị trí so với lịch sử
 function mktAiKpiHtml(evidence, optByUid) {
   const groups = new Map();
@@ -4210,6 +4227,7 @@ function mktAiKpiHtml(evidence, optByUid) {
       <div class="n">${mktEsc(o.name)}</div>
       <div class="v">${mktEsc(mktAiFmt(val))}${o.unit ? `<small>${mktEsc(o.unit)}</small>` : ''}</div>
       ${mktAiSpark(pts)}
+      ${mktAiPctBar(ev)}
       <div class="tg">${tags.map(t => `<span class="${t.cls}">${mktEsc(t.text)}</span>`).join('')}</div>
     </div>`);
     if (tiles.length >= 4) break;
@@ -4270,7 +4288,7 @@ function mktAiItems(ai, optByUid) {
     items.push({
       priority: Number(h.priority) || 99,
       title: ids.map(id => (optByUid.get(id) || {}).name).filter(Boolean).join(' · ') || 'Điểm nổi bật',
-      series: ids.map(id => ({ id, tf: 'raw' })), range: '3Y', rebase: units.size > 2,
+      series: ids.map(id => ({ id, tf: 'raw' })), range: '3Y', rebase: false,
       observation: h.observation, inference: h.inference, flag: h.flag, tickers: [],
     });
   });
@@ -4289,7 +4307,7 @@ function renderMktAiCharts(box, items, optByUid, body) {
       <div class="ai-item-head">
         <div class="ai-item-t"><span class="ai-rank">${i + 1}</span><h4>${mktEsc(mktAiClean(c.title, optByUid))}</h4></div>
         <div class="ai-ctl">
-          ${(c.tickers || []).map(t => `<span class="ai-tk">${mktEsc(t)}</span>`).join('')}
+          ${(c.tickers || []).map(t => `<button type="button" class="ai-tk" data-aitk="${mktEsc(t)}" aria-label="Mở mã ${mktEsc(t)}">${mktEsc(t)}</button>`).join('')}
           ${noChart ? '' : `<span class="mkt-seg" role="group" aria-label="Khung thời gian">${MKT_AI_RANGES.map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-aiview="${v}" data-aiidx="${i}" aria-pressed="${cur === v}">${l}</button>`).join('')}</span>
           <button type="button" class="mkt-btn ghost sq" data-aiadd="${i}">＋ Lưu</button>`}
         </div>
@@ -4313,11 +4331,20 @@ function renderMktAiCharts(box, items, optByUid, body) {
     b.parentElement.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
     build(i);
   }));
+  wrap.querySelectorAll('[data-aitk]').forEach(b => b.addEventListener('click', () => mktOpenTicker(b.dataset.aitk)));
   wrap.querySelectorAll('[data-aiadd]').forEach(b => b.addEventListener('click', () => {
     const c = items[Number(b.dataset.aiadd)];
     mktAiAddToMine({ ...c, range: rangeOf(c) }, body);
   }));
   items.forEach((_, i) => build(i));
+}
+
+function mktAiGroupLines(lines, fmt) {
+  const groups = [['Thiếu dữ liệu', /thiếu/i], ['Bước nhảy bất thường', /bước nhảy/i], ['Mâu thuẫn số liệu', /mâu thuẫn/i], ['Khác', /./]];
+  const out = groups.map(() => []);
+  lines.forEach(t => out[groups.findIndex(g => g[1].test(t))]?.push(t));
+  return groups.map(([name], i) => out[i].length
+    ? `<details class="ai-caveat sub"><summary>${name} (${out[i].length})</summary><ul>${out[i].map(t => `<li>${fmt(t)}</li>`).join('')}</ul></details>` : '').join('');
 }
 
 function renderMktAi(box, optByUid, body) {
@@ -4354,7 +4381,7 @@ function renderMktAi(box, optByUid, body) {
         </select></div>` : ''}
       ${main}
       ${caveats.length ? `<details class="ai-caveat"><summary>Lưu ý về dữ liệu (${caveats.length})</summary><ul>${caveats.map(t => `<li>${cavLine(t)}</li>`).join('')}</ul>
-        ${detail.length ? `<details class="ai-caveat sub"><summary>Chi tiết kiểm tra dữ liệu (${detail.length})</summary><ul>${detail.map(t => `<li>${cavLine(t)}</li>`).join('')}</ul></details>` : ''}</details>` : ''}
+        ${detail.length ? `<details class="ai-caveat sub"><summary>Chi tiết kiểm tra dữ liệu (${detail.length})</summary>${mktAiGroupLines(detail, cavLine)}</details>` : ''}</details>` : ''}
       <div class="ai-foot">Do AI sinh từ bảng thống kê; không phải khuyến nghị đầu tư.</div>
     </details>`;
   const det = box.querySelector('details.ai-box');
@@ -4441,6 +4468,9 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
     try { chartBox._lwc.remove(); } catch {}
     chartBox._lwc = null;
   }
+  // Từ 3 đơn vị trở lên: mỗi đơn vị một khung riêng, chung trục thời gian
+  const paneUnits = !rebase && units.length > 2 ? Array.from(new Set(resolved.map(r => r.unit))) : null;
+  chartBox.style.height = paneUnits ? `${paneUnits.length * 170}px` : '';
   const chart = LWC.createChart(chartBox, baseChartOptions({
     leftPriceScale: { visible: dualAxis, borderColor: CHART_THEME.border },
   }));
@@ -4471,7 +4501,7 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
       val: rebase ? `${lastV - 100 >= 0 ? '+' : ''}${mktAiFmt(lastV - 100)}%` : mktAiFmt(lastV),
     });
     const scaleId = dualAxis && r.unit !== units[0] ? 'left' : 'right';
-    const sr = chart.addSeries(LWC.LineSeries, { color: MKT_PALETTE[r.ci % MKT_PALETTE.length], lineWidth: 2, priceScaleId: scaleId, title: rebase ? '' : r.unit, visible: !lgOff[uidKey] });
+    const sr = chart.addSeries(LWC.LineSeries, { color: MKT_PALETTE[r.ci % MKT_PALETTE.length], lineWidth: 2, priceScaleId: scaleId, title: rebase ? '' : r.unit, visible: !lgOff[uidKey] }, paneUnits ? paneUnits.indexOf(r.unit) : 0);
     sr.setData(pts);
     lgSeries.push(sr);
   });
@@ -4501,7 +4531,7 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
   let note = '';
   if (rebase) note = 'Chế độ chuẩn hoá: mọi chuỗi (giá trị gốc) quy về 100 tại điểm đầu của khoảng thời gian đang chọn, dùng chung một trục.';
   else if (dualAxis) note = `Đang dùng trục kép (trục phải: ${units[0]}; trục trái: ${units[1]}).`;
-  else if (units.length > 2) note = `Đang vẽ ${units.length} đơn vị khác nhau trên cùng một trục nên khó so sánh — chuyển sang % YoY hoặc bật "Chuẩn hoá = 100" để đọc xu hướng tương đối.`;
+  else if (units.length > 2) note = `${units.length} đơn vị khác nhau nên mỗi đơn vị được vẽ ở một khung riêng.`;
   if (anyTransformed) note += ' % YoY = thay đổi so với cùng kỳ năm trước; Δ 1 năm = chênh lệch tuyệt đối so với năm trước.';
   msgBox.textContent = (note + errText).trim();
 }
