@@ -636,6 +636,87 @@ function fcFmtX(v, d = 2) { return v == null || !Number.isFinite(v) ? '—' : v.
 function fcFmtPct(v, d = 1) { return v == null || !Number.isFinite(v) ? '—' : (v * 100).toFixed(d) + '%'; }
 function fcFmtVnd(v) { return v == null || !Number.isFinite(v) ? '—' : mktFmtNum(v, 0); }
 
+// ── Menu xổ xuống tự vẽ: <select> gốc vẫn giữ giá trị và phát sự kiện change ──
+let fcMenuClose = null;
+function fcDropdowns(root) {
+  root.querySelectorAll('select').forEach(sel => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fc-dd';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const cur = sel.options[sel.selectedIndex]?.text || '';
+    btn.setAttribute('aria-label', `${sel.getAttribute('aria-label') || 'Lựa chọn'}: ${cur}`);
+    btn.textContent = cur;
+    sel.hidden = true;
+    sel.after(btn);
+    btn.addEventListener('click', () => {
+      const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+      fcMenuClose?.();
+      if (!wasOpen) fcOpenMenu(sel, btn);
+    });
+  });
+}
+
+function fcOpenMenu(sel, btn) {
+  const menu = document.createElement('div');
+  menu.className = 'fc-menu';
+  menu.setAttribute('role', 'listbox');
+  const items = Array.from(sel.options).map((o, i) => {
+    const it = document.createElement('button');
+    it.type = 'button';
+    it.setAttribute('role', 'option');
+    it.setAttribute('aria-selected', String(i === sel.selectedIndex));
+    it.disabled = o.disabled;
+    it.textContent = o.text;
+    const hint = o.disabled ? 'Chưa có dữ liệu' : o.dataset.hint;
+    if (hint) it.appendChild(document.createElement('small')).textContent = hint;
+    it.addEventListener('click', () => {
+      close(true);
+      if (i !== sel.selectedIndex) { sel.selectedIndex = i; sel.dispatchEvent(new Event('change')); }
+    });
+    return menu.appendChild(it);
+  });
+  document.body.appendChild(menu);
+  btn.setAttribute('aria-expanded', 'true');
+
+  const r = btn.getBoundingClientRect();
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+  menu.style.top = Math.max(8, r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+
+  const outside = e => { if (!menu.contains(e.target) && e.target !== btn) close(); };
+  const scrolled = e => { if (!menu.contains(e.target)) close(); };
+  const key = e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    else if (e.key === 'Tab') close(true);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const on = items.filter(x => !x.disabled);
+      const i = on.indexOf(document.activeElement);
+      on[(i + (e.key === 'ArrowDown' ? 1 : -1) + on.length) % on.length]?.focus();
+    }
+  };
+  function close(refocus) {
+    menu.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', key, true);
+    removeEventListener('scroll', scrolled, true);
+    removeEventListener('resize', scrolled);
+    removeEventListener('hashchange', scrolled);
+    fcMenuClose = null;
+    if (refocus) btn.focus({ preventScroll: true });
+  }
+  fcMenuClose = close;
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', key, true);
+  addEventListener('scroll', scrolled, true);
+  addEventListener('resize', scrolled);
+  addEventListener('hashchange', scrolled);
+  (items[sel.selectedIndex] || items[0])?.focus({ preventScroll: true });
+}
+
 async function renderMktForecast(content, t) {
   content.innerHTML = `<div class="empty">Đang tải dữ liệu dự phóng ${mktEsc(t)}…</div>`;
   const doc = await mktLoadDoc(t);
@@ -679,7 +760,7 @@ async function renderMktForecast(content, t) {
     const isOv = k => ov[k] != null && ov[k] !== '';
     const basisLbl = a.planType === 'pbt' ? 'LNTT' : 'LNST';
     const ratioLbl = a.planType === 'pbt' ? '% LNST CĐ mẹ / LNTT' : '% LNST CĐ mẹ / LNST';
-    const colKindTag = k => k === 'act' ? '<span class="fc-tag act">Thực tế</span>' : (k === 'plan' ? '<span class="fc-tag est">Kế hoạch</span>' : '<span class="fc-tag warn">Nội suy</span>');
+    const modeHint = (m, q4col) => ({ geo: q4col ? 'Theo tốc độ 3 quý gần nhất' : 'Nối từ quý thực tế tới Q4', plan: 'Theo kế hoạch công ty công bố', ai: 'Tra tin, không có thì ước lượng', manual: 'Tự gõ lợi nhuận và VCSH' })[m];
 
     const probBadge = (n, k, raw, smooth) => {
       if (n < 3) return `<div class="val" style="font-size:14px;">Chưa đủ dữ liệu</div><div class="sub">n = ${n} năm (&lt; 3)</div>`;
@@ -700,12 +781,14 @@ async function renderMktForecast(content, t) {
     </tr>`;
     const modeSel = c => `<select class="fc-mode" data-col="${c.q}" aria-label="Cách dự phóng ${c.label}">${
       [['geo', c.q === 4 ? 'Theo đà' : 'Nội suy'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
-        .map(([m, l]) => `<option value="${m}"${c.cells.ttm.mode === m ? ' selected' : ''}${m === 'ai' && c.cells.ttm.opts.ai == null ? ' disabled' : ''}>${l}</option>`).join('')}</select>`;
+        .map(([m, l]) => `<option value="${m}" data-hint="${modeHint(m, c.q === 4)}"${c.cells.ttm.mode === m ? ' selected' : ''}${m === 'ai' && c.cells.ttm.opts.ai == null ? ' disabled' : ''}>${l}</option>`).join('')}</select>`;
     const fut = a.qCols.filter(c => c.kind !== 'act');
     const pxRow = `<tr><td>Thị giá (đ/cp)</td>${a.qCols.filter(c => c.kind === 'act').map(c => `<td class="num" title="Giá ngày ${mktEsc(c.pxDate)}">${fcFmtVnd(c.px)}</td>`).join('')}${fut.length ? `<td class="num est" colspan="${fut.length}" style="text-align:center;">${fcFmtVnd(a.adjPrice)} <small>(giá ${mktEsc(a.lastPxDate)})</small></td>` : ''}</tr>`;
     const evRows = a.ev2026.filter(e => e.c === 'ISS' && !e.inActBctc);
 
-    content.innerHTML = `
+    fcMenuClose?.();
+    const openNotes = Array.from(content.querySelectorAll('.fc-more'), d => d.open);
+    content.innerHTML = `<div class="fc-page">
       <div class="fc-kpis">
         <div class="fc-kpi">
           <div class="lbl">Nhóm &amp; Cơ sở KH</div>
@@ -740,7 +823,7 @@ async function renderMktForecast(content, t) {
 
       <div class="table-panel" style="margin-bottom:14px;">
         <div class="table-title">
-          <span>Giả định kế hoạch ${a.planYear} (tự động từ dữ liệu, sửa là tính lại ngay)</span>
+          <span>Giả định kế hoạch ${a.planYear}</span>
           <button type="button" class="mkt-btn ghost" id="fcResetBtn" style="padding:4px 10px; font-size:12px;">Đặt lại mặc định</button>
         </div>
         <div class="fc-assump">
@@ -776,12 +859,12 @@ async function renderMktForecast(content, t) {
             <input id="fcShares" type="number" step="1" class="${isOv('sharesM') ? 'ov' : ''}" placeholder="—" value="${isOv('sharesM') ? ov.sharesM : (a.baseShares ? (a.baseShares / 1e6).toFixed(2) : '')}">
           </div>
         </div>
-        <div class="fc-note">
+        <details class="fc-more"><summary>Lưu ý khi đọc số</summary><div class="fc-note">
           <b>${mktEsc(a.groupMeta.label)}:</b> ${mktEsc(a.groupMeta.note)}
           ${a.ratios.shifted ? ` · Phát hiện đổi cấu trúc sở hữu từ <b>${mktEsc(a.ratios.shiftLabel)}</b> nên tỷ lệ LNST mẹ và LICĐKKS/VCSH chỉ lấy các quý sau mốc này.` : ''}
           ${a.ratios.eqInc.excluded.length ? ` · Đã loại năm có tăng vốn thu tiền khỏi trung vị tăng VCSH: <b>${a.ratios.eqInc.excluded.join(', ')}</b>.` : ''}
           ${a.totalFutureProceeds > 0 ? ` · Đã cộng tiền thu phát hành dự kiến: <b>+${fcFmtB(a.totalFutureProceeds, 0)} tỷ</b> vào VCSH ${a.planYear}.` : ''}
-        </div>
+        </div></details>
       </div>
 
       <div class="table-panel" style="margin-bottom:14px;">
@@ -808,11 +891,11 @@ async function renderMktForecast(content, t) {
             </tbody>
           </table>
         </div>
-        <p class="fc-note">
+        <details class="fc-more"><summary>Công thức tính</summary><p class="fc-note">
           <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).${a.splitPlan ? ` Cơ cấu sở hữu đổi giữa năm: tỷ lệ này chỉ áp cho phần kế hoạch còn lại từ ${mktEsc(a.ratios.shiftLabel)}, các quý trước lấy LNST mẹ thực tế.` : ''}
           <b>VCSH ${a.planYear} (KH)</b> = ${a.anchored ? `VCSH Q${a.lastActQ}/${a.planYear} + (LNST mẹ cả năm − lãi ${a.lastActQ * 3} tháng) × tỷ lệ cộng vào VCSH` : `VCSH ${a.planYear - 1} + tỷ lệ tăng VCSH × LNST mẹ`} + tiền phát hành dự kiến − cổ tức tiền chưa ghi sổ.
           ${a.ratios.shifted && a.activeRatioObj.n < 2 ? '<br><span class="fc-amber">Tỷ lệ LNST mẹ mới chỉ dựa trên 1 quý sau khi đổi cấu trúc, nên đọc thận trọng.</span>' : ''}
-        </p>
+        </p></details>
       </div>
 
       <div class="table-panel" style="margin-bottom:14px;">
@@ -822,7 +905,7 @@ async function renderMktForecast(content, t) {
             <thead>
               <tr>
                 <th>Chỉ tiêu</th>
-                ${a.qCols.map(c => `<th class="${c.kind === 'act' ? 'act' : 'est'}">${c.label}${c.kind === 'act' ? colKindTag(c.kind) : '<br>' + modeSel(c)}</th>`).join('')}
+                ${a.qCols.map(c => `<th class="${c.kind === 'act' ? 'act' : 'est'}">${c.label}${c.kind === 'act' ? '<small>Thực tế</small>' : modeSel(c)}</th>`).join('')}
               </tr>
             </thead>
             <tbody>
@@ -840,13 +923,13 @@ async function renderMktForecast(content, t) {
             </tbody>
           </table>
         </div>
-        ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn} Đổi cách tính ở ô chọn trên đầu cột quý cuối.</p>` : ''}
+        ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn} Đổi cách tính ở menu trên đầu cột quý cuối.</p>` : ''}
         ${ai ? `<p class="fc-note">AI (${mktEsc(ai.updated)}, ${ai.basis === 'news' ? 'theo tin tức' : 'tự ước lượng'}): ${mktEsc(ai.note)} ${(ai.sources || []).filter(u => /^https?:/.test(u)).map((u, i) => `<a href="${mktEsc(u)}" target="_blank" rel="noopener">nguồn ${i + 1}</a>`).join(' ')}</p>` : '<p class="fc-note">Chưa có dự phóng AI cho mã này (chạy workflow Update Market).</p>'}
-        <div class="fc-note"><b>Khác nhau giữa các lựa chọn:</b>
+        <details class="fc-more"><summary>Cách tính từng lựa chọn và nguồn giá</summary><div class="fc-note">
           <b>Theo đà / Nội suy</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.
           <b>Kế hoạch</b>: theo kế hoạch công ty công bố. <b>AI</b>: tra tin, không có thì ước lượng. <b>Nhập tay</b>: gõ lợi nhuận và VCSH vào ô.
           ${ai?.compare ? `<br><b>AI đánh giá:</b> ${mktEsc(ai.compare)}` : ''}</div>
-        <p class="fc-note">Quý đã có BCTC: giá, P/E, P/B lấy tại ngày công bố BCTC, số CP là số tại ngày lấy giá (gồm đợt thưởng/chia tách đã GDKHQ). Quý chưa có: tính theo giá mới nhất và số CP sau các đợt phát hành được chọn.</p>
+        <p class="fc-note">Quý đã có BCTC: giá, P/E, P/B lấy tại ngày công bố BCTC, số CP là số tại ngày lấy giá (gồm đợt thưởng/chia tách đã GDKHQ). Quý chưa có: tính theo giá mới nhất và số CP sau các đợt phát hành được chọn.</p></details>
       </div>
 
       ${evRows.length ? `
@@ -902,7 +985,9 @@ async function renderMktForecast(content, t) {
           </div>` : '<p class="fc-note">Chưa đủ dữ liệu lịch sử kế hoạch để kiểm định ngược.</p>'}
         </div>
       </div>
-    `;
+    </div>`;
+    content.querySelectorAll('.fc-more').forEach((d, i) => { d.open = !!openNotes[i]; });
+    fcDropdowns(content);
 
     // Bind events
     const bindNum = (id, key) => {
