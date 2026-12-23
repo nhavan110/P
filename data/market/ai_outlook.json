@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-22T09:05+07:00",
- "as_of": "2026-12-22",
- "data_as_of": "2026-12-22",
- "model": "gemini-4-hydrogen",
+ "generated_at": "2026-12-23T08:03+07:00",
+ "as_of": "2026-12-23",
+ "data_as_of": "2026-12-23",
+ "model": "gemini-helium",
  "prompt_version": "ao-v1",
- "input_hash": "7174e3cc34ab9809",
+ "input_hash": "b9517328b6129602",
  "report": {
   "ok": true,
   "reason": "",
@@ -14,10 +14,12 @@
   "evidence_dropped": 0,
   "warnings": [
    "regimes[Mỹ & toàn cầu]: nhắc \"5 năm\" nhưng chuỗi fred:BAMLH0A0HYM2 chỉ có window_years < 4",
-   "regimes[Việt Nam]: nhắc \"5 năm\" nhưng chuỗi derived:sofr_minus_vn_overnight chỉ có window_years < 4",
+   "regimes[Việt Nam]: nhắc \"5 năm\" nhưng chuỗi derived:vn_real_deposit_13m chỉ có window_years < 4",
    "regimes[Hàng hoá]: nhắc \"5 năm\" nhưng chuỗi wc:hrc_trung_quoc:0, wc:than_newcastle:0 chỉ có window_years < 4",
-   "highlights[5]: nhắc \"5 năm\" nhưng chuỗi wc:hrc_trung_quoc:0, wc:hrc_trung_quoc:0, wc:hrc_trung_quoc:0 chỉ có window_years < 4",
-   "charts[6]: nhắc \"5 năm\" nhưng chuỗi wc:hrc_trung_quoc:0 chỉ có window_years < 4"
+   "highlights[0].observation: có cụm nhân quả/dự báo, không tách được -> gắn flag observation_has_inference",
+   "highlights[3]: nhắc \"5 năm\" nhưng chuỗi wc:hrc_trung_quoc:0, wc:hrc_trung_quoc:0, wc:hrc_trung_quoc:0 chỉ có window_years < 4",
+   "highlights[4]: nhắc \"5 năm\" nhưng chuỗi derived:vn_real_deposit_13m, wc:lshd:2, derived:vn_real_deposit_13m, derived:vn_real_deposit_13m chỉ có window_years < 4",
+   "charts[5]: nhắc \"5 năm\" nhưng chuỗi wc:hrc_trung_quoc:0 chỉ có window_years < 4"
   ],
   "fixed": [],
   "dropped_ratio": 0.0
@@ -29,7 +31,6 @@
   "[unreliable] wc:ctt:1 (Cung tiền tệ – tăng trưởng): Thiếu dữ liệu liên tục 365 ngày (~11 chu kỳ) từ 2025-09-01 đến 2026-09-01",
   "[unreliable] wc:hd:1 (Tổng tiền gửi – tăng trưởng): Thiếu dữ liệu liên tục 365 ngày (~11 chu kỳ) từ 2025-09-01 đến 2026-09-01",
   "[unreliable] wc:lslnh:1 (LS liên ngân hàng kỳ hạn 1 tuần): Bước nhảy bất thường ngày 2025-04-26 (~6 độ lệch chuẩn), không chuỗi liên quan nào cùng nhảy",
-  "[unreliable] wc:lslnh:2 (LS liên ngân hàng kỳ hạn 2 tuần): Bước nhảy bất thường ngày 2026-12-18 (~9 độ lệch chuẩn), không chuỗi liên quan nào cùng nhảy",
   "[unreliable] wc:soi_coton:0 (Giá sợi coton): Thiếu dữ liệu liên tục 17 ngày (~3 chu kỳ) từ 2025-03-07 đến 2025-03-24",
   "[unreliable] wc:soi_coton:0 (Giá sợi coton): Bước nhảy bất thường ngày 2025-02-19 (~12 độ lệch chuẩn), không chuỗi liên quan nào cùng nhảy",
   "[unreliable] wc:dong:0 (Giá đồng): Bước nhảy bất thường ngày 2025-07-31 (~11 độ lệch chuẩn), không chuỗi liên quan nào cùng nhảy",
@@ -59,7 +60,7 @@
  ],
  "input_snapshot": {
   "fred:DFF": [
-   "2026-12-18",
+   "2026-12-21",
    4.14
   ],
   "fred:FEDFUNDS": [
@@ -67,52 +68,52 @@
    3.88
   ],
   "fred:SOFR": [
-   "2026-12-18",
-   4.18
+   "2026-12-21",
+   4.17
   ],
   "fred:DGS3MO": [
-   "2026-12-18",
-   4.42
+   "2026-12-21",
+   4.45
   ],
   "fred:DGS2": [
-   "2026-12-18",
-   4.81
+   "2026-12-21",
+   4.86
   ],
   "fred:DGS5": [
-   "2026-12-18",
-   4.82
+   "2026-12-21",
+   4.86
   ],
   "fred:DGS10": [
-   "2026-12-18",
-   4.98
+   "2026-12-21",
+   5.02
   ],
   "fred:DGS30": [
-   "2026-12-18",
-   5.37
+   "2026-12-21",
+   5.41
   ],
   "fred:T10Y2Y": [
-   "2026-12-21",
-   0.16
+   "2026-12-22",
+   0.17
   ],
   "fred:T10Y3M": [
-   "2026-12-21",
+   "2026-12-22",
    0.57
   ],
   "fred:DFII10": [
-   "2026-12-18",
-   2.84
+   "2026-12-21",
+   2.87
   ],
   "fred:MORTGAGE30US": [
    "2026-12-17",
    7.15
   ],
   "fred:T10YIE": [
-   "2026-12-21",
-   2.15
+   "2026-12-22",
+   2.16
   ],
   "fred:T5YIE": [
-   "2026-12-21",
-   2.13
+   "2026-12-22",
+   2.16
   ],
   "fred:MICH": [
    "2026-11-01",
@@ -171,8 +172,8 @@
    51.5
   ],
   "fred:M2SL": [
-   "2026-10-01",
-   23532.8
+   "2026-11-01",
+   23623.4
   ],
   "fred:WALCL": [
    "2026-12-16",
@@ -203,12 +204,12 @@
    92.31
   ],
   "fred:VIXCLS": [
-   "2026-12-18",
-   17.39
+   "2026-12-21",
+   17.0
   ],
   "fred:BAMLH0A0HYM2": [
-   "2026-12-18",
-   3.65
+   "2026-12-21",
+   3.57
   ],
   "fred:DCOILWTICO": [
    "2026-12-15",
@@ -455,8 +456,8 @@
    24435.9
   ],
   "wc:dhtg:3": [
-   "2026-12-22",
-   26340.0
+   "2026-12-23",
+   26270.0
   ],
   "wc:dhtg:4": [
    "2026-12-22",
@@ -476,51 +477,51 @@
   ],
   "wc:lslnh:0": [
    "2026-12-21",
-   3.8
+   3.82
   ],
   "wc:lslnh:1": [
    "2026-12-21",
-   2.1
+   4.19
   ],
   "wc:lslnh:2": [
    "2026-12-21",
-   8.3
+   8.15
   ],
   "wc:lshd:0": [
-   "2026-12-21",
+   "2026-12-22",
    4.14
   ],
   "wc:lshd:1": [
-   "2026-12-21",
+   "2026-12-22",
    4.99
   ],
   "wc:lshd:2": [
-   "2026-12-21",
+   "2026-12-22",
    5.64
   ],
   "wc:heo_hoi:0": [
-   "2026-12-22",
-   51000.0
+   "2026-12-23",
+   50500.0
   ],
   "wc:ca_phe:0": [
-   "2026-12-21",
-   72600.0
+   "2026-12-22",
+   73500.0
   ],
   "wc:tieu:0": [
    "2026-12-22",
    132000.0
   ],
   "wc:duong:0": [
-   "2026-12-21",
-   509.9
+   "2026-12-22",
+   501.5
   ],
   "wc:dau_co_malaysia:0": [
-   "2026-12-21",
-   4675.0
+   "2026-12-22",
+   4727.0
   ],
   "wc:soi_coton:0": [
-   "2026-12-21",
-   20660.0
+   "2026-12-22",
+   20425.0
   ],
   "wc:lua:0": [
    "2026-12-10",
@@ -535,20 +536,20 @@
    10150.0
   ],
   "wc:tom_the:0": [
-   "2026-12-15",
+   "2026-12-16",
    109500.0
   ],
   "wc:vai_cotton_my:0": [
-   "2026-12-21",
-   0.896
+   "2026-12-22",
+   0.901
   ],
   "wc:ca_tra:0": [
    "2026-12-18",
    34000.0
   ],
   "wc:quang_sat:0": [
-   "2026-12-20",
-   654.22
+   "2026-12-21",
+   652.44
   ],
   "wc:vang:0": [
    "2026-12-22",
@@ -560,11 +561,11 @@
   ],
   "wc:vang_the_gioi:0": [
    "2026-12-22",
-   3624.9
+   3619.4
   ],
   "wc:chi:0": [
-   "2026-12-18",
-   15320.0
+   "2026-12-21",
+   15470.0
   ],
   "wc:kem:0": [
    "2026-12-21",
@@ -575,8 +576,8 @@
    19826.7
   ],
   "wc:niken:0": [
-   "2026-12-21",
-   116800.0
+   "2026-12-22",
+   116117.0
   ],
   "wc:dong:0": [
    "2026-12-22",
@@ -584,15 +585,15 @@
   ],
   "wc:bac:0": [
    "2026-12-22",
-   41.98
+   41.74
   ],
   "wc:dau_wti:0": [
-   "2026-12-22",
-   81.62
+   "2026-12-23",
+   84.29
   ],
   "wc:khi_thien_nhien:0": [
-   "2026-12-22",
-   3.51
+   "2026-12-23",
+   3.52
   ],
   "wc:than_newcastle:0": [
    "2026-12-21",
@@ -603,8 +604,8 @@
    2070.0
   ],
   "wc:khi_lpg_trung_quoc:0": [
-   "2026-12-21",
-   5765.0
+   "2026-12-22",
+   5821.0
   ],
   "wc:xang_dau:1": [
    "2026-11-26",
@@ -619,20 +620,20 @@
    24290.0
   ],
   "wc:ure_trung_dong:0": [
-   "2026-12-18",
-   396.0
+   "2026-12-21",
+   401.0
   ],
   "wc:phan_ure:0": [
-   "2026-12-15",
+   "2026-12-16",
    11600.0
   ],
   "wc:phan_ure:1": [
-   "2026-12-15",
+   "2026-12-16",
    12950.0
   ],
   "wc:phan_urea_trung_quoc:0": [
-   "2026-12-21",
-   1841.0
+   "2026-12-22",
+   1872.0
   ],
   "wc:luu_huynh:0": [
    "2026-12-21",
@@ -655,27 +656,27 @@
    8402.0
   ],
   "wc:cao_su_nhat_ban:0": [
-   "2026-12-21",
-   463.0
+   "2026-12-22",
+   468.5
   ],
   "wc:hrc_trung_quoc:0": [
    "2026-12-21",
    3120.0
   ],
   "wc:thep_phe_anh:0": [
-   "2026-12-21",
-   391.0
+   "2026-12-22",
+   392.5
   ],
   "wc:thep_thanh_anh:0": [
-   "2026-12-21",
-   608.0
+   "2026-12-22",
+   607.0
   ],
   "wc:ton_lanh_hoa_sen_045mm:0": [
-   "2026-12-22",
+   "2026-12-23",
    119900.0
   ],
   "wc:ton_lanh_mau_hoa_sen_045mm:0": [
-   "2026-12-22",
+   "2026-12-23",
    125950.0
   ],
   "wc:giay_gon_song_trung_quoc:0": [
@@ -683,8 +684,8 @@
    2784.0
   ],
   "wc:vai_coton:0": [
-   "2026-12-21",
-   15435.0
+   "2026-12-22",
+   15290.0
   ],
   "wc:tom_su:0": [
    "2026-12-18",
@@ -695,8 +696,8 @@
    1.50725
   ],
   "derived:us_2y_minus_ff": [
-   "2026-12-18",
-   0.67
+   "2026-12-21",
+   0.72
   ],
   "derived:vn_credit_minus_deposit_growth": [
    "2026-10-01",
@@ -707,31 +708,31 @@
    1.2
   ],
   "derived:sofr_minus_vn_overnight": [
-   "2026-12-18",
-   2.68
+   "2026-12-21",
+   0.35
   ]
  },
- "headline": "Lợi suất thực Mỹ duy trì gần đỉnh 5 năm và chênh lệch lãi suất USD–VND nới rộng, trong khi sản xuất, xuất khẩu và tiêu dùng Việt Nam tiếp tục mở rộng.",
+ "headline": "Lợi suất thực Mỹ duy trì gần đỉnh 5 năm và chênh lệch tín dụng cao, trong khi sản xuất, xuất khẩu và tiêu dùng Việt Nam giữ đà tăng trưởng.",
  "regimes": [
   {
    "area": "Mỹ & toàn cầu",
    "stance": "Thận trọng",
-   "summary": "Lợi suất thực TIPS 10 năm ngày 18/12/2026 ở mức 2,84% (bách phân vị 98 trong 5 năm) và lợi suất TPCP 10 năm đạt 4,98% (bách phân vị 96,8). Chênh lệch tín dụng trái phiếu rác (HY OAS) ngày 18/12/2026 ở mức 3,65%, thuộc bách phân vị 95,1 trong ~3 năm dữ liệu. Chỉ số USD Broad tăng 5,47% trong 3 tháng lên 126 điểm, trong khi lạm phát kỳ vọng 10 năm giảm về 2,15%.",
+   "summary": "Lợi suất TPCP Mỹ 10 năm ngày 21/12/2026 ở mức 5,02% (bách phân vị 97,6 trong 5 năm) và lợi suất thực TIPS 10 năm đạt 2,87% (bách phân vị 98,3 trong 5 năm), trong khi lạm phát kỳ vọng hoà vốn 10 năm ngày 22/12/2026 ở mức 2,16% (bách phân vị 5,8 trong 5 năm). Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) ngày 21/12/2026 ở mức 3,57%, tăng 0,89 điểm % trong 3 tháng và nằm ở bách phân vị 93,2 trong ~3 năm dữ liệu. Chỉ số CPI lõi tháng 11/2026 tăng 2,93% so với cùng kỳ và PCE lõi tháng 10/2026 tăng 3,26% so với cùng kỳ. Chỉ số USD Broad ngày 18/12/2026 ở mức 126 điểm, tăng 5,47% trong 3 tháng.",
    "evidence": [
-    {
-     "series_id": "fred:DFII10",
-     "field": "last",
-     "value": 2.84
-    },
     {
      "series_id": "fred:DGS10",
      "field": "last",
-     "value": 4.98
+     "value": 5.02
+    },
+    {
+     "series_id": "fred:DFII10",
+     "field": "last",
+     "value": 2.87
     },
     {
      "series_id": "fred:BAMLH0A0HYM2",
      "field": "last",
-     "value": 3.65
+     "value": 3.57
     },
     {
      "series_id": "fred:DTWEXBGS",
@@ -743,7 +744,7 @@
   {
    "area": "Việt Nam",
    "stance": "Trung tính",
-   "summary": "Sản xuất công nghiệp tháng 11/2026 tăng 19% và xuất khẩu đạt 65,3 tỷ USD, đều ở bách phân vị 100 trong 5 năm. Tổng mức bán lẻ hàng hoá và dịch vụ tháng 11 tăng 17% (bách phân vị 88,5). Tuy nhiên, CPI tháng 11 ở mức 4,44% (bách phân vị 91,8), kéo lãi suất tiền gửi thực 13 tháng xuống 1,2% (bách phân vị 4,5 trong ~1,8 năm dữ liệu) và chênh lệch SOFR trừ lãi suất qua đêm liên ngân hàng lên 2,68 điểm %.",
+   "summary": "Trong tháng 11/2026, sản xuất công nghiệp (IIP) tăng 19% so với cùng kỳ (bách phân vị 100 trong 5 năm), PMI ở mức 52,1 điểm và tổng mức bán lẻ hàng hoá dịch vụ tăng 17%. Xuất khẩu tháng 11/2026 đạt 65,3 tỷ USD (tăng 66,1% so với cùng kỳ), tạo thặng dư thương mại 4,23 tỷ USD. Tuy nhiên, CPI tháng 11/2026 ở mức 4,44% (bách phân vị 91,8 trong 5 năm), đẩy lãi suất tiền gửi 13 tháng thực xuống 1,2% (bách phân vị 4,5 trong ~1,8 năm dữ liệu). Trên thị trường tiền tệ ngày 21-22/12/2026, tỷ giá trung tâm ở mức 25.700 VND/USD (bách phân vị 99,8 trong ~2 năm dữ liệu), còn lãi suất qua đêm liên ngân hàng giảm về 3,82%.",
    "evidence": [
     {
      "series_id": "wc:iip:0",
@@ -751,9 +752,9 @@
      "value": 19.0
     },
     {
-     "series_id": "wc:hhdv:1",
+     "series_id": "wc:pmi:0",
      "field": "last",
-     "value": 17.0
+     "value": 52.1
     },
     {
      "series_id": "wc:cpi:0",
@@ -761,21 +762,21 @@
      "value": 4.44
     },
     {
-     "series_id": "derived:sofr_minus_vn_overnight",
+     "series_id": "derived:vn_real_deposit_13m",
      "field": "last",
-     "value": 2.68
+     "value": 1.2
     }
    ]
   },
   {
    "area": "Hàng hoá",
    "stance": "Trung tính",
-   "summary": "Giá dầu WTI (15/12/2026) giảm 24,1% trong 3 tháng về 77,7 USD/thùng, tương ứng bách phân vị 47,6 trong 5 năm. Nhóm nguyên liệu thép suy yếu khi giá quặng sắt tháng 11 ở 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm) và HRC Trung Quốc ngày 21/12 ở 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm dữ liệu). Ngược lại, giá đồng tháng 11 vẫn ở bách phân vị 90,2 và giá than Newcastle ngày 21/12 đạt 161 USD/tấn (bách phân vị 99,8 trong ~2 năm dữ liệu).",
+   "summary": "Giá dầu Brent ngày 15/12/2026 ở mức 83,3 USD/thùng, giảm 31,3% trong 3 tháng nhưng vẫn tăng 35,4% so với cùng kỳ; dầu WTI ở mức 77,7 USD/thùng, giảm 24,1% trong 3 tháng. Nhóm nguyên liệu thép ghi nhận áp lực giảm sâu khi giá quặng sắt IMF tháng 11/2026 ở mức 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm) và giá HRC Trung Quốc ngày 21/12/2026 ở mức 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm dữ liệu). Ngược lại, giá đồng thế giới IMF tháng 11/2026 đạt 13.100 USD/tấn (bách phân vị 90,2 trong 5 năm) và giá than Newcastle ngày 21/12/2026 ở mức 161 USD/tấn (bách phân vị 99,8 trong ~2 năm dữ liệu).",
    "evidence": [
     {
-     "series_id": "fred:DCOILWTICO",
+     "series_id": "fred:DCOILBRENTEU",
      "field": "chg_3m",
-     "value": -24.1
+     "value": -31.3
     },
     {
      "series_id": "fred:PIORECRUSDM",
@@ -798,35 +799,36 @@
  "highlights": [
   {
    "priority": 1.0,
-   "observation": "Chênh lệch SOFR trừ lãi suất qua đêm liên ngân hàng Việt Nam ngày 18/12/2026 đạt 2,68 điểm %, tăng 2,14 điểm % trong 3 tháng và nằm ở bách phân vị 98,4 trong ~2 năm dữ liệu; cùng lúc tỷ giá trung tâm ngày 22/12 đạt 25.700 VND/USD (bách phân vị 99,8).",
-   "inference": "Có thể áp lực tỷ giá vẫn hiện hữu nếu chênh lệch lãi suất USD–VND tiếp tục duy trì ở vùng cao dựa trên derived:sofr_minus_vn_overnight và fred:DTWEXBGS.",
+   "observation": "Chênh lệch giữa SOFR và lãi suất qua đêm liên ngân hàng Việt Nam ngày 21/12/2026 ở mức 0,35 điểm %, thu hẹp mạnh so với mức 2,68 điểm % ngày 18/12/2026 do lãi suất qua đêm VN bật lên 3,82% (vẫn giảm 0,86 điểm % trong 3 tháng).",
+   "inference": "Có thể áp lực rút vốn ngoại tệ ngắn hạn tạm dịu lại so với cuối tuần trước dựa trên derived:sofr_minus_vn_overnight, nhưng chênh lệch vẫn dương nên cần tiếp tục theo dõi tỷ giá.",
    "series": [
     "derived:sofr_minus_vn_overnight",
-    "wc:dhtg:0",
-    "fred:DTWEXBGS"
+    "wc:lslnh:0",
+    "fred:SOFR"
    ],
    "evidence": [
     {
      "series_id": "derived:sofr_minus_vn_overnight",
      "field": "last",
-     "value": 2.68
+     "value": 0.35
     },
     {
-     "series_id": "derived:sofr_minus_vn_overnight",
-     "field": "chg_3m",
-     "value": 2.14
-    },
-    {
-     "series_id": "wc:dhtg:0",
+     "series_id": "wc:lslnh:0",
      "field": "last",
-     "value": 25700.0
+     "value": 3.82
+    },
+    {
+     "series_id": "fred:SOFR",
+     "field": "last",
+     "value": 4.17
     }
-   ]
+   ],
+   "flag": "observation_has_inference"
   },
   {
    "priority": 2.0,
-   "observation": "Lợi suất thực TIPS 10 năm Mỹ ngày 18/12/2026 ở mức 2,84% (bách phân vị 98 trong 5 năm) và lợi suất TPCP 10 năm ở 4,98% (bách phân vị 96,8), trong khi lạm phát kỳ vọng hoà vốn 10 năm ngày 21/12 giảm về 2,15% (bách phân vị 4,9).",
-   "inference": "Nhiều khả năng mặt bằng lãi suất thực cao sẽ tiếp tục kìm hãm định giá tài sản rủi ro toàn cầu dựa trên fred:DFII10 và fred:DGS10.",
+   "observation": "Lợi suất thực TIPS 10 năm Mỹ ngày 21/12/2026 đạt 2,87% (bách phân vị 98,3 trong 5 năm) và lợi suất TPCP 10 năm đạt 5,02% (bách phân vị 97,6), trong khi lạm phát kỳ vọng hoà vốn 10 năm giảm về 2,16% (bách phân vị 5,8).",
+   "inference": "Có thể chi phí vốn thực toàn cầu cao sẽ tiếp tục tạo sức ép lên định giá cổ phiếu tăng trưởng dựa trên fred:DFII10 và fred:DGS10.",
    "series": [
     "fred:DFII10",
     "fred:DGS10",
@@ -836,24 +838,24 @@
     {
      "series_id": "fred:DFII10",
      "field": "last",
-     "value": 2.84
+     "value": 2.87
     },
     {
      "series_id": "fred:DGS10",
-     "field": "pctile",
-     "value": 96.8
+     "field": "last",
+     "value": 5.02
     },
     {
      "series_id": "fred:T10YIE",
      "field": "pctile",
-     "value": 4.9
+     "value": 5.8
     }
    ]
   },
   {
    "priority": 3.0,
-   "observation": "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) ngày 18/12/2026 ở mức 3,65%, tăng 0,95 điểm % trong 3 tháng và thuộc bách phân vị 95,1 trong ~3 năm dữ liệu.",
-   "inference": "Có thể điều kiện tài chính doanh nghiệp Mỹ đang thắt chặt dần dựa trên fred:BAMLH0A0HYM2.",
+   "observation": "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) ngày 21/12/2026 ở mức 3,57%, tăng 0,89 điểm % trong 3 tháng và nằm ở bách phân vị 93,2 trong ~3 năm dữ liệu.",
+   "inference": "Nhiều khả năng khẩu vị rủi ro đối với tài sản có độ biến động cao trên toàn cầu đang thận trọng hơn dựa trên fred:BAMLH0A0HYM2.",
    "series": [
     "fred:BAMLH0A0HYM2"
    ],
@@ -861,72 +863,24 @@
     {
      "series_id": "fred:BAMLH0A0HYM2",
      "field": "last",
-     "value": 3.65
+     "value": 3.57
     },
     {
      "series_id": "fred:BAMLH0A0HYM2",
      "field": "chg_3m",
-     "value": 0.95
+     "value": 0.89
     },
     {
      "series_id": "fred:BAMLH0A0HYM2",
      "field": "pctile",
-     "value": 95.1
+     "value": 93.2
     }
    ]
   },
   {
    "priority": 4.0,
-   "observation": "Sản xuất công nghiệp Việt Nam tháng 11/2026 tăng 19% và xuất khẩu đạt 65,3 tỷ USD (tăng 66,1% so với cùng kỳ), đều ở mức cao nhất trong 5 năm dữ liệu; FDI thực hiện đạt 2,72 tỷ USD, tăng 32,7% trong 3 tháng.",
-   "inference": "Nhiều khả năng hoạt động sản xuất và xuất khẩu đang là động lực chính của kinh tế Việt Nam dựa trên wc:iip:0, wc:cctm:0 và wc:fdi:1.",
-   "series": [
-    "wc:iip:0",
-    "wc:cctm:0",
-    "wc:fdi:1"
-   ],
-   "evidence": [
-    {
-     "series_id": "wc:iip:0",
-     "field": "last",
-     "value": 19.0
-    },
-    {
-     "series_id": "wc:cctm:0",
-     "field": "chg_1y",
-     "value": 66.1
-    },
-    {
-     "series_id": "wc:fdi:1",
-     "field": "chg_3m",
-     "value": 32.7
-    }
-   ]
-  },
-  {
-   "priority": 5.0,
-   "observation": "Giá dầu WTI ngày 15/12/2026 giảm 24,1% trong 3 tháng xuống 77,7 USD/thùng và dầu Brent giảm 31,3% xuống 83,3 USD/thùng, đưa cả hai về vùng trung bình 5 năm.",
-   "inference": "Có thể áp lực chi phí năng lượng đầu vào sẽ hạ nhiệt trong ngắn hạn dựa trên fred:DCOILWTICO và fred:DCOILBRENTEU.",
-   "series": [
-    "fred:DCOILWTICO",
-    "fred:DCOILBRENTEU"
-   ],
-   "evidence": [
-    {
-     "series_id": "fred:DCOILWTICO",
-     "field": "chg_3m",
-     "value": -24.1
-    },
-    {
-     "series_id": "fred:DCOILBRENTEU",
-     "field": "chg_3m",
-     "value": -31.3
-    }
-   ]
-  },
-  {
-   "priority": 6.0,
-   "observation": "Giá HRC Trung Quốc ngày 21/12/2026 giảm 5,97% trong 3 tháng xuống 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm dữ liệu) và giá quặng sắt tháng 11/2026 ở 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm).",
-   "inference": "Có thể biên lợi nhuận ngành thép đối mặt áp lực từ giá bán đầu ra thấp dựa trên wc:hrc_trung_quoc:0 và fred:PIORECRUSDM.",
+   "observation": "Giá HRC Trung Quốc ngày 21/12/2026 giảm còn 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm dữ liệu) và giá quặng sắt thế giới IMF tháng 11/2026 ở mức 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm).",
+   "inference": "Có thể biên lợi nhuận ngành thép gặp thách thức ở đầu ra dù chi phí quặng sắt hạ nhiệt, dựa trên wc:hrc_trung_quoc:0 và fred:PIORECRUSDM.",
    "series": [
     "wc:hrc_trung_quoc:0",
     "fred:PIORECRUSDM"
@@ -944,8 +898,61 @@
     },
     {
      "series_id": "fred:PIORECRUSDM",
+     "field": "last",
+     "value": 93.4
+    }
+   ]
+  },
+  {
+   "priority": 5.0,
+   "observation": "Tại Việt Nam, lãi suất tiền gửi 13 tháng thực (trừ CPI) tháng 11/2026 ở mức 1,2%, nằm ở bách phân vị 4,5 trong ~1,8 năm dữ liệu, khi CPI đạt 4,44% (bách phân vị 91,8 trong 5 năm).",
+   "inference": "Có thể áp lực tăng lãi suất huy động sẽ quay trở lại nếu lạm phát duy trì ở vùng cao dựa trên derived:vn_real_deposit_13m và wc:cpi:0.",
+   "series": [
+    "derived:vn_real_deposit_13m",
+    "wc:cpi:0",
+    "wc:lshd:2"
+   ],
+   "evidence": [
+    {
+     "series_id": "derived:vn_real_deposit_13m",
+     "field": "last",
+     "value": 1.2
+    },
+    {
+     "series_id": "derived:vn_real_deposit_13m",
      "field": "pctile",
-     "value": 3.3
+     "value": 4.5
+    },
+    {
+     "series_id": "wc:cpi:0",
+     "field": "last",
+     "value": 4.44
+    }
+   ]
+  },
+  {
+   "priority": 6.0,
+   "observation": "Giá dầu Brent ngày 15/12/2026 giảm 31,3% trong 3 tháng xuống 83,3 USD/thùng, trái ngược với mức tăng 35,4% so với cùng kỳ.",
+   "inference": "Có thể đà hạ nhiệt ngắn hạn của dầu giúp giảm bớt áp lực chi phí đầu vào và lạm phát giao thông dựa trên fred:DCOILBRENTEU.",
+   "series": [
+    "fred:DCOILBRENTEU",
+    "fred:DCOILWTICO"
+   ],
+   "evidence": [
+    {
+     "series_id": "fred:DCOILBRENTEU",
+     "field": "last",
+     "value": 83.3
+    },
+    {
+     "series_id": "fred:DCOILBRENTEU",
+     "field": "chg_3m",
+     "value": -31.3
+    },
+    {
+     "series_id": "fred:DCOILBRENTEU",
+     "field": "chg_1y",
+     "value": 35.4
     }
    ]
   }
@@ -953,85 +960,51 @@
  "charts": [
   {
    "priority": 1.0,
-   "title": "Chênh lệch lãi suất USD-VND và tỷ giá trung tâm",
-   "series": [
-    {
-     "id": "derived:sofr_minus_vn_overnight",
-     "tf": "raw"
-    },
-    {
-     "id": "wc:dhtg:0",
-     "tf": "raw"
-    }
-   ],
-   "range": "1Y",
-   "rebase": false,
-   "observation": "Chênh lệch SOFR trừ lãi suất qua đêm liên ngân hàng tăng 2,14 điểm % trong 3 tháng lên 2,68 điểm % (18/12/2026), trong khi tỷ giá trung tâm đạt 25.700 VND/USD (22/12/2026).",
-   "inference": "Có thể tỷ giá chịu sức ép nếu chênh lệch lãi suất tiếp tục neo cao dựa trên derived:sofr_minus_vn_overnight.",
-   "tickers": [
-    "MBB",
-    "TCB"
-   ],
-   "evidence": [
-    {
-     "series_id": "derived:sofr_minus_vn_overnight",
-     "field": "last",
-     "value": 2.68
-    },
-    {
-     "series_id": "wc:dhtg:0",
-     "field": "last",
-     "value": 25700.0
-    }
-   ]
-  },
-  {
-   "priority": 2.0,
-   "title": "Lợi suất thực 10 năm và kỳ vọng lạm phát Mỹ",
+   "title": "Lợi suất thực Mỹ và lạm phát kỳ vọng",
    "series": [
     {
      "id": "fred:DFII10",
      "tf": "raw"
     },
     {
-     "id": "fred:T10YIE",
+     "id": "fred:DGS10",
      "tf": "raw"
     },
     {
-     "id": "fred:DGS10",
+     "id": "fred:T10YIE",
      "tf": "raw"
     }
    ],
    "range": "5Y",
    "rebase": false,
-   "observation": "Lợi suất thực TIPS 10 năm đạt 2,84% (bách phân vị 98) và lợi suất danh nghĩa 10 năm đạt 4,98% (18/12/2026), trong khi lạm phát kỳ vọng 10 năm giảm về 2,15% (21/12/2026).",
-   "inference": "",
+   "observation": "Lợi suất TIPS 10 năm ngày 21/12/2026 đạt 2,87% (bách phân vị 98,3) và lợi suất TPCP 10 năm đạt 5,02%, trong khi lạm phát kỳ vọng hoà vốn 10 năm ở mức 2,16% (bách phân vị 5,8).",
+   "inference": "Có thể chi phí vốn thực neo cao sẽ tạo áp lực lên dòng vốn ngoại và định giá cổ phiếu dài hạn dựa trên fred:DFII10.",
    "tickers": [
     "FPT",
-    "MBB",
-    "TCB"
+    "MWG",
+    "PNJ"
    ],
    "evidence": [
     {
      "series_id": "fred:DFII10",
      "field": "last",
-     "value": 2.84
+     "value": 2.87
     },
     {
      "series_id": "fred:DGS10",
      "field": "last",
-     "value": 4.98
+     "value": 5.02
     },
     {
      "series_id": "fred:T10YIE",
      "field": "last",
-     "value": 2.15
+     "value": 2.16
     }
    ]
   },
   {
-   "priority": 3.0,
-   "title": "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) và VIX",
+   "priority": 2.0,
+   "title": "Chênh lệch tín dụng HY và chỉ số VIX",
    "series": [
     {
      "id": "fred:BAMLH0A0HYM2",
@@ -1044,113 +1017,117 @@
    ],
    "range": "3Y",
    "rebase": false,
-   "observation": "HY OAS ngày 18/12/2026 ở mức 3,65% (bách phân vị 95,1 trong ~3 năm dữ liệu), tăng 0,95 điểm % trong 3 tháng, trong khi VIX ở mức 17,4 điểm (bách phân vị 47,3).",
-   "inference": "Có thể rủi ro tín dụng đang được định giá cao hơn biến động cổ phiếu ngắn hạn dựa trên fred:BAMLH0A0HYM2 và fred:VIXCLS.",
-   "tickers": [],
+   "observation": "HY OAS ngày 21/12/2026 ở mức 3,57% (bách phân vị 93,2 trong ~3 năm), tăng 0,89 điểm % trong 3 tháng, trong khi VIX ở mức 17 điểm (bách phân vị 43,1).",
+   "inference": "Có thể thị trường trái phiếu doanh nghiệp đang phản ánh rủi ro tín dụng sớm hơn thị trường cổ phiếu dựa trên fred:BAMLH0A0HYM2.",
+   "tickers": [
+    "MBB",
+    "TCB"
+   ],
    "evidence": [
     {
      "series_id": "fred:BAMLH0A0HYM2",
      "field": "last",
-     "value": 3.65
+     "value": 3.57
     },
     {
      "series_id": "fred:VIXCLS",
      "field": "last",
-     "value": 17.4
+     "value": 17.0
+    }
+   ]
+  },
+  {
+   "priority": 3.0,
+   "title": "Chênh lệch lãi suất USD–VND liên ngân hàng",
+   "series": [
+    {
+     "id": "derived:sofr_minus_vn_overnight",
+     "tf": "raw"
+    },
+    {
+     "id": "fred:SOFR",
+     "tf": "raw"
+    },
+    {
+     "id": "wc:lslnh:0",
+     "tf": "raw"
+    }
+   ],
+   "range": "3Y",
+   "rebase": false,
+   "observation": "Chênh lệch SOFR trừ lãi suất qua đêm liên ngân hàng VN ngày 21/12/2026 ở mức 0,35 điểm %, với SOFR đạt 4,17% và lãi suất qua đêm VN đạt 3,82%.",
+   "inference": "Có thể biến động lãi suất qua đêm VN giúp thu hẹp chênh lệch với USD nhưng vẫn cần theo dõi áp lực tỷ giá dựa trên derived:sofr_minus_vn_overnight.",
+   "tickers": [
+    "MBB",
+    "TCB"
+   ],
+   "evidence": [
+    {
+     "series_id": "derived:sofr_minus_vn_overnight",
+     "field": "last",
+     "value": 0.35
+    },
+    {
+     "series_id": "wc:lslnh:0",
+     "field": "last",
+     "value": 3.82
     }
    ]
   },
   {
    "priority": 4.0,
-   "title": "Chỉ số USD Broad và tỷ giá các đồng tiền châu Á",
+   "title": "Lãi suất Fed Funds và lợi suất 2 năm Mỹ",
    "series": [
     {
-     "id": "fred:DTWEXBGS",
+     "id": "fred:DFF",
      "tf": "raw"
     },
     {
-     "id": "fred:DEXCHUS",
+     "id": "fred:DGS2",
      "tf": "raw"
     },
     {
-     "id": "fred:DEXJPUS",
+     "id": "derived:us_2y_minus_ff",
      "tf": "raw"
     }
    ],
-   "range": "3Y",
-   "rebase": true,
-   "observation": "Chỉ số USD Broad ngày 18/12/2026 tăng 5,47% trong 3 tháng lên 126 điểm (bách phân vị 89,7) và USD/JPY đạt 162 (bách phân vị 98), trong khi CNY/USD đi ngang ở 6,7.",
-   "inference": "",
+   "range": "5Y",
+   "rebase": false,
+   "observation": "Lợi suất TPCP Mỹ 2 năm ngày 21/12/2026 ở mức 4,86% (bách phân vị 90,6), cao hơn 0,72 điểm % so với Fed Funds (4,14%).",
+   "inference": "Có thể thị trường đang định giá khả năng lãi suất điều hành của Fed giữ ở mức cao hoặc tăng thêm dựa trên derived:us_2y_minus_ff.",
    "tickers": [
+    "MBB",
+    "TCB",
     "FPT"
    ],
    "evidence": [
     {
-     "series_id": "fred:DTWEXBGS",
+     "series_id": "fred:DGS2",
      "field": "last",
-     "value": 126.0
+     "value": 4.86
     },
     {
-     "series_id": "fred:DEXJPUS",
-     "field": "pctile",
-     "value": 98.0
+     "series_id": "fred:DFF",
+     "field": "last",
+     "value": 4.14
+    },
+    {
+     "series_id": "derived:us_2y_minus_ff",
+     "field": "last",
+     "value": 0.72
     }
    ]
   },
   {
    "priority": 5.0,
-   "title": "Sản xuất công nghiệp, PMI và xuất khẩu Việt Nam",
+   "title": "CPI và lãi suất tiền gửi thực Việt Nam",
    "series": [
-    {
-     "id": "wc:iip:0",
-     "tf": "raw"
-    },
-    {
-     "id": "wc:pmi:0",
-     "tf": "raw"
-    },
-    {
-     "id": "wc:cctm:0",
-     "tf": "yoy"
-    }
-   ],
-   "range": "3Y",
-   "rebase": true,
-   "observation": "Tháng 11/2026, sản xuất công nghiệp tăng 19% và xuất khẩu đạt 65,3 tỷ USD (tăng 66,1% so với cùng kỳ), đều ở đỉnh 5 năm, dù PMI giảm 2,25 điểm trong 3 tháng về 52,1 điểm.",
-   "inference": "",
-   "tickers": [
-    "HPG",
-    "MWG",
-    "FRT"
-   ],
-   "evidence": [
-    {
-     "series_id": "wc:iip:0",
-     "field": "last",
-     "value": 19.0
-    },
-    {
-     "series_id": "wc:pmi:0",
-     "field": "last",
-     "value": 52.1
-    },
-    {
-     "series_id": "wc:cctm:0",
-     "field": "chg_1y",
-     "value": 66.1
-    }
-   ]
-  },
-  {
-   "priority": 6.0,
-   "title": "Bán lẻ hàng hoá dịch vụ và CPI Việt Nam",
-   "series": [
-    {
-     "id": "wc:hhdv:1",
-     "tf": "raw"
-    },
     {
      "id": "wc:cpi:0",
+     "tf": "raw"
+    },
+    {
+     "id": "wc:lshd:2",
      "tf": "raw"
     },
     {
@@ -1160,21 +1137,13 @@
    ],
    "range": "3Y",
    "rebase": false,
-   "observation": "Tháng 11/2026, tăng trưởng bán lẻ đạt 17% (bách phân vị 88,5) và CPI ở mức 4,44% (bách phân vị 91,8), kéo lãi suất tiền gửi thực 13 tháng về 1,2% (bách phân vị 4,5 trong ~1,8 năm dữ liệu).",
-   "inference": "Nhiều khả năng sức mua tiêu dùng nội địa duy trì tích cực nhưng lãi suất thực thấp có thể ảnh hưởng xu hướng tiết kiệm dựa trên wc:hhdv:1 và derived:vn_real_deposit_13m.",
+   "observation": "CPI Việt Nam tháng 11/2026 ở mức 4,44% (bách phân vị 91,8), kéo lãi suất tiền gửi 13 tháng thực xuống 1,2% (bách phân vị 4,5 trong ~1,8 năm dữ liệu).",
+   "inference": "Có thể ngân hàng sẽ chịu áp lực điều chỉnh lãi suất huy động nếu CPI tiếp tục neo cao dựa trên derived:vn_real_deposit_13m.",
    "tickers": [
-    "MWG",
-    "FRT",
-    "PNJ",
     "MBB",
     "TCB"
    ],
    "evidence": [
-    {
-     "series_id": "wc:hhdv:1",
-     "field": "last",
-     "value": 17.0
-    },
     {
      "series_id": "wc:cpi:0",
      "field": "last",
@@ -1188,8 +1157,8 @@
    ]
   },
   {
-   "priority": 7.0,
-   "title": "Giá thép HRC Trung Quốc và quặng sắt thế giới",
+   "priority": 6.0,
+   "title": "Giá HRC Trung Quốc và quặng sắt thế giới",
    "series": [
     {
      "id": "wc:hrc_trung_quoc:0",
@@ -1202,8 +1171,8 @@
    ],
    "range": "3Y",
    "rebase": true,
-   "observation": "Giá HRC Trung Quốc ngày 21/12/2026 ở 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm) và giá quặng sắt tháng 11/2026 ở 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm).",
-   "inference": "Có thể nhu cầu thép khu vực vẫn yếu, gây áp lực lên doanh thu ngành thép dựa trên wc:hrc_trung_quoc:0.",
+   "observation": "Giá HRC Trung Quốc ngày 21/12/2026 giảm còn 3.120 CNY/tấn (bách phân vị 0,5 trong ~2 năm), trong khi quặng sắt IMF tháng 11/2026 ở mức 93,4 USD/tấn (bách phân vị 3,3 trong 5 năm).",
+   "inference": "Có thể nhu cầu thép khu vực yếu đang kéo cả giá thép thành phẩm lẫn nguyên liệu đầu vào về vùng đáy dựa trên wc:hrc_trung_quoc:0 và fred:PIORECRUSDM.",
    "tickers": [
     "HPG"
    ],
@@ -1221,95 +1190,136 @@
    ]
   },
   {
-   "priority": 8.0,
-   "title": "Giá dầu WTI, Brent và than Newcastle",
+   "priority": 7.0,
+   "title": "Tỷ giá USD/VND và chỉ số USD Broad",
    "series": [
     {
-     "id": "fred:DCOILWTICO",
+     "id": "wc:dhtg:0",
      "tf": "raw"
     },
     {
-     "id": "fred:DCOILBRENTEU",
+     "id": "wc:dhtg:3",
      "tf": "raw"
     },
     {
-     "id": "wc:than_newcastle:0",
+     "id": "fred:DTWEXBGS",
      "tf": "raw"
     }
    ],
    "range": "3Y",
    "rebase": true,
-   "observation": "Giá dầu WTI (15/12) giảm 24,1% trong 3 tháng về 77,7 USD/thùng, trái ngược với giá than Newcastle (21/12) tăng 11,6% trong 3 tháng lên 161 USD/tấn (bách phân vị 99,8 trong ~2 năm).",
-   "inference": "",
+   "observation": "Tỷ giá USD trung tâm ngày 22/12/2026 ở mức 25.700 VND/USD (bách phân vị 99,8 trong ~2 năm), trong khi chỉ số USD Broad ngày 18/12/2026 tăng 5,47% trong 3 tháng lên 126 điểm.",
+   "inference": "Có thể sức mạnh của đồng USD toàn cầu đang gây áp lực lên tỷ giá trung tâm dù giá bán NHTM còn cách trần dựa trên fred:DTWEXBGS và wc:dhtg:0.",
    "tickers": [
-    "HPG"
+    "FPT",
+    "HPG",
+    "MWG"
    ],
    "evidence": [
     {
-     "series_id": "fred:DCOILWTICO",
-     "field": "chg_3m",
-     "value": -24.1
+     "series_id": "wc:dhtg:0",
+     "field": "last",
+     "value": 25700.0
     },
     {
-     "series_id": "wc:than_newcastle:0",
-     "field": "last",
-     "value": 161.0
+     "series_id": "fred:DTWEXBGS",
+     "field": "chg_3m",
+     "value": 5.47
     }
    ]
   },
   {
-   "priority": 9.0,
-   "title": "Lạm phát Mỹ (CPI, PCE lõi) và lãi suất Fed Funds",
+   "priority": 8.0,
+   "title": "Sản xuất công nghiệp, PMI và bán lẻ VN",
    "series": [
     {
-     "id": "fred:CPIAUCSL",
-     "tf": "yoy"
+     "id": "wc:iip:0",
+     "tf": "raw"
     },
     {
-     "id": "fred:PCEPILFE",
-     "tf": "yoy"
+     "id": "wc:pmi:0",
+     "tf": "raw"
     },
     {
-     "id": "fred:DFF",
+     "id": "wc:hhdv:1",
      "tf": "raw"
     }
    ],
    "range": "5Y",
    "rebase": false,
-   "observation": "CPI tháng 11/2026 tăng 3,73% so với cùng kỳ và PCE lõi tháng 10/2026 tăng 3,26% (đều ở vùng đỉnh 5 năm), trong khi lãi suất Fed Funds ngày 18/12 ở mức 4,14% (tăng 0,26 điểm % trong 3 tháng).",
-   "inference": "Có thể Fed khó sớm nới lỏng chính sách tiền tệ khi lạm phát chưa hạ nhiệt rõ rệt dựa trên fred:CPIAUCSL và fred:DFF.",
+   "observation": "Tháng 11/2026, IIP Việt Nam tăng 19% so với cùng kỳ (bách phân vị 100), bán lẻ hàng hoá dịch vụ tăng 17% và PMI giữ trên ngưỡng 50 ở mức 52,1 điểm.",
+   "inference": "Có thể đà phục hồi sản xuất và tiêu dùng nội địa hỗ trợ doanh thu nhóm bán lẻ dựa trên wc:hhdv:1 và wc:iip:0.",
    "tickers": [
-    "FPT",
-    "MBB",
-    "TCB"
+    "MWG",
+    "FRT",
+    "PNJ"
    ],
    "evidence": [
     {
-     "series_id": "fred:CPIAUCSL",
-     "field": "chg_1y",
-     "value": 3.73
-    },
-    {
-     "series_id": "fred:PCEPILFE",
-     "field": "chg_1y",
-     "value": 3.26
-    },
-    {
-     "series_id": "fred:DFF",
+     "series_id": "wc:iip:0",
      "field": "last",
-     "value": 4.14
+     "value": 19.0
+    },
+    {
+     "series_id": "wc:hhdv:1",
+     "field": "last",
+     "value": 17.0
+    },
+    {
+     "series_id": "wc:pmi:0",
+     "field": "last",
+     "value": 52.1
+    }
+   ]
+  },
+  {
+   "priority": 9.0,
+   "title": "Giá dầu Brent, WTI và vàng thế giới",
+   "series": [
+    {
+     "id": "fred:DCOILBRENTEU",
+     "tf": "raw"
+    },
+    {
+     "id": "fred:DCOILWTICO",
+     "tf": "raw"
+    },
+    {
+     "id": "wc:vang_the_gioi:0",
+     "tf": "raw"
+    }
+   ],
+   "range": "3Y",
+   "rebase": true,
+   "observation": "Trong 3 tháng qua, dầu Brent giảm 31,3%, dầu WTI giảm 24,1% và vàng thế giới giảm 16,7% xuống 3.620 USD/ounce.",
+   "inference": "Có thể sự hạ nhiệt đồng loạt của dầu và vàng giúp giảm bớt áp lực lạm phát chi phí đẩy và tâm lý trú ẩn dựa trên fred:DCOILBRENTEU và wc:vang_the_gioi:0.",
+   "tickers": [
+    "PNJ",
+    "HPG"
+   ],
+   "evidence": [
+    {
+     "series_id": "fred:DCOILBRENTEU",
+     "field": "chg_3m",
+     "value": -31.3
+    },
+    {
+     "series_id": "wc:vang_the_gioi:0",
+     "field": "chg_3m",
+     "value": -16.7
     }
    ]
   }
  ],
  "changes_vs_previous": [
-  "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) tiếp tục hạ nhiệt nhẹ từ 3,71% (17/12) xuống 3,65% (18/12), vẫn nằm trên bách phân vị 95 trong ~3 năm dữ liệu.",
-  "Lợi suất thực TIPS 10 năm Mỹ giữ quanh vùng đỉnh 5 năm ở 2,84% (18/12) so với mức 2,86% (17/12).",
-  "Bức tranh Việt Nam không thay đổi đáng kể do các chuỗi tháng lớn (IIP, CPI, xuất khẩu, bán lẻ) vẫn ở kỳ tháng 11/2026, nhưng dữ liệu ngày 22/12 ghi nhận tỷ giá trung tâm lên 25.700 VND/USD."
+  "Chênh lệch SOFR trừ lãi suất qua đêm liên ngân hàng Việt Nam thu hẹp mạnh từ 2,68 điểm % (18/12) xuống 0,35 điểm % (21/12).",
+  "Chênh lệch tín dụng trái phiếu rác Mỹ (HY OAS) tiếp tục hạ nhiệt từ 3,89% (16/12) và 3,71% (17/12) xuống 3,57% (21/12), nhưng vẫn ở bách phân vị cao (93,2).",
+  "Lợi suất thực TIPS 10 năm Mỹ nhích nhẹ từ 2,84% (18/12) lên 2,87% (21/12), tiếp tục sát đỉnh 5 năm.",
+  "Trạng thái 3 khu vực không đổi so với các bản trước: Mỹ & toàn cầu = Thận trọng, Việt Nam = Trung tính, Hàng hoá = Trung tính."
  ],
  "data_caveats": [
-  "Các chuỗi bị gắn cờ unreliable không được sử dụng: tăng trưởng GDP (wc:gdp:2), cung tiền tệ và tăng trưởng tiền gửi (wc:ctt:0, wc:ctt:1, wc:hd:1), tăng trưởng đầu tư NSNN (wc:vdtnsnn:1), cán cân tài chính và lỗi sai sót (wc:cctt:2, wc:cctt:3), tỷ lệ HRC/than cốc (derived:hrc_over_coking), chênh lệch tăng trưởng tín dụng-tiền gửi (derived:vn_credit_minus_deposit_growth) và một số chuỗi hàng hoá có bước nhảy bất thường hoặc thiếu dữ liệu.",
-  "Dữ liệu tháng/quý có độ trễ so với dữ liệu ngày: các chỉ số vĩ mô Việt Nam (IIP, CPI, bán lẻ, xuất khẩu) mới nhất là 2026-11-01, tín dụng là 2026-10-01, dự trữ ngoại hối là 2026-08-01; PCE Mỹ mới nhất là 2026-10-01.",
-  "Các chuỗi có cửa sổ lịch sử dưới 4 năm (như fred:BAMLH0A0HYM2 3 năm, nhóm tỷ giá/lãi suất/hàng hoá Việt Nam ~1,2–2 năm) chỉ phản ánh vị trí bách phân vị trong cửa sổ dữ liệu đó."
+  "Không sử dụng các chuỗi bị gắn cờ unreliable: tăng trưởng GDP (wc:gdp:2), vốn đầu tư NSNN – tăng trưởng (wc:vdtnsnn:1), cung tiền tệ (wc:ctt:0, wc:ctt:1), tăng trưởng tiền gửi (wc:hd:1), cán cân tài chính (wc:cctt:2), lỗi và sai sót (wc:cctt:3), giá than cốc (wc:than_coc:0), tỷ lệ HRC/than cốc (derived:hrc_over_coking), chênh lệch tăng trưởng tín dụng – tiền gửi (derived:vn_credit_minus_deposit_growth).",
+  "Một số chuỗi có độ trễ dữ liệu công bố cần lưu ý mốc last_date: dự trữ ngoại hối wc:dtnh:0 (2026-08-01), tổng tiền gửi wc:hd:0 (2026-09-01), xăng dầu wc:xang_dau:1-3 (2026-11-26).",
+  "Các chuỗi Việt Nam tần suất ngày và fred:BAMLH0A0HYM2 có cửa sổ lịch sử dưới 4 năm (khoảng 1,2–3 năm), do đó chỉ số pctile chỉ phản ánh vị trí trong cửa sổ dữ liệu đó, không phải 5 năm."
  ]
 }
