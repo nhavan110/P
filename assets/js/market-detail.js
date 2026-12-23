@@ -437,7 +437,7 @@ async function renderMktMacro(body) {
         </div>`;
       }).join('')}
       <div style="display:flex; justify-content:center; padding:4px 0 8px;">
-        <button type="button" class="mkt-btn" id="macroAddPanelBtn" style="padding:9px 22px; font-size:13.5px;">+ Add</button>
+        <button type="button" class="mkt-btn" id="macroAddPanelBtn">+ Thêm biểu đồ</button>
       </div>
       <div id="mktAiBox"></div>
     </div>`;

@@ -995,14 +995,14 @@ function mktAttachEventMarkers(series, chart, box, events, tipEl) {
             if (tp === 'E') {
               const s = 16;
               ctx.fillStyle = '#7e57c2';
-              ctx.strokeStyle = '#131722';
+              ctx.strokeStyle = '#16151d';
               ctx.lineWidth = 1.5;
               if (ctx.roundRect) { ctx.roundRect(x - s / 2, y - s / 2, s, s, 4); }
               else { ctx.rect(x - s / 2, y - s / 2, s, s); }
               ctx.fill(); ctx.stroke();
             } else {
               ctx.fillStyle = MKT_EV_KINDS[tp].color;
-              ctx.strokeStyle = '#131722';
+              ctx.strokeStyle = '#16151d';
               ctx.lineWidth = 1.5;
               ctx.arc(x, y, 8.5, 0, Math.PI * 2);
               ctx.fill(); ctx.stroke();
@@ -1302,7 +1302,7 @@ async function renderMktChart(content, t) {
       const cls = !s ? 'tvx-flat' : (s.chg > 0 ? 'tvx-up' : s.chg < 0 ? 'tvx-dn' : 'tvx-flat');
       const isCmp = cp.compares.some(c => c.ticker === tk);
       return `<div class="tvx-wl-row${tk === t ? ' active' : ''}" data-wl-sel="${mktEsc(tk)}">
-        <span class="tvx-wl-sym"><span class="dot" style="background:${tk === t ? '#2962ff' : (s && s.chg > 0 ? CHART_THEME.up : s && s.chg < 0 ? CHART_THEME.down : '#787b86')}"></span><span>${mktEsc(tk)}</span></span>
+        <span class="tvx-wl-sym"><span class="dot" style="background:${tk === t ? '#9181f0' : (s && s.chg > 0 ? CHART_THEME.up : s && s.chg < 0 ? CHART_THEME.down : '#787b86')}"></span><span>${mktEsc(tk)}</span></span>
         <span>${s ? fmtPx(s.last) : '…'}</span>
         <span class="${cls}">${s ? fmtChg(s.chg) : '—'}</span>
         <span class="${cls}">${s ? (s.pct > 0 ? '+' : '') + mktFmtNum(s.pct, 2) + '%' : '—'}</span>

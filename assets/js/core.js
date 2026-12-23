@@ -503,7 +503,7 @@ function initAllocPanel(json) {
     let grid = '';
     for (let t = 0; t <= 4; t++) {
       const v = ymax * t / 4, yy = y(v);
-      grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#1d1a2b"/>` +
+      grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#1f1e28"/>` +
               `<text x="${W - m.r + 8}" y="${yy + 4}" fill="#8d88a3" font-size="11">${pct ? Math.round(v) + '%' : fmtCompactVND(v)}</text>`;
     }
     const nl = Math.min(n, W < 520 ? 4 : 7);
@@ -588,7 +588,7 @@ function buildAllocation(items) {
     const from = acc * 100; acc += p.weight;
     return `${ALLOC_COLORS[i % ALLOC_COLORS.length]} ${from.toFixed(2)}% ${(acc * 100).toFixed(2)}%`;
   });
-  if (acc < 0.999) stops.push(`#251f38 ${(acc * 100).toFixed(2)}% 100%`);
+  if (acc < 0.999) stops.push(`#262531 ${(acc * 100).toFixed(2)}% 100%`);
   wrap.innerHTML = `
     <div class="donut" style="background:conic-gradient(${stops.join(',')})">
       <div class="donut-c"><b>${rows.length}</b>mã</div>
@@ -725,10 +725,10 @@ const MKT_MIN_SECRET_LEN = 4;    // phải khớp MIN_SECRET_LEN của Worker (w
 // rồi chỉ ghi đè phần riêng. Muốn đổi diện mạo/màu tăng–giảm cả app: sửa ở đây.
 const CHART_THEME = {
   up: '#35c78f', down: '#ee6470',
-  text: '#b2b5be', border: '#2a2e39', grid: '#1e222d',
-  crosshair: '#758696', crosshairLabel: '#363a45',
-  paneHover: 'rgba(41,98,255,.35)',
-  font: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif",
+  text: '#908da1', border: '#262531', grid: '#1f1e28',
+  crosshair: '#6f6c80', crosshairLabel: '#363443',
+  paneHover: 'rgba(145,129,240,.35)',
+  font: "'Be Vietnam Pro', system-ui, sans-serif",
 };
 function chartMerge(a, b) {            // trộn sâu, b ghi đè a (chỉ với object thuần)
   const out = { ...a };
