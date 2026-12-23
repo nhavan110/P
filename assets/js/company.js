@@ -13,6 +13,7 @@ async function ensureCompanyData() {
     if (!res.ok) throw new Error('not found');
     const json = await res.json();
     companyState.data = json.companies || {};
+    companyState.updatedAt = json.generated_at;
     // Phân tích doanh nghiệp (data/company_ai.json, tự tổng hợp rồi commit tay) — không bắt buộc, thiếu thì thẻ chỉ hiện chỉ số.
     try {
       const r2 = await fetch('data/company_ai.json?_=' + Date.now());
@@ -20,6 +21,7 @@ async function ensureCompanyData() {
     } catch (e) { companyState.ai = null; }
     companyState.loaded = true;
     renderCompanyRoot();
+    setUpdatedLabel();
   } catch (e) {
     wrap.innerHTML = `
       <div class="empty">

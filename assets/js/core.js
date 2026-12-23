@@ -85,7 +85,7 @@ function render(json) {
   const pos = json.positions ?? { as_of_date: null, items: [] };
 
   PORTFOLIO_UPDATED_TEXT = 'Cập nhật lúc ' + String(s.last_updated || '—').replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/, '$4 ngày $3/$2/$1');
-  document.getElementById('updated').textContent = PORTFOLIO_UPDATED_TEXT;
+  setUpdatedLabel();
 
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
   const arr = n => n > 0 ? '▲' : n < 0 ? '▼' : '–';

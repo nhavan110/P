@@ -66,12 +66,40 @@ function nwPanel(title, items, secOf) {
     </section>`;
 }
 
-function setUpdatedLabel(page) {
+// Dòng "cập nhật" dưới tiêu đề: mỗi tab ghi theo đúng nguồn dữ liệu đang xem
+function setUpdatedLabel(page = document.querySelector('#pageTabs button.active')?.dataset.page) {
   const el = document.getElementById('updated');
-  if (!el) return;
-  if (page !== 'news') { el.textContent = PORTFOLIO_UPDATED_TEXT; return; }
-  const d = newsState.loaded ? nwDate(newsState.data.generated_at) : null;
-  el.textContent = d ? `Bản tin lúc ${nwFmtHM.format(d)}, ${nwDayLabel(d).toLowerCase()}` : '';
+  if (el) el.textContent = updatedText(page);
+}
+
+// Chuỗi chỉ có ngày -> dd/mm/yyyy; có giờ -> "HH:mm ngày dd/mm/yyyy" theo giờ Việt Nam
+function updatedWhen(v) {
+  if (!v) return '';
+  if (/^\d{4}-\d\d-\d\d$/.test(v)) return 'ngày ' + v.split('-').reverse().join('/');
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '';
+  const tz = { timeZone: 'Asia/Ho_Chi_Minh' };
+  return `${d.toLocaleTimeString('vi-VN', { ...tz, hour: '2-digit', minute: '2-digit' })} ngày ${d.toLocaleDateString('vi-VN', { ...tz, day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+}
+
+function updatedText(page) {
+  const label = (name, v) => updatedWhen(v) ? `${name} ${updatedWhen(v)}` : '';
+  if (page === 'news') {
+    const d = newsState.loaded ? nwDate(newsState.data.generated_at) : null;
+    return d ? `Bản tin lúc ${nwFmtHM.format(d)}, ${nwDayLabel(d).toLowerCase()}` : '';
+  }
+  if (page === 'company') return label('Số liệu doanh nghiệp cập nhật lúc', companyState.updatedAt);
+  if (page !== 'market') return PORTFOLIO_UPDATED_TEXT;
+  if (!mktState.loaded) return '';
+
+  const latest = (...xs) => xs.filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b)).pop();
+  if (mktState.subTab === 'macro') return label('Số liệu vĩ mô cập nhật lúc', latest(mktState.wichart?.updated_at, mktState.fred?.updated_at));
+  if (mktState.subTab === 'baskets') return label('Thành phần chỉ số cập nhật lúc', mktState.baskets?.updated_at);
+  if (mktState.subTab !== 'stock') return label('Dữ liệu cổ phiếu cập nhật', mktState.stocksUpdated);
+  if (mktState.stockView !== 'forecast') return 'Dữ liệu trực tiếp, tải khi mở tab';
+  const t = mktState.ticker;
+  const doc = mktState.stockCache[t]?.doc || mktState.docCache?.[t];
+  return label(`Dữ liệu ${t} cập nhật`, doc?.updated);
 }
 
 async function ensureNewsData() {

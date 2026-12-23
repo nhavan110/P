@@ -302,7 +302,7 @@ async function ensureMarketData() {
       return r.ok ? await r.json() : null;
     } catch { return null; }
   };
-  const [baskets, fred, wichart, status, wkeys, derived, aiOutlook, aiHist] = await Promise.all([
+  const [baskets, fred, wichart, status, wkeys, derived, aiOutlook, aiHist, stockIdx] = await Promise.all([
     loadOpt('data/market/baskets.json'),
     loadOpt('data/market/fred.json'),
     loadOpt('data/market/wichart.json'),
@@ -311,6 +311,7 @@ async function ensureMarketData() {
     loadOpt('data/market/derived.json'),
     loadOpt('data/market/ai_outlook.json'),          // 404 -> null -> ẩn khối AI gợi ý, không báo lỗi
     loadOpt('data/market/ai_outlook_history.json'),
+    loadOpt('data/stocks/index.json'),
   ]);
   mktState.baskets = baskets;
   mktState.fred = fred;
@@ -320,6 +321,7 @@ async function ensureMarketData() {
   mktState.derived = derived;
   mktState.ai = aiOutlook && Array.isArray(aiOutlook.charts) ? aiOutlook : null;
   mktState.aiHist = aiHist;
+  mktState.stocksUpdated = stockIdx?.updated;
   mktState.loaded = true;
   await mktSyncWatchlist('pull');
   renderMarketRoot();
@@ -409,6 +411,7 @@ function renderMarketRoot() {
   else if (mktState.subTab === 'macro') renderMktMacro(body);
   else if (mktState.subTab === 'compare') renderMktCompare(body);
   else if (mktState.subTab === 'baskets') renderMktBaskets(body);
+  setUpdatedLabel();
 }
 
 // ── A. Theo dõi ──
@@ -764,6 +767,7 @@ function renderMktStock(body) {
   document.getElementById('stkWlBtn').addEventListener('click', () => mktToggleWatchlist(t));
   body.querySelectorAll('[data-sview]').forEach(b => b.addEventListener('click', () => { mktSetStockView(b.dataset.sview); renderMktStock(body); }));
 
+  setUpdatedLabel();
   const content = document.getElementById('stkContent');
   if (view === 'forecast') { renderMktForecast(content, t); return; }
   if (!mktWorkerBase()) {

@@ -720,6 +720,7 @@ function fcOpenMenu(sel, btn) {
 async function renderMktForecast(content, t) {
   content.innerHTML = `<div class="empty">Đang tải dữ liệu dự phóng ${mktEsc(t)}…</div>`;
   const doc = await mktLoadDoc(t);
+  setUpdatedLabel();
   if (!doc) {
     content.innerHTML = `<div class="empty">Chưa có file dữ liệu <code>data/stocks/${mktEsc(t)}.json</code> cho mã này.</div>`;
     return;
