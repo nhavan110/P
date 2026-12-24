@@ -92,7 +92,7 @@ jobs:
 
       # ── AI gợi ý vĩ mô: code tính bảng thống kê -> Gemini nhận định -> script kiểm tra id/số liệu rồi mới ghi ──
       - name: Kiểm thử thống kê + AI gợi ý (offline)
-        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py && python tests/test_ai_events.py
+        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py && python tests/test_ai_events.py && python tests/test_article_text.py
 
       - name: Tính bảng thống kê + kiểm tra chất lượng dữ liệu (không gọi mạng)
         run: python market/ai_stats.py

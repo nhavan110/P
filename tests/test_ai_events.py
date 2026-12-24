@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as d:
     (stocks / "BBB.json").write_text(json.dumps({"ev": EV}), encoding="utf-8")
     before = (stocks / "AAA.json").read_text(encoding="utf-8")
     for _ in range(2):
-        A.ask(Fake(), date(2026, 12, 22), stocks, d / "v.json")
+        A.ask(Fake(), date(2026, 12, 22), stocks, d / "v.json", news_for=lambda t: [{"url": "https://x.vn/a"}])
     assert Fake.n == 1                                                                # 2 mã = 1 request; lần 2 dùng bản đã lưu
     assert (stocks / "AAA.json").read_text(encoding="utf-8") == before                # hỏi AI không sửa data/stocks
     A.apply(stocks, d / "v.json")
