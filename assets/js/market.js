@@ -749,10 +749,11 @@ function renderMktStock(body) {
 
   body.innerHTML = `
     <div class="mkt-toolbar stk-bar">
+      ${view === 'combo' ? '' : `
       <input id="stkTickerInp" class="mkt-input" list="stkTickerList" placeholder="Mã CK (vd FPT)" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:120px;" autocomplete="off">
       <datalist id="stkTickerList">${quick.map(q => `<option value="${mktEsc(q)}"></option>`).join('')}</datalist>
       <button type="button" class="mkt-btn" id="stkGoBtn">Xem</button>
-      <button type="button" class="mkt-btn ghost" id="stkWlBtn" title="${inWl ? 'Bỏ khỏi danh sách theo dõi' : 'Thêm vào danh sách theo dõi'}">${inWl ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>
+      <button type="button" class="mkt-btn ghost" id="stkWlBtn" title="${inWl ? 'Bỏ khỏi danh sách theo dõi' : 'Thêm vào danh sách theo dõi'}">${inWl ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>`}
       <span class="stk-seg">${views.map(([id, lbl]) => `<button type="button" class="mkt-subtab${view === id ? ' active' : ''}" data-sview="${id}">${lbl}</button>`).join('')}</span>
     </div>
     <div id="stkContent"></div>`;
@@ -761,10 +762,10 @@ function renderMktStock(body) {
     const v = document.getElementById('stkTickerInp').value.trim().toUpperCase();
     if (/^[A-Z0-9]{1,10}$/.test(v)) { mktSetTicker(v); renderMktStock(body); }
   };
-  document.getElementById('stkGoBtn').addEventListener('click', goFn);
-  document.getElementById('stkTickerInp').addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
-  document.getElementById('stkTickerInp').addEventListener('change', goFn);   // chọn từ gợi ý
-  document.getElementById('stkWlBtn').addEventListener('click', () => mktToggleWatchlist(t));
+  document.getElementById('stkGoBtn')?.addEventListener('click', goFn);
+  document.getElementById('stkTickerInp')?.addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
+  document.getElementById('stkTickerInp')?.addEventListener('change', goFn);   // chọn từ gợi ý
+  document.getElementById('stkWlBtn')?.addEventListener('click', () => mktToggleWatchlist(t));
   body.querySelectorAll('[data-sview]').forEach(b => b.addEventListener('click', () => { mktSetStockView(b.dataset.sview); renderMktStock(body); }));
 
   setUpdatedLabel();
