@@ -1,5 +1,11 @@
-// ── Dự phóng định giá theo kế hoạch kinh doanh (2026) ──
-const FC_PLAN_YEAR = 2026;
+// ── Dự phóng định giá theo kế hoạch kinh doanh ──
+// Năm dự phóng theo BCTC của từng mã: đã có Q4/N thì chuyển sang N+1
+function fcPlanYear(doc) {
+  let last = 0;
+  for (const r of (doc?.fin || [])) if (r?.y && r.q) last = Math.max(last, r.y * 10 + r.q);
+  if (!last) return new Date().getFullYear();
+  return Math.floor(last / 10) + (last % 10 === 4 ? 1 : 0);
+}
 const FC_PAR = 10000;
 const FC_FREE_RE = /cổ tức bằng cổ phiếu|cổ phiếu thưởng|thưởng|chia tách|tách cổ phiếu|stock dividend|bonus|split/i;
 const FC_RIGHTS_RE = /quyền mua|chào bán|rights/i;
@@ -246,19 +252,20 @@ function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
   };
 }
 
-function fcLoadOv(ticker) {
+function fcLoadOv(ticker, year) {
   try {
-    const raw = localStorage.getItem(`ptv1.fc.${ticker}.${FC_PLAN_YEAR}`);
+    const raw = localStorage.getItem(`ptv1.fc.${ticker}.${year}`);
     return raw ? JSON.parse(raw) : {};
   } catch { return {}; }
 }
 
-function fcSaveOv(ticker, ov) {
-  try { localStorage.setItem(`ptv1.fc.${ticker}.${FC_PLAN_YEAR}`, JSON.stringify(ov)); } catch {}
+function fcSaveOv(ticker, ov, year) {
+  try { localStorage.setItem(`ptv1.fc.${ticker}.${year}`, JSON.stringify(ov)); } catch {}
 }
 
 function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
-  const planYear = FC_PLAN_YEAR;
+  const planYear = fcPlanYear(doc);
+  if (ai && (ai.year || 2026) !== planYear) ai = null;   // số AI của năm khác thì bỏ
   const group = fcDetectGroup(doc);
   const finMap = fcLatestFinMap(doc);
   const allEv = Array.isArray(doc?.ev) ? doc.ev : [];
@@ -407,9 +414,17 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const effMiRatio = (ov.miRatio != null && ov.miRatio !== '') ? Number(ov.miRatio) : ratios.miRatio.val;
 
   // 2026 (Kế hoạch) — đúng công thức trong bảng Excel mẫu
-  const planRev = plan2026?.rev || null;
+  const pubRev = plan2026?.rev || null;
   const planPbt = planType === 'pbt' ? (planB != null ? planB * 1e9 : null) : (plan2026?.pbt || null);
   const planNpt = planType === 'np' ? (planB != null ? planB * 1e9 : null) : (plan2026?.np || null);
+  // Doanh thu KH: số công bố; không có thì suy từ LNTT/LNST kế hoạch theo trung vị tỷ lệ lịch sử
+  const marginRows = annual.map(x => ({ rev: x.rev, v: planType === 'pbt' ? x.pbt : x.npt }))
+    .filter(x => x.rev > 0 && x.v > 0).map(x => x.v / x.rev);
+  const defMargin = group === 'bank' ? null : fcMedian(marginRows);
+  const effMargin = (ov.revMargin != null && ov.revMargin !== '') ? Number(ov.revMargin) : defMargin;
+  const planBase = planType === 'pbt' ? planPbt : planNpt;
+  const ratioRev = (planBase > 0 && effMargin > 0) ? planBase / effMargin : null;
+  const planRev = group === 'bank' ? null : (pubRev ?? ratioRev);
   // Cơ cấu sở hữu đổi giữa năm KH (từ Q2 trở đi): tỷ lệ mới chỉ áp cho phần kế hoạch còn lại, các quý trước mốc lấy số thực tế
   let preQs = [];
   if (ratios.shifted) {
@@ -427,17 +442,19 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const planMi = (planEq != null && effMiRatio != null) ? (planEq * effMiRatio) : null;
 
   // ── Bảng 2: Theo quý Q4/2025 | Q1/2026 | Q2/2026 | Q3/2026 | Q4/2026 ──
-  const getTrailingNp = (y, q) => {
+  const getTrailing = (y, q, key) => {
     let s = 0;
     for (let i = 0; i < 4; i++) {
       let yy = y, qq = q - i;
       while (qq <= 0) { qq += 4; yy -= 1; }
       const r = finMap.get(`${yy}-${qq}`);
-      if (!r || r.np == null) return null;
-      s += Number(r.np);
+      if (!r || r[key] == null) return null;
+      s += Number(r[key]);
     }
     return s;
   };
+  const getTrailingNp = (y, q) => getTrailing(y, q, 'np');
+  const getTrailingRev = (y, q) => group === 'bank' ? null : getTrailing(y, q, 'rev');
   const qFreeScaleToEnd = (y, q) => {
     const qEnd = `${y}-${q === 1 ? '03-31' : q === 2 ? '06-30' : q === 3 ? '09-30' : '12-31'}`;
     let f = 1;
@@ -492,12 +509,13 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
 
   // Lãi đã đạt ≥ 95% kế hoạch mà không có số AI: kế hoạch không còn dùng được cho quý cuối → theo đà
   const q4Def = (aiNp != null && (ai.basis === 'news' || planWarn)) ? 'ai'
-    : (planExceeded && trend('ttm') != null) ? 'geo' : 'plan';
+    : (planNp == null || (planExceeded && trend('ttm') != null)) ? 'geo' : 'plan';
   const q4 = {};
   const pick = (col, k, isQ4) => {
     const c = ov.cols?.[col];
     let mode = c?.mode || (isQ4 ? q4Def : 'geo');
     if (mode === 'ai' && aiT[k] == null) mode = isQ4 ? 'plan' : 'geo';
+    if (mode === 'plan' && plan[k] == null) mode = 'geo';   // chưa công bố kế hoạch
     const step = col - anchorQ;
     const lerp = to => fcInterp(anchor[k], to, step, stepsToQ4);
     const opts = isQ4
@@ -516,22 +534,42 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   };
   for (const k of ['ttm', 'eq', 'mi']) q4[k] = pick(4, k, true);
 
+  // Trailing revenue: có kế hoạch công bố thì lấy luôn, không có thì theo đà 3 quý gần nhất
+  const revAnchor = anchorQ === 0 ? (y2025?.rev ?? null) : getTrailingRev(planYear, anchorQ);
+  const revBack = getTrailingRev(backQ.y, backQ.q);
+  const revTrend = (revAnchor > 0 && revBack > 0) ? revAnchor * Math.pow(revAnchor / revBack, stepsToQ4 / 3) : null;
+  const revPlan = group === 'bank' ? null : planRev;
+  // AI trả doanh thu thì dùng, chưa có thì suy từ LNST mẹ của AI theo tỷ lệ lịch sử
+  const npMargin = fcMedian(annual.filter(x => x.rev > 0 && x.np > 0).map(x => x.np / x.rev));
+  const revAi = group === 'bank' ? null : ai?.rev_ty > 0 ? Number(ai.rev_ty) * 1e9 : (aiNp > 0 && npMargin > 0 ? aiNp / npMargin : null);
+  const pickRev = (col, mode) => {
+    const typed = mode === 'manual' ? ov.cols?.[col]?.rev : null;
+    let v;
+    if (typed != null) v = Number(typed) * 1e9;
+    else if (col === 4) v = mode === 'geo' ? (revTrend ?? revPlan) : mode === 'ai' ? (revAi ?? revPlan ?? revTrend) : (revPlan ?? revTrend);
+    else v = fcInterp(revAnchor, mode === 'plan' ? (revPlan ?? q4.rev.v) : q4.rev.v, col - anchorQ, stepsToQ4);
+    return { mode, v };
+  };
+  q4.rev = pickRev(4, q4.ttm.mode);
+
   const qCols = qSpecs.map(sp => {
     const isPlanCol = (sp.y === planYear && sp.q === 4);
     const hasAct = finMap.has(`${sp.y}-${sp.q}`);
     const r = hasAct ? finMap.get(`${sp.y}-${sp.q}`) : null;
     const isAct = hasAct && !(isPlanCol && !hasAct);
 
-    let eq = null, mi = null, ttm = null, kind = 'act', cells = null;
+    let eq = null, mi = null, ttm = null, rev = null, kind = 'act', cells = null;
     if (isAct) {
       eq = r.eq != null ? Number(r.eq) : null;
       mi = r.mi != null ? Number(r.mi) : 0;
       ttm = getTrailingNp(sp.y, sp.q);
+      rev = getTrailingRev(sp.y, sp.q);
       kind = 'act';
     } else {
       cells = {};
       for (const k of ['ttm', 'eq', 'mi']) cells[k] = isPlanCol ? q4[k] : pick(sp.q, k, false);
-      eq = cells.eq.v; mi = cells.mi.v; ttm = cells.ttm.v;
+      cells.rev = isPlanCol ? q4.rev : pickRev(sp.q, cells.ttm.mode);
+      eq = cells.eq.v; mi = cells.mi.v; ttm = cells.ttm.v; rev = cells.rev.v;
       kind = isPlanCol ? 'plan' : 'est';
     }
 
@@ -549,12 +587,13 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
       const px = i >= 0 ? Number(pxR[i]) : null;
       const pe = i >= 0 ? (doc.val?.pe?.[i] ?? null) : null;
       const pb = i >= 0 ? (doc.val?.pb?.[i] ?? null) : null;
+      const ps = i >= 0 && group !== 'bank' ? (doc.val?.ps?.[i] ?? null) : null;
       // Số CP tại ngày lấy giá: gồm cả đợt thưởng/chia tách đã GDKHQ mà vốn góp quý đó chưa ghi nhận (khớp P/E, P/B)
       const qEnd = fcQEnd(sp.y, sp.q);
       const f = i >= 0 ? freeEvs.filter(e => e.ex > qEnd && e.ex <= pxD[i]).reduce((s, e) => s * (1 + e.r), unbooked.get(`${sp.y}-${sp.q}`)?.f || 1) : 1;
       const raw = r.cap > 0 ? Number(r.cap) / FC_PAR * f : null;
       return { ...sp, kind, sh: raw, px, pxDate: i >= 0 ? pxD[i] : '', mcap: px != null && raw ? px * raw : null, eq, mi,
-        bv: eq != null ? eq - (mi || 0) : null, bvps: px != null && pb ? px / pb : null, pb, ttm, eps: px != null && pe ? px / pe : null, pe, cells };
+        bv: eq != null ? eq - (mi || 0) : null, bvps: px != null && pb ? px / pb : null, pb, ttm, eps: px != null && pe ? px / pe : null, pe, rev, sps: px != null && ps ? px / ps : null, ps, cells };
     }
     const px = adjPrice;
     const mcap = (px != null && sh != null) ? px * sh : null;
@@ -563,7 +602,9 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     const pb = (mcap != null && bv > 0) ? (mcap / bv) : null;
     const eps = (ttm != null && sh > 0) ? (ttm / sh) : null;
     const pe = (mcap != null && ttm > 0) ? (mcap / ttm) : null;
-    return { ...sp, kind, sh, px, mcap, eq, mi, bv, bvps, pb, ttm, eps, pe, cells };
+    const sps = (rev != null && sh > 0) ? (rev / sh) : null;
+    const ps = (mcap != null && rev > 0) ? (mcap / rev) : null;
+    return { ...sp, kind, sh, px, mcap, eq, mi, bv, bvps, pb, ttm, eps, pe, rev, sps, ps, cells };
   });
 
   // ── Lịch sử hoàn thành kế hoạch (toàn bộ các năm < planYear, tự tính từ BCTC) ──
@@ -620,7 +661,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   return {
     planYear, group, groupMeta: fcGroupMeta(group),
     ratios, annual, plan2026, defPlanType, planType, planB, defPlanB,
-    planRev, planPbt, planNpt, planNp, planEq, planMi, anchored, ytdNp, divVps,
+    ai, planRev, pubRev, defMargin, effMargin, planPbt, planNpt, planNp, planEq, planMi, anchored, ytdNp, divVps,
     activeRatioObj, effParentRatio, effEqInc, effMiRatio, splitPlan,
     totalFutureProceeds, futureDivCash, autoDiv2026,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
@@ -717,6 +758,30 @@ function fcOpenMenu(sel, btn) {
   (items[sel.selectedIndex] || items[0])?.focus({ preventScroll: true });
 }
 
+async function fcLoadInputs(t, doc) {
+  let liveForecast = null, liveShares = null, ai = null;
+  const base = mktWorkerBase();
+  if (base) {
+    const tasks = [
+      mktFetchJson(`${base}/api/vnd/forecast?code=${t}`).then(j => {
+        if (Array.isArray(j?.data)) liveForecast = j.data;
+      }).catch(() => {}),
+    ];
+    if (!Array.from(fcLatestFinMap(doc).values()).some(r => r.cap > 0)) {
+      tasks.push(mktFetchJson(`${base}/api/vci/details?ticker=${t}`).then(j => {
+        const sh = Number(j?.data?.issueShare);
+        if (sh > 0) liveShares = sh;
+      }).catch(() => {}));
+    }
+    await Promise.all(tasks);
+  }
+  try {
+    const r = await fetch('data/forecast_ai.json?_=' + Date.now());
+    if (r.ok) ai = (await r.json())?.[t] || null;
+  } catch {}
+  return { liveForecast, liveShares, ai };
+}
+
 async function renderMktForecast(content, t) {
   content.innerHTML = `<div class="empty">Đang tải dữ liệu dự phóng ${mktEsc(t)}…</div>`;
   const doc = await mktLoadDoc(t);
@@ -727,36 +792,14 @@ async function renderMktForecast(content, t) {
   }
   if (mktState.subTab !== 'stock' || mktState.stockView !== 'forecast' || mktState.ticker !== t) return;
 
-  let liveForecast = null;
-  let liveShares = null;
-  const base = mktWorkerBase();
-  if (base) {
-    const tasks = [
-      mktFetchJson(`${base}/api/vnd/forecast?code=${t}`).then(j => {
-        if (Array.isArray(j?.data)) liveForecast = j.data;
-      }).catch(() => {}),
-    ];
-    const hasCap = Array.from(fcLatestFinMap(doc).values()).some(r => r.cap > 0);
-    if (!hasCap) {
-      tasks.push(mktFetchJson(`${base}/api/vci/details?ticker=${t}`).then(j => {
-        const sh = Number(j?.data?.issueShare);
-        if (sh > 0) liveShares = sh;
-      }).catch(() => {}));
-    }
-    await Promise.all(tasks);
-  }
+  const { liveForecast, liveShares, ai: aiRaw } = await fcLoadInputs(t, doc);
+  const yr = fcPlanYear(doc);
   if (mktState.subTab !== 'stock' || mktState.stockView !== 'forecast' || mktState.ticker !== t) return;
-
-  let ov = fcLoadOv(t);
-  let ai = null;
-  try {
-    const r = await fetch('data/forecast_ai.json?_=' + Date.now());
-    if (r.ok) ai = (await r.json())?.[t] || null;
-  } catch {}
-  if (mktState.subTab !== 'stock' || mktState.stockView !== 'forecast' || mktState.ticker !== t) return;
+  let ov = fcLoadOv(t, yr);
 
   const draw = () => {
-    const a = fcAnalyze(doc, liveForecast, liveShares, ov, ai);
+    const a = fcAnalyze(doc, liveForecast, liveShares, ov, aiRaw);
+    const ai = a.ai;
     const q4 = a.qCols[a.qCols.length - 1];
     const isOv = k => ov[k] != null && ov[k] !== '';
     const basisLbl = a.planType === 'pbt' ? 'LNTT' : 'LNST';
@@ -782,7 +825,7 @@ async function renderMktForecast(content, t) {
     </tr>`;
     const modeSel = c => `<select class="fc-mode" data-col="${c.q}" aria-label="Cách dự phóng ${c.label}">${
       [['geo', c.q === 4 ? 'Theo đà' : 'Nội suy'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
-        .map(([m, l]) => `<option value="${m}" data-hint="${modeHint(m, c.q === 4)}"${c.cells.ttm.mode === m ? ' selected' : ''}${m === 'ai' && c.cells.ttm.opts.ai == null ? ' disabled' : ''}>${l}</option>`).join('')}</select>`;
+        .map(([m, l]) => `<option value="${m}" data-hint="${modeHint(m, c.q === 4)}"${c.cells.ttm.mode === m ? ' selected' : ''}${(m === 'ai' || m === 'plan') && c.cells.ttm.opts[m] == null ? ' disabled' : ''}>${l}</option>`).join('')}</select>`;
     const fut = a.qCols.filter(c => c.kind !== 'act');
     const pxRow = `<tr><td>Thị giá (đ/cp)</td>${a.qCols.filter(c => c.kind === 'act').map(c => `<td class="num" title="Giá ngày ${mktEsc(c.pxDate)}">${fcFmtVnd(c.px)}</td>`).join('')}${fut.length ? `<td class="num est" colspan="${fut.length}" style="text-align:center;">${fcFmtVnd(a.adjPrice)} <small>(giá ${mktEsc(a.lastPxDate)})</small></td>` : ''}</tr>`;
     const evRows = a.ev2026.filter(e => e.c === 'ISS' && !e.inActBctc);
@@ -811,6 +854,11 @@ async function renderMktForecast(content, t) {
           <div class="val">${fcFmtX(q4?.pe, 1)}</div>
           <div class="sub">EPS Q4: ${fcFmtVnd(q4?.eps)} đ</div>
         </div>
+        ${a.group === 'bank' ? '' : `<div class="fc-kpi">
+          <div class="lbl">P/S cuối ${a.planYear}</div>
+          <div class="val">${fcFmtX(q4?.ps, 2)}</div>
+          <div class="sub">DT/CP Q4: ${fcFmtVnd(q4?.sps)} đ</div>
+        </div>`}
         <div class="fc-kpi">
           <div class="lbl">Lịch sử đạt ≥ 95% KH</div>
           ${probBadge(a.nHist, a.kHist, a.probHistRaw, a.probHistSmooth)}
@@ -843,6 +891,10 @@ async function renderMktForecast(content, t) {
             <label>${mktEsc(ratioLbl)} <small>n=${a.activeRatioObj.n} ${a.activeRatioObj.unit}</small></label>
             <input id="fcParentRatio" type="number" step="0.005" class="${isOv('parentRatio') ? 'ov' : ''}" placeholder="—" value="${a.effParentRatio != null ? a.effParentRatio.toFixed(3) : ''}">
           </div>
+          ${a.group === 'bank' || a.pubRev ? '' : `<div class="fc-fld">
+            <label>${basisLbl} / DT thuần <small>chưa công bố DT, lấy trung vị</small></label>
+            <input id="fcRevMargin" type="number" step="0.005" class="${isOv('revMargin') ? 'ov' : ''}" placeholder="—" value="${a.effMargin != null ? a.effMargin.toFixed(3) : ''}">
+          </div>`}
           <div class="fc-fld">
             <label>${a.anchored ? '% lãi còn lại cộng vào VCSH' : '% tăng VCSH / LNST mẹ'} <small>${a.anchored ? 'mặc định 100%' : 'n=' + a.ratios.eqInc.n + ' năm'}</small></label>
             <input id="fcEqInc" type="number" step="0.01" class="${isOv('eqInc') ? 'ov' : ''}" placeholder="—" value="${a.effEqInc != null ? a.effEqInc.toFixed(3) : ''}">
@@ -880,7 +932,8 @@ async function renderMktForecast(content, t) {
               </tr>
             </thead>
             <tbody>
-              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), fcFmtB(a.planRev, 0))}
+              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), fcFmtB(a.planRev, 0) + (a.planRev != null && a.pubRev == null ? ' <small>theo tỷ lệ</small>' : ''))}
+              ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(x.rev > 0 ? (a.planType === 'pbt' ? x.pbt : x.npt) / x.rev : null, 1), fcFmtPct(a.pubRev ? (a.planType === 'pbt' ? a.planPbt : a.planNpt) / a.pubRev : a.effMargin, 1))}
               ${yRow('Lợi nhuận trước thuế', x => fcFmtB(x.pbt, 0), a.planType === 'pbt' ? `<b>${fcFmtB(a.planPbt, 0)}</b>` : fcFmtB(a.planPbt, 0))}
               ${yRow('Lợi nhuận sau thuế', x => fcFmtB(x.npt, 0), a.planType === 'np' ? `<b>${fcFmtB(a.planNpt, 0)}</b>` : fcFmtB(a.planNpt, 0))}
               ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), fcFmtB(a.planNp, 0), 'hl')}
@@ -921,6 +974,9 @@ async function renderMktForecast(content, t) {
               ${qRow('Trailing Earning (4 quý, tỷ)', c => fcFmtB(c.ttm, 0), 'key', 'ttm')}
               ${qRow('EPS (đ/cp)', c => fcFmtVnd(c.eps))}
               ${qRow('P/E (lần)', c => fcFmtX(c.pe, 1), 'key', null)}
+              ${a.group === 'bank' ? '' : qRow('Trailing Revenue (4 quý, tỷ)', c => fcFmtB(c.rev, 0), 'key', 'rev')
+                + qRow('Doanh thu / CP (đ)', c => fcFmtVnd(c.sps))
+                + qRow('P/S (lần)', c => fcFmtX(c.ps, 2), 'key', null)}
             </tbody>
           </table>
         </div>
@@ -997,7 +1053,7 @@ async function renderMktForecast(content, t) {
       el.addEventListener('change', () => {
         const val = el.value.trim();
         if (val === '') delete ov[key]; else ov[key] = Number(val);
-        fcSaveOv(t, ov); draw();
+        fcSaveOv(t, ov, yr); draw();
       });
     };
     const ptEl = content.querySelector('#fcPlanType');
@@ -1005,7 +1061,8 @@ async function renderMktForecast(content, t) {
       ov.planType = ptEl.value;
       delete ov.planB;
       delete ov.parentRatio;
-      fcSaveOv(t, ov); draw();
+      delete ov.revMargin;
+      fcSaveOv(t, ov, yr); draw();
     });
     bindNum('#fcPlanB', 'planB');
     bindNum('#fcParentRatio', 'parentRatio');
@@ -1013,12 +1070,13 @@ async function renderMktForecast(content, t) {
     bindNum('#fcMiRatio', 'miRatio');
     bindNum('#fcDiv', 'planDivVps');
     bindNum('#fcShares', 'sharesM');
+    bindNum('#fcRevMargin', 'revMargin');
 
     content.querySelectorAll('[data-ev-ck]').forEach(ck => {
       ck.addEventListener('change', () => {
         ov.events = ov.events || {};
         ov.events[ck.dataset.evCk] = { ...(ov.events[ck.dataset.evCk] || {}), enabled: ck.checked };
-        fcSaveOv(t, ov); draw();
+        fcSaveOv(t, ov, yr); draw();
       });
     });
     content.querySelectorAll('[data-ev-px]').forEach(inp => {
@@ -1026,28 +1084,28 @@ async function renderMktForecast(content, t) {
         ov.events = ov.events || {};
         const v = inp.value.trim();
         ov.events[inp.dataset.evPx] = { ...(ov.events[inp.dataset.evPx] || {}), price: v === '' ? null : Number(v) };
-        fcSaveOv(t, ov); draw();
+        fcSaveOv(t, ov, yr); draw();
       });
     });
     content.querySelectorAll('[data-col]').forEach(el => el.addEventListener('change', () => {
       ov.cols = ov.cols || {};
       ov.cols[el.dataset.col] = { ...ov.cols[el.dataset.col], mode: el.value };
-      fcSaveOv(t, ov); draw();
+      fcSaveOv(t, ov, yr); draw();
     }));
     content.querySelectorAll('[data-man]').forEach(el => el.addEventListener('change', () => {
       const [q, k] = el.dataset.man.split(':');
       ov.cols = ov.cols || {};
       ov.cols[q] = { ...ov.cols[q], mode: 'manual', [k]: el.value === '' ? null : Number(el.value) };
-      fcSaveOv(t, ov); draw();
+      fcSaveOv(t, ov, yr); draw();
     }));
     content.querySelectorAll('[data-ev-mode]').forEach(el => el.addEventListener('change', () => {
       ov.events = ov.events || {};
       ov.events[el.dataset.evMode] = { ...ov.events[el.dataset.evMode], mode: el.value };
-      fcSaveOv(t, ov); draw();
+      fcSaveOv(t, ov, yr); draw();
     }));
 
     const rsBtn = content.querySelector('#fcResetBtn');
-    if (rsBtn) rsBtn.addEventListener('click', () => { ov = {}; fcSaveOv(t, ov); draw(); });
+    if (rsBtn) rsBtn.addEventListener('click', () => { ov = {}; fcSaveOv(t, ov, yr); draw(); });
   };
 
   draw();

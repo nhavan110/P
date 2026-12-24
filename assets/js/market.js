@@ -24,7 +24,7 @@ const mktState = {
     const s = loadPref(PREFS_KEY_MKT_SUB);
     if (s === 'tech' || s === 'pepb') return 'chart';
     const v = loadPref(PREFS_KEY_MKT_VIEW);
-    return ['overview', 'chart', 'forecast'].includes(v) ? v : 'overview';
+    return ['overview', 'chart', 'forecast', 'combo'].includes(v) ? v : 'overview';
   })(), // 'overview' | 'chart' | 'forecast'
   ticker: (() => {
     const v = loadPref(PREFS_KEY_MKT_TICKER);
@@ -745,7 +745,7 @@ function renderMktStock(body) {
   const view = mktState.stockView;
   const inWl = mktState.watchlist.includes(t);
   const quick = Array.from(new Set([...mktState.watchlist, ...mktPortfolioTickers()]));
-  const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ'], ['forecast', 'Dự phóng']];
+  const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ'], ['forecast', 'Dự phóng'], ['combo', 'Tổ hợp']];
 
   body.innerHTML = `
     <div class="mkt-toolbar stk-bar">
@@ -770,6 +770,7 @@ function renderMktStock(body) {
   setUpdatedLabel();
   const content = document.getElementById('stkContent');
   if (view === 'forecast') { renderMktForecast(content, t); return; }
+  if (view === 'combo') { renderMktCombo(content); return; }
   if (!mktWorkerBase()) {
     content.innerHTML = `<div class="empty">Chưa cấu hình URL Cloudflare Worker. Vào sub-tab <b>Danh sách theo dõi</b> để nhập URL Worker hoặc đặt <code>MARKET_WORKER_URL</code> trong <code>index.html</code>.</div>`;
     return;

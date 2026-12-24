@@ -873,3 +873,4 @@
   .cal-row i{flex:none; width:16px; height:16px; border-radius:var(--r-s); font-style:normal; font-size:11px; font-weight:600; color:#fff; display:flex; align-items:center; justify-content:center;}
   .cal-row b{flex:none; min-width:34px;}
   .cal-row small{display:block; color:var(--tv-muted); font-size:11px;}
+  .fc-page .cb-add{min-width:28px; height:28px; padding:0 8px; margin-right:6px;}
