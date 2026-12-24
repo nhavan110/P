@@ -1,89 +1,89 @@
 {
- "generated_at": "2026-12-23T08:00+07:00",
+ "generated_at": "2026-12-24T08:00+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "Quỹ ETF Đài Loan giảm nắm giữ gần 15,6 triệu cổ phiếu MBB và TCB, có thể tạo áp lực cung ngắn hạn lên hai mã này.",
-  "MWG bảo lãnh hơn 9.200 tỷ đồng vay cho Bách Hóa Xanh năm 2027; ngành bán lẻ quý IV dự kiến MWG, FRT tăng tốc còn PNJ chịu áp lực.",
-  "Hạ viện Mỹ thông qua luật kiểm soát xuất khẩu chip khiến cổ phiếu công nghệ châu Á giảm, có thể tác động tới tâm lý đối với FPT."
+  "Mỹ và Trung Quốc gia hạn thỏa thuận ngừng chiến thương mại thêm 6 tháng, giúp giảm bớt lo ngại rủi ro địa chính trị ngắn hạn.",
+  "Cổ phiếu PNJ giảm sàn trong phiên VN-Index mất 14 điểm, trong khi MWG và FRT ghi nhận kết quả kinh doanh bán lẻ cuối năm tăng tốc.",
+  "Tỷ lệ tín dụng/GDP Việt Nam dự kiến đạt 155% năm 2026 và lạm phát lõi Mỹ tăng lên mức cao nhất 3 năm là yếu tố vĩ mô đáng chú ý."
  ],
  "highlights": [
   {
-   "id": "36720885f706",
+   "id": "b851bbaa2a37",
    "stars": 5,
    "section": "toan_cau",
-   "title": "US House approves broad chips export-control legislation, sends bill to Trump",
-   "source": "Reuters",
-   "time": "2026-12-22T17:33+07:00",
-   "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQVzhFcjJmc2tHUzBQMFlTbWhvUHlWbC1KVzJNYURTRGNBNUd6dEtKd1hSTHlzLVA4b1lsZU41d1ZMcWplX0Y0M1VNOHVROV82NG51MVo2aWlsNmgxUEFobzhUeno3M2tZUjRRZUxRQlg1OEUxZFBkZzh3YzM1NlMwcGJEby16Tk9PSmNvbnBXbnU0c29JbVB4OWI5bmlqQQ?oc=5",
-   "ctx": "Hạ viện Mỹ thông qua dự luật kiểm soát xuất khẩu chip và gửi Trump, có thể tác động tới nhóm công nghệ như FPT.",
+   "title": "US and China extend trade truce by 6 months, Trump administration says",
+   "source": "Al Jazeera",
+   "time": "2026-12-24T07:30+07:00",
+   "url": "https://www.aljazeera.com/economy/2026/12/24/us-and-china-extend-trade-truce-by-6-months-trump-administration-says?traffic_source=rss",
+   "ctx": "Mỹ và Trung Quốc gia hạn ngừng chiến thương mại đến tháng 7/2027, có thể hỗ trợ tâm lý chung trên thị trường chứng khoán.",
    "tickers": [],
    "n_sources": 2
   },
   {
-   "id": "e8b559d97f62",
+   "id": "1d4b1ce8a012",
    "stars": 5,
    "section": "toan_cau",
-   "title": "Iran's Revolutionary Guards says they struck US Patriot system at Kuwait airbase",
+   "title": "EXCLUSIVE: China weighs broader rare earth export curbs in showdown over US chip bill, sources say",
    "source": "Reuters",
-   "time": "2026-12-22T07:42+07:00",
-   "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQZlZjdHJyLVBYc0cyRU4tR0o3QkRuaEt1dmgtTUk0NHF3MmpqUm43VHIxSFAtSEMzaU1OZ1JyVG9UdTFyWWFyenZScHJSSlM0bHNSalFyd0NqOFAtdUw0UXQ3ZzZYY29mVEhCVnd1b3hlNzVjNWZSOHQ2azFzOGg4TTJKYm1ieVlWb2t4Ui1xM0Uxa0ttdjdBZ3BrQU9VVHZFaGRqSEhIMDczN3VsY1RjZE44OWxfUXFkMkE?oc=5",
-   "ctx": "Lực lượng Vệ binh Cách mạng Iran tuyên bố tấn công hệ thống Patriot của Mỹ tại Kuwait, làm gia tăng căng thẳng địa chính trị toàn cầu.",
+   "time": "2026-12-24T04:19+07:00",
+   "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOQ3BseWtsOFN5NzhOcW1UMzVnMXE4RmlUWHluSlhweWtDMGNpOUQxaGRnYkJNUHpid2JmSldSeUV1SDBkWFVDZ1JfNnBWOGFCMzJwS1k4UHJjY2YwR3BaN3EweU9FbnVhSXl5SW9YMGNoamdhV3BvNE9JWjF0WVdXaDhLR1cwbEJrcjNEVVFZWDFIeGMzYlFJTDhEUzhwak9odEtBYno4akY0TGtmQTA1NWZRUl9MUWlCbjZCalFraTJGd19hMnc?oc=5",
+   "ctx": "Trung Quốc cân nhắc siết xuất khẩu đất hiếm để đáp trả dự luật chip Mỹ, có thể làm tăng căng thẳng chuỗi cung ứng công nghệ.",
+   "tickers": [],
+   "n_sources": 2
+  },
+  {
+   "id": "e38a2998d4d3",
+   "stars": 5,
+   "section": "ma_theo_doi",
+   "title": "VN-Index mất 14 điểm, cổ phiếu PNJ giảm sàn",
+   "source": "BÁO SÀI GÒN GIẢI PHÓNG",
+   "time": "2026-12-23T16:51+07:00",
+   "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNVkZIczBiYkRQZ2trclN5THYwYXMxeV84YUtRZFRuZERHeEQyMXRBMmlkVEJxQUVSaG15VUdrUWNwNFNUZEs0WDdyREVIR0JOcG1hVFpDZ2E1N1FQa1VqTWRubUlmVVNQamlqcTVMSFg4UVEzZGp4TmlENGJVRU9rcUhyWHJ5aXRsQlE?oc=5",
+   "ctx": "VN-Index mất 14 điểm và cổ phiếu PNJ giảm sàn, phản ánh áp lực bán ngắn hạn đang đè nặng lên mã PNJ.",
+   "tickers": [
+    "PNJ"
+   ],
+   "n_sources": 3
+  },
+  {
+   "id": "0946c734e35b",
+   "stars": 5,
+   "section": "toan_cau",
+   "title": "Thượng viện Mỹ thông qua dự luật kiểm soát xuất khẩu chip AI",
+   "source": "VnExpress - Kinh doanh",
+   "time": "2026-12-21T10:47+07:00",
+   "url": "https://vnexpress.net/thuong-vien-my-thong-qua-du-luat-kiem-soat-xuat-khau-chip-ai-5158298.html",
+   "ctx": "Thượng viện Mỹ thông qua dự luật kiểm soát xuất khẩu chip AI, có thể ảnh hưởng đến tâm lý nhóm cổ phiếu công nghệ như FPT.",
    "tickers": [],
    "n_sources": 1
   },
   {
-   "id": "b03f37810b6f",
+   "id": "03c1d09df115",
    "stars": 4,
    "section": "ma_theo_doi",
-   "title": "Thế Giới Di Động của chủ tịch Nguyễn Đức Tài bảo lãnh hơn 9.200 tỷ đồng các khoản vay của Bách Hóa Xanh trong năm 2027",
-   "source": "Diễn đàn Kinh doanh",
-   "time": "2026-12-22T10:24+07:00",
-   "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxOMnJYSC1SakljczQ5X2hORnJGVWpaUFppc2V5UUpYVk5XUWlUQXNJRTMyNktzdUNLdW0zYm5fRjJOWlhJOGV2N0xUMFFKSjc4VlJka1pXTWtBV25rVUpXVWQ3MlU4ZU1aMFY1UWhCUHkyUklPVktZRUdjN0tKRnpHMGEwXzZ5Y2RvRDhqOUtQLWtWOXVDSi1mLW54dnRJSE5oeHZFeGZiVlp2SGNYMldFb29aeXZ2X3ZGVU1neE5MQlo4aXNqajNZOGUzV3lzNHUxWXB0UEFRU2xkLUVqVmRBMmdLQ0NGZE5w0gHuAUFVX3lxTFBJenROakhTQW4xNjRtWjJURjBBcERWYlNaRDBVc0pSV1lZY1FWYlNlQzJoejlFcExVR3E5RkdoZkpKbW9IY0xkNDBwUmJGUDJkVWtRc19tcG5QNTM0TmFRakhsVnVzZU5GQXg0Tk92QmRMZ3o1c1RfRUw2Q3d2bU1fMmJXMTh4eFBVSnVFdTUyemZQd1BNVkRiNkRFcGM3TGZzdHhHWHkzRnVmNEZ1V2FUUzhtaXk0R3Jja0RmX202Q1FMWXJIT2U5TjRfamF3ZjhQWEZ2RklXeC1HVGFaVjZKRFVvMW5xOFlCeGdnOFE?oc=5",
-   "ctx": "MWG bảo lãnh hơn 9.200 tỷ đồng các khoản vay của Bách Hóa Xanh năm 2027, có thể ảnh hưởng tới cơ cấu tài chính của MWG.",
+   "title": "Tỷ phú Trần Đình Long, ông Trần Bá Dương góp vốn lập công ty điện",
+   "source": "VnExpress - Kinh doanh",
+   "time": "2026-12-24T00:02+07:00",
+   "url": "https://vnexpress.net/ty-phu-tran-dinh-long-ong-tran-ba-duong-gop-von-lap-cong-ty-dien-5159363.html",
+   "ctx": "Chủ tịch HPG Trần Đình Long cùng góp vốn lập công ty nhiệt điện Tân Mai, mở rộng hoạt động sang lĩnh vực năng lượng.",
    "tickers": [
-    "MWG"
+    "HPG"
    ],
    "n_sources": 2
   },
   {
-   "id": "c2ba2872c7cc",
-   "stars": 4,
-   "section": "toan_cau",
-   "title": "Trump imposes 100% tariff on US anthracite coal imports",
-   "source": "Kitco",
-   "time": "2026-12-22T05:08+07:00",
-   "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNa21TMkNJUWtrU0s1dlE3ckd3MG1USVlQNmxHVlEzYjBYbUxVYkJhbzk5RnBLVV9XV25KSk9nSGJDckNtWjlEVzJDQzhDRnE4MFIzMi1SdFZjLXBGeGlfaHViNW0yQk13NllMZkNlZGtLaDlXR1B6V0RXYURKS3hNN0x6VFZqLVI5SzFBc0dUeVhVcXZzTTJXeUVIMUo4bFl0MWRMOQ?oc=5",
-   "ctx": "Trump áp thuế 100% lên than anthracite nhập khẩu vào Mỹ, làm thay đổi chi phí năng lượng và thương mại nguyên liệu.",
-   "tickers": [],
-   "n_sources": 2
-  },
-  {
-   "id": "bd287b11e945",
+   "id": "6c0f02031f92",
    "stars": 4,
    "section": "ma_theo_doi",
-   "title": "Cổ phiếu PNJ giảm sàn",
-   "source": "Znews",
-   "time": "2026-12-21T15:49+07:00",
-   "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBaZFFQTlVuQjJFeDFtTzAyRmdFVURzUmRjUndjUS0xUllGaHVmN3JGMHpiN1NyZ1JSQk15d1lUS1loM0o0LXczSjVNSTBaNnFOM2VvUDEzSmJvQ2hEQU50T3IxZkVBUQ?oc=5",
-   "ctx": "Cổ phiếu PNJ giảm sàn, phản ánh áp lực bán mạnh đối với mã này trên thị trường.",
-   "tickers": [
-    "PNJ"
-   ],
-   "n_sources": 2
-  },
-  {
-   "id": "50b5a2b7c6b0",
-   "stars": 4,
-   "section": "ma_theo_doi",
-   "title": "FPT lãi hơn 11.000 tỷ đồng, hoàn thành 94% kế hoạch năm",
-   "source": "VietnamFinance",
-   "time": "2026-12-18T10:15+07:00",
-   "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQZG8xUV9mb2pzaTRsSmozRlI2Q2VJNnZocHJqYTJfTnNkSEdrQXJCbDUtOGNjQzVXbVJ4SVA4M3hsMy1kbGFKYnFCRWFma25aZnp6cTh5eUxkaHRUU0lPRDFyS3phSW5aeVFiUE5sMFgtX0JhWGptaWFJNzltN0Q2OER4ZGlGMVZzMDJjWF9xdHRNclE0dVE?oc=5",
-   "ctx": "FPT lãi hơn 11.000 tỷ đồng và hoàn thành 94% kế hoạch năm, có thể hỗ trợ tích cực cho tâm lý nhà đầu tư FPT.",
+   "title": "Tập đoàn FPT (FPT) lãi trước thuế hơn 11.000 tỷ đồng sau 11 tháng, hoàn thành 94% kế hoạch năm",
+   "source": "Vietnam.vn",
+   "time": "2026-12-17T21:36+07:00",
+   "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPOXNXWnhDeTUweUVJY1JncE0tVjljek93SzFIUU1HSVlkYXJwbGpmZEczemV0N25xSF9HNVZJVG5ER3NuSzYzbC1aQ1liMk5kR3ZZUUJmNXQ2UGNTeUFiMkdQNE1CdDJ2aTVZbm1aa2NRUXhLQ0pIVk9VQkdyZXhXYXM1cFR2M3FXdjFkOWExYW4tT0Z0YzRVdGVORnpGWHhmdjJJRVVlSzBVNEVhVzBTdFROWQ?oc=5",
+   "ctx": "FPT lãi trước thuế hơn 11.000 tỷ đồng sau 11 tháng, hoàn thành 94% kế hoạch năm, củng cố nền tảng tăng trưởng cho cổ phiếu FPT.",
    "tickers": [
     "FPT"
    ],
-   "n_sources": 3
+   "n_sources": 2
   }
  ],
  "sections": [
@@ -92,6 +92,37 @@
    "title": "Cổ phiếu theo dõi",
    "items": [
     {
+     "id": "8e0bb6612950",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Bán lẻ cuối năm tăng tốc: MWG, DGW sớm hoàn thành kế hoạch, FRT lãi tăng gấp đôi",
+     "source": "CafeF - Chứng khoán",
+     "time": "2026-12-23T14:42+07:00",
+     "url": "https://cafef.vn/ban-le-cuoi-nam-tang-toc-mwg-dgw-som-hoan-thanh-ke-hoach-frt-lai-tang-gap-doi-188261223144144621.chn",
+     "ctx": "MWG sớm hoàn thành kế hoạch doanh thu năm 2026 và FRT lãi tăng gấp đôi, có thể tác động tích cực tới cổ phiếu MWG và FRT.",
+     "tickers": [
+      "MWG",
+      "FRT",
+      "FPT",
+      "PNJ"
+     ],
+     "n_sources": 1
+    },
+    {
+     "id": "17d7cb537355",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Làm việc với Bộ trưởng Ngô Văn Tuấn, tập đoàn Nhật muốn cùng FPT đầu tư bán dẫn, xây sàn tài sản mã hóa",
+     "source": "Người Quan Sát",
+     "time": "2026-12-22T14:27+07:00",
+     "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNNXhzRUxyY3ZRRlJzNVdKUFlMSGdFbi16RHFNYzJROXVuWmtMZUxaX1dDX3BfclJzNmpQdHJKUXpRQV9rcjF3aDc4TUgyd1g3djZVWjZ1MmtyY2lCUEp2b05kblBwbklwM0xRdHlod0E3dEJ3RWxCWkJ3Qml1TWpLd1BQdjhLSWltR0hvUENzRFZsbWVFUjlKa3pfSXZNUzZMSkktbEdMZDdQaDhmZ0dzNDdZNmVmWk82UG5pdEVsejNOWVdfSzBTd2owWnBZNHVkSjIw?oc=5",
+     "ctx": "Tập đoàn Nhật muốn cùng FPT đầu tư bán dẫn và sàn tài sản mã hóa, mở ra cơ hội hợp tác chiến lược mới cho FPT.",
+     "tickers": [
+      "FPT"
+     ],
+     "n_sources": 1
+    },
+    {
      "id": "e173d4893537",
      "stars": 4,
      "section": "ma_theo_doi",
@@ -99,7 +130,7 @@
      "source": "VietnamBiz",
      "time": "2026-12-22T11:45+07:00",
      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQWHAzWE1lanhuZEtBLVYwQ3NYejg4XzF3UkR3VnI4bU8zRHNDUXU3Ni1xYVdKUklNZUtfMk54Z1ZIUk0xZkprelpHZmJUMFgxZVQ3MndLenowUmVJUENDS085Q2N2M3BUcW9MNG5wODNkNEFkamNfcW1ZdnhOYkI1MEVmY2ZJbE1IcTc0cExnbVRib2ZGTmsyeW9fLXBDVEJKRTRyWlBZampaYWl4MkdxbW5JWmE5aHhxWDBzcnhJNlZLaEhRZi1qZlFpZE1veV9JSldoRzY1Z3JpQkFRN3YwaQ?oc=5",
-     "ctx": "Quỹ ETF Đài Loan giảm nắm giữ gần 15,6 triệu cổ phiếu MBB và TCB, có thể gây áp lực bán ngắn hạn lên hai mã.",
+     "ctx": "Quỹ ETF Đài Loan giảm nắm giữ gần 15,6 triệu cổ phiếu MBB và TCB, có thể tạo áp lực cung ngắn hạn lên hai mã này.",
      "tickers": [
       "TCB"
      ],
@@ -113,7 +144,7 @@
      "source": "kinhtemoitruong.vn",
      "time": "2026-12-22T08:00+07:00",
      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNOFlMME5kR1hJSlhrTTVsNElmTXRSbmx5cHNjZVJQS3FFbV9DN05TcWN5czlWbWdxZEpYeW56cFFVWVRtVl80ZnFNMDl2WlNDc2t3UnBzLW5nRlM4dFVNU3NzaVdhbktzYjNmdWtkMmhHbmZqTGRuWHlEOWNZQzhaRFlUR3ROblRfNDRLT19wZTRQWGtYYXFTbE0tRFJiTlZKTVY4aUFrSWdUdE5WZ1hJNlR5eDVWeEk?oc=5",
-     "ctx": "Trước mùa báo cáo quý IV, MWG và FRT được đánh giá tăng tốc trong khi PNJ đối mặt áp lực lớn.",
+     "ctx": "Ngành bán lẻ phân hóa trước mùa báo cáo quý IV khi MWG và FRT tăng tốc, còn PNJ phải đối mặt với áp lực lớn.",
      "tickers": [
       "PNJ",
       "MWG",
@@ -122,18 +153,18 @@
      "n_sources": 1
     },
     {
-     "id": "35d90df538b8",
+     "id": "81c67f2ea777",
      "stars": 4,
      "section": "ma_theo_doi",
-     "title": "Hòa Phát rót gần 2.400 tỷ đồng mở rộng tôn mạ ở Hưng Yên",
-     "source": "24HMoney",
-     "time": "2026-12-18T11:07+07:00",
-     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQQm1tZW5rbzlnLVQ4TjBIdmFwNUV1akkwYWpsYlIxNkZQSGNEQlpCMzE1emVxR0lXY0tCQ2RSVHlGZDdDdVhRemNIMlh3M0Z3Z3lqcElib2ZvT21RRzByckJIcmItQ2tCN1NFczIwdW50YkZ4aTY3TUtaRF9mVG15c1RsVkZIQXhmUy12VnRBa3AtU2UxWWR1a2ZGNEkwUQ?oc=5",
-     "ctx": "Hòa Phát rót gần 2.400 tỷ đồng mở rộng tôn mạ tại Hưng Yên, có thể mở rộng năng lực sản xuất cho HPG.",
+     "title": "Đầu tuần, chứng khoán lại rớt mạnh, PNJ quay đầu giảm sàn",
+     "source": "Báo Dân trí",
+     "time": "2026-12-21T15:59+07:00",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPQ2pWT21EMWlHNElxXzVEVFQxc2k1SFZiOHdFY21GZy1pLVhFMzhZcnNpd3NreU1tbHh2QXRkWXprQW54X09ITzJQSm91NzZwVzM2V2pGZE5MbXNVbXAxYjhUWjZYcFNEa0xOZllTVHV0VHdCNi1tWTkxVjdQWHdhRWgxYmhBcHRUMUhhZWxBd2dEMVpmR1Y2WnpRT1lvQ0lNLS11cl8wbFJoMUhIdFBn?oc=5",
+     "ctx": "Chứng khoán đầu tuần rớt mạnh và cổ phiếu PNJ quay đầu giảm sàn, cho thấy tâm lý thận trọng bao trùm mã PNJ.",
      "tickers": [
-      "HPG"
+      "PNJ"
      ],
-     "n_sources": 2
+     "n_sources": 1
     },
     {
      "id": "ab9d94d1b84b",
@@ -143,39 +174,11 @@
      "source": "Fili.vn",
      "time": "2026-12-17T13:30+07:00",
      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPaUZQWG9PRzljX24yd3FQSjZvS25NNnlOSGVncXdzdzZYamxwck9aT3ZxbFJnMXl6QjduRXpLTkdTaHVtUmlTWk9KdXE0ek8yaERwQTRIc1dFcVVhd1R0aW95RUxnVXMwWks0aWRXN3RvVFpZcTVodVVnMEV5eDMtWEViYnFCVzRBa0V1N3FCdDE0b3RxQVhCMFREd2ZjMnlEeWJzM0F4SW9lYjNha2NUcW9ZN0QxSTN1RUR4NkNLSUZKUQ?oc=5",
-     "ctx": "FPT hoàn thành 94,4% kế hoạch lợi nhuận năm sau 11 tháng với doanh thu dịch vụ AI tăng 61,7%, có thể hỗ trợ cổ phiếu FPT.",
+     "ctx": "FPT hoàn thành 94,4% kế hoạch lợi nhuận năm sau 11 tháng với mảng AI tăng 61,7%, tạo động lực tích cực cho cổ phiếu FPT.",
      "tickers": [
       "FPT"
      ],
      "n_sources": 1
-    },
-    {
-     "id": "a6283d165745",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "CDH Investments sẽ mua tối đa 10% cổ phần chuỗi điện máy tại Indonesia của MWG",
-     "source": "CafeF",
-     "time": "2026-12-16T19:55+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNZnhXakFLbWhUTnVoUzkyQU9rbUxWY0pzZWFuSGtjZmFaWnBXbTJPVHN3bTR3S1N3eGUzc01rTExCV0syandsVk4zS1RxTlZEcElfbHh5YTJQMkd1dVJOeDhoMXhhQkJxbDIwSVZpbXZxTnpuc2pQbERzRlB1UUxJT1RLTHpvZmJQdnBQelJfM3JEOXgwU1ZzdVMzdHR4U1dRZ205c19FS0FtUWoyRTQ5aVpUSVNVZ1Rp?oc=5",
-     "ctx": "CDH Investments dự kiến mua tối đa 10% cổ phần chuỗi điện máy tại Indonesia của MWG, có thể hỗ trợ mở rộng vốn cho MWG.",
-     "tickers": [
-      "MWG"
-     ],
-     "n_sources": 1
-    },
-    {
-     "id": "925cb52737ef",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "PNJ bổ nhiệm Phó Tổng giám đốc người Hà Lan, Huynh Quoc Nam",
-     "source": "VnEconomy",
-     "time": "2026-12-16T14:19+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNUlNhWnFaU3Y2b0RrZGZueV9TZVpkeUh3bFRVUFd5T3hVUWRDN0VuTmZIQ3pHSl9POG5QSDMxQ2JEVVNGQ3czQ0o3WDNrLWl2dmctY3ZGUVRHX0xYOGI1NTFQMXhjeWFGWTNvMjMwbkVGOFl2OTJTdVlYQWIyalRZWVVaR3lxRGN1Z0xB?oc=5",
-     "ctx": "PNJ bổ nhiệm ông Huynh Quoc Nam làm Phó Tổng giám đốc người Hà Lan, ghi nhận thay đổi nhân sự cấp cao tại doanh nghiệp.",
-     "tickers": [
-      "PNJ"
-     ],
-     "n_sources": 2
     }
    ]
   },
@@ -184,14 +187,26 @@
    "title": "Vĩ mô Việt Nam & ngành",
    "items": [
     {
-     "id": "bc66428532a4",
+     "id": "aafacc3e4016",
      "stars": 4,
      "section": "vn_vi_mo",
-     "title": "Lãi suất tiết kiệm tháng 12/2026: Chỉ còn 3 ngân hàng niêm yết 7%/năm kỳ hạn 12 tháng",
+     "title": "Việt Nam hướng tới kim ngạch xuất nhập khẩu 1.450 tỷ USD năm 2027",
+     "source": "VnExpress - Kinh doanh",
+     "time": "2026-12-23T22:15+07:00",
+     "url": "https://vnexpress.net/viet-nam-huong-toi-kim-ngach-xuat-nhap-khau-1-450-ty-usd-nam-2027-5159485.html",
+     "ctx": "Việt Nam đặt mục tiêu xuất nhập khẩu đạt 1.450 tỷ USD năm 2027, phản ánh triển vọng tích cực của tăng trưởng thương mại dài hạn.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "d51e80e6835d",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "Tỷ lệ tín dụng so với GDP dự kiến đạt 155% trong năm 2026",
      "source": "VnEconomy - Tài chính",
-     "time": "2026-12-21T19:58+07:00",
-     "url": "https://vneconomy.vn/lai-suat-tiet-kiem-thang-122026-chi-con-3-ngan-hang-niem-yet-7nam-ky-han-12-thang.htm",
-     "ctx": "Lãi suất tiết kiệm 12 tháng giảm, chỉ còn 3 ngân hàng niêm yết 7%/năm, có thể ảnh hưởng tới chi phí vốn của MBB và TCB.",
+     "time": "2026-12-23T11:13+07:00",
+     "url": "https://vneconomy.vn/ty-le-tin-dung-so-voi-gdp-du-kien-dat-155-trong-nam-2026.htm",
+     "ctx": "Tỷ lệ tín dụng/GDP dự kiến lên 155% năm 2026 cùng chênh lệch tín dụng - huy động lớn, có thể ảnh hưởng đến TCB và MBB.",
      "tickers": [],
      "n_sources": 1
     },
@@ -203,7 +218,7 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-21T15:29+07:00",
      "url": "https://vnexpress.net/xuat-nhap-khau-2026-uoc-dat-ky-luc-1-255-ty-usd-5158492.html",
-     "ctx": "Xuất nhập khẩu 2026 ước đạt kỷ lục 1.255 tỷ USD nhưng nhập siêu khoảng 7 tỷ USD, phản ánh quy mô thương mại mở rộng.",
+     "ctx": "Xuất nhập khẩu 2026 ước đạt kỷ lục 1.255 tỷ USD nhưng nhập siêu 7 tỷ USD, cho thấy hoạt động thương mại mở rộng mạnh mẽ.",
      "tickers": [],
      "n_sources": 1
     },
@@ -215,19 +230,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-21T11:54+07:00",
      "url": "https://vneconomy.vn/dong-von-etf-toan-cau-bung-no-viet-nam-nguoc-chieu-bi-rut-hon-7000-ty-tu-dau-nam.htm",
-     "ctx": "Trong khi ETF toàn cầu hút ròng mạnh, Việt Nam bị rút hơn 7.000 tỷ đồng từ đầu năm, có thể tạo áp lực lên thị trường.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "d1bf3763293b",
-     "stars": 4,
-     "section": "vn_vi_mo",
-     "title": "Pomina bị chủ nợ nộp đơn yêu cầu mở thủ tục phá sản",
-     "source": "VnExpress - Kinh doanh",
-     "time": "2026-12-20T10:40+07:00",
-     "url": "https://vnexpress.net/pomina-bi-chu-no-nop-don-yeu-cau-mo-thu-tuc-pha-san-5158107.html",
-     "ctx": "Thép Pomina bị chủ nợ nộp đơn yêu cầu mở thủ tục phá sản do quá hạn thanh toán, phản ánh khó khăn trong ngành thép.",
+     "ctx": "Việt Nam bị rút hơn 7.000 tỷ đồng vốn ETF từ đầu năm ngược chiều thế giới, có thể tạo áp lực lên thanh khoản thị trường.",
      "tickers": [],
      "n_sources": 1
     }
@@ -238,6 +241,30 @@
    "title": "Vĩ mô Mỹ",
    "items": [
     {
+     "id": "3271ebba9712",
+     "stars": 4,
+     "section": "us_macro",
+     "title": "Core inflation accelerated to a three-year high, Fed’s preferred measure shows",
+     "source": "CNBC - Economy",
+     "time": "2026-12-23T22:16+07:00",
+     "url": "https://www.cnbc.com/2026/12/23/pce-inflation-november.html",
+     "ctx": "Lạm phát lõi PCE Mỹ tăng lên mức cao nhất 3 năm, có thể khiến Fed thận trọng hơn với lộ trình lãi suất sắp tới.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "1ad2b4193248",
+     "stars": 4,
+     "section": "us_macro",
+     "title": "US third-quarter GDP growth unrevised at 4.3%",
+     "source": "Reuters",
+     "time": "2026-12-23T21:23+07:00",
+     "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxQc0h5ODBlNHNoQWJOcnNlYTU3OUEyek05SHhVQ3JQQkRVcC1ENFVwSU16dGxUdmQwak1FTUVrUHZadVlwbjJIYmpvcWp1ekhLX0tqQm5mbTR0Wk5IYnIxRVptd1IzMHc0cGhlQ2lLdkNhMnJ4SFg4b2hjS2liMURpLXg2V2d3MXhSa3hFSVhB?oc=5",
+     "ctx": "Tăng trưởng GDP quý III của Mỹ giữ nguyên ở mức 4,3%, cho thấy nền kinh tế lớn nhất thế giới vẫn tăng trưởng tích cực.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "549540831123",
      "stars": 4,
      "section": "us_macro",
@@ -245,31 +272,7 @@
      "source": "Kitco",
      "time": "2026-12-23T04:01+07:00",
      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPMlI0TjB4N21Zb2ZETDRTQmYtSmhnVmFGREZHUjNzamM5aDBmWkNHMGVzVVJxbXlIR21aTDJSZFVnM3NIT0ZFZjBMSEVEZ2p6U1o3emJvOVliVl9mWWw2R0N0UjlLa3BFaTQwWTNzYjkzeFFMNTNXVVVpcjlkT09jRmNkb09xOG9Fd1d2Yk5wekNBS2JsMXFXNndTNzJKV2c0aDZxekR4bjI0anUyUG55UGFsSXBRSEdvZlE?oc=5",
-     "ctx": "Fed có thể tăng lãi suất 75 điểm cơ bản hoặc giữ nguyên trong nửa đầu 2027 tùy diễn biến kinh tế, ảnh hưởng tới dòng vốn toàn cầu.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "a4ddf4b46a1b",
-     "stars": 4,
-     "section": "us_macro",
-     "title": "Fate of Fed's rate-projection chart uncertain as Warsh retools public communications",
-     "source": "Reuters",
-     "time": "2026-12-22T05:58+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOMTVrTHRHa014dG13al9odFAta1ZITGE2M3Ftd2EwZzh1TUxtNE9hS1I3a1lSWV9VLTdULXVOaU9vNnExZEwzSzJhTXRsYk5SRVo2TWh1anNPSmRiUWVhRzBRQ3hURDdaRFEyT1lBaUJaTFlUS05XOHhpYklSUHZOZnh3RWNBMndoVUdGcUlkT3FlS2tNN2JMQ2FTMF9Rd21pUjZRcGluSTMzV3VHcUNseVYzLXkzLXpVbUtUZjBpbWNwWU9veVNjZnZB?oc=5",
-     "ctx": "Tương lai biểu đồ dự báo lãi suất của Fed trở nên bất định khi Warsh điều chỉnh cách truyền thông công chúng.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "d531088ef6ed",
-     "stars": 4,
-     "section": "us_macro",
-     "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
-     "source": "Federal Reserve (press)",
-     "time": "2026-12-22T04:00+07:00",
-     "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm",
-     "ctx": "Fed giữ nguyên yêu cầu vốn bổ sung đối với các ngân hàng lớn nhất của Mỹ ở mức năm 2026 đến hết năm 2027.",
+     "ctx": "Fed có thể tăng lãi suất hoặc giữ nguyên trong nửa đầu năm 2027, làm gia tăng sự bất định về chính sách tiền tệ toàn cầu.",
      "tickers": [],
      "n_sources": 1
     }
@@ -280,38 +283,38 @@
    "title": "Toàn cầu",
    "items": [
     {
-     "id": "fa352250be11",
+     "id": "9b16d9682253",
      "stars": 4,
      "section": "toan_cau",
-     "title": "S&P downgrades Nvidia by one notch amid governance concerns, export scrutiny",
+     "title": "Russian missile attacks on Ukraine kill at least 20 people, hours before Christmas ceasefire",
      "source": "Reuters",
-     "time": "2026-12-23T04:15+07:00",
-     "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNTHY0MV9sMHRpdVFMSUtKWl92cnpqSjJmc1dLVHVGN1dhLUNNNEpqMEY1eWxKaHowb3IwOW1Ha3lhQXVuUUp2LWpseHRHRVdlNDY2NUotX29YU0UtVlRTaHI1Zm1TR01uNkR0b2RESEF6ZG1hNWJrX1JSc2JNd1JPLTFPdGs?oc=5",
-     "ctx": "S&P hạ một bậc xếp hạng tín nhiệm của Nvidia do lo ngại quản trị và siết xuất khẩu, có thể ảnh hưởng tâm lý ngành công nghệ.",
+     "time": "2026-12-24T07:00+07:00",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPelVOcUJIZU1CdndDc0kweGRNUkxSUWdFUjZrUWUzUFpYekhMSEdxa3Mta0NLLTdvQmpGdWUwNks5d3p4MHZJME1KZHl1Z1dadzJ4Y1VmVW5JLXo0V0h5STJ1Mk5LbVVYTGJWNjhQbElRSjF6QW1FS2RTQW5sdHl6LXlweVdCa1lPSW5NREI3Nmd4NHRUZFllT3VMeXdMYXFmZE1udXpCMmlNdDBkY1AwSVBoQ201N2lDaWZZeUZ3N09VSjB6?oc=5",
+     "ctx": "Nga tấn công tên lửa vào Ukraine khiến ít nhất 20 người thiệt mạng trước lệnh ngừng bắn, duy trì rủi ro địa chính trị tại châu Âu.",
      "tickers": [],
      "n_sources": 2
     },
     {
-     "id": "4b1deaefae5a",
+     "id": "bd12d0973614",
      "stars": 4,
      "section": "toan_cau",
-     "title": "Asian tech stocks slump as US passes AI chip export control bill",
-     "source": "Nikkei Asia",
-     "time": "2026-12-22T09:34+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPMnFmVlR2UkR2VmlKRWtreWd6ZC15QllHLTRwaDVSTlJkcGtvT0Q4bEtwVWZhc2JVOG53blZ4Y0dtRTVDdkozN1I4YnJqNFVEOFNuWUdNdS0yWEFOakJNVEFkaVhrUmtmRmxYWWlVX0RVbHh2SEs3cnFXWGxLeVdmZG5Yd1dyOHdhbnNxOTJaMlFvT1hQOHl4WDBNUmlMTGpselB1Rlp0Q1k?oc=5",
-     "ctx": "Cổ phiếu công nghệ châu Á giảm sau khi Mỹ thông qua luật kiểm soát xuất khẩu chip AI, có thể tác động tới tâm lý đối với FPT.",
+     "title": "FACTBOX Major chip-gear makers facing revenue risks from tighter US curbs on China",
+     "source": "Reuters",
+     "time": "2026-12-23T18:06+07:00",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQVzFjLWwyM3ZTbXplby1xcHplZV9nUV8tUzNFbUNpbHM0Z3dQVElKcmpKbE5oR1JMWVRyQUY2MjZaZ3J4RE1PNG9lejFiaDNic3NwMjcwbVlfbjMyZFNycVNzcjJJclBfeGxYaVJTN3hLejJaclI2STROQXUzaUMxeVI0eU51bVJSeHFoTHlGeGFBcUtIVzJiSzRuS1Z0REMzaWZybmdUYWFOWmdjVm9aejNYRGs?oc=5",
+     "ctx": "Các hãng sản xuất thiết bị chip lớn đối mặt rủi ro doanh thu do Mỹ siết kiểm soát Trung Quốc, có thể ảnh hưởng ngành công nghệ.",
      "tickers": [],
-     "n_sources": 1
+     "n_sources": 2
     },
     {
-     "id": "9f3ef4cf2754",
+     "id": "c2ba2872c7cc",
      "stars": 4,
      "section": "toan_cau",
-     "title": "EU, Britain pause EV trade rules for two years to avoid 10% tariffs",
-     "source": "Reuters",
-     "time": "2026-12-21T22:26+07:00",
-     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQNWtzNlR1Snptc20yTUhrdk90bXo2QjZEU0o3cFhIc0xBQUpyZkhhdjBRazhXLVh3Mnl1VTJzbnlpYV85c0dDV0QwcExzc2NtN2Z1TUtiTTdOek9zMWlpdVJRSFk4WWFWaXJEYnlXUDNUbDhtc1Z2Y1U4bm43MTdoNWVheEJMdFBhT1VXU1ZnNUhBRVcyVy1XNE5XRDQyMk5UWXdoZDdxZGJVOXdZZHc?oc=5",
-     "ctx": "EU và Anh tạm hoãn quy tắc thương mại xe điện hai năm nhằm tránh mức thuế 10%, giúp giảm áp lực thuế quan song phương.",
+     "title": "Trump imposes 100% tariff on US anthracite coal imports",
+     "source": "Kitco",
+     "time": "2026-12-22T05:08+07:00",
+     "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNa21TMkNJUWtrU0s1dlE3ckd3MG1USVlQNmxHVlEzYjBYbUxVYkJhbzk5RnBLVV9XV25KSk9nSGJDckNtWjlEVzJDQzhDRnE4MFIzMi1SdFZjLXBGeGlfaHViNW0yQk13NllMZkNlZGtLaDlXR1B6V0RXYURKS3hNN0x6VFZqLVI5SzFBc0dUeVhVcXZzTTJXeUVIMUo4bFl0MWRMOQ?oc=5",
+     "ctx": "Mỹ áp thuế 100% lên than antraxit nhập khẩu, làm gia tăng lo ngại về các biện pháp bảo hộ thương mại mới của Washington.",
      "tickers": [],
      "n_sources": 1
     }
@@ -322,14 +325,26 @@
    "title": "Hàng hóa (vàng/dầu)",
    "items": [
     {
-     "id": "4c7d653c482c",
+     "id": "7be44a059268",
      "stars": 4,
      "section": "hang_hoa",
-     "title": "Several tankers hit off Iraq and UAE in latest Gulf escalation",
+     "title": "Oil prices settle 3% lower after Trump rules out immediate military action against Iran",
      "source": "Reuters",
-     "time": "2026-12-22T21:38+07:00",
-     "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNOXRLdG1vaUM0NEpjT29ZZ1dyV0RXZFJLdkdrU3h6ODNpTFJOZzVlc3d2cDd5c2NaLWY3Y05TOTNhWVJGT3Z5dHFGdlRyWlNhTUtsdmctYlhNcVNqMnJMLWFfaV93alp2VDFZdHJSVWF3YVREWjJwb3BZVkU1cHl4T0haZUJpQ0I0blAzU2dPdEFLcTloX2dlbmhwY2JDLXJIRWZDaW5aN3Yzc3pCaFRYVjg5TU5nSFBtV19CX2doc1VGTFhWaEJPVkVFZ2xmQQ?oc=5",
-     "ctx": "Nhiều tàu chở dầu bị tấn công ngoài khơi Iraq và UAE trong đợt leo thang tại vùng Vịnh, đe dọa an toàn vận tải năng lượng.",
+     "time": "2026-12-24T03:20+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOSm03RGZUdlRybC1fcC0tMmJPMzc4eTBkN1o5NFFWMlpXUHZKdncxQXdCcDRXWldyM2NkNmJjMFVPcmVCU0hhV1B5N09FNTFlOFpZZWtDcVFVTElDRGx4WGVaajZwcFFhYld3VG92TEVWblFfM2xNMUw1VURsVVQyYTNBc2p1ZmViMHlFY0ZCbXMzajZuNl9fU0lPWlFwQzNJaVdFMzkwc2xxbEN3d0JYRGE5dw?oc=5",
+     "ctx": "Giá dầu giảm 3% sau khi ông Trump loại trừ hành động quân sự ngay lập tức với Iran, giúp hạ nhiệt áp lực lạm phát năng lượng.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "846c8d8bec98",
+     "stars": 4,
+     "section": "hang_hoa",
+     "title": "Drone attacks target three oil tankers near Basra, Iraq halts oil exports",
+     "source": "Al Jazeera",
+     "time": "2026-12-24T02:50+07:00",
+     "url": "https://www.aljazeera.com/news/2026/12/23/drone-attacks-target-three-oil-tankers-near-basra-iraq-halts-oil-exports?traffic_source=rss",
+     "ctx": "Iraq tạm dừng xuất khẩu dầu sau các vụ tấn công bằng máy bay không người lái gần Basra, có thể gây biến động giá dầu thế giới.",
      "tickers": [],
      "n_sources": 1
     },
@@ -341,19 +356,7 @@
      "source": "Kitco",
      "time": "2026-12-22T02:54+07:00",
      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQNS0ySmowVUFBOHhPUWppYUhWa3RwcVZNWDlOT3A3c212T0Nhb05iQWY0ZXJEM3FITFFSNTM0M2w0clR4VGxubWlSZms4eTRIS0lSMW0wanZvQU5zdTB3NTlHdmxSUFE3NnQya3FHZ1BTdlpnWHJBczltemYxUlZIRkxrNnF6aTJrWWdLMUlKUFBLSTMxeWZrQWdxVDRUMDlRN1NGWVRnaEhsRWpiLWMxZkxOUDhVenM?oc=5",
-     "ctx": "Giá quặng sắt xuống đáy hơn 4 năm do lo ngại tồn kho tăng, có thể ảnh hưởng tới chi phí đầu vào và giá thép của HPG.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "f92d92046d37",
-     "stars": 3,
-     "section": "hang_hoa",
-     "title": "Oil Holds Surge as Pick-Up in Vessel Attacks Endangers Supplies",
-     "source": "Bloomberg.com",
-     "time": "2026-12-23T06:02+07:00",
-     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPRlZWdnl1dXhXRjNEbHlfNVAwcnN2TGFJY3dVUF9LNlJxTENjQkZjNjI1eFNsTFdLMTBEaGdWTm9SLURSLXZOQ1lvSC1xUEJ6aXUwd3dvLXR3RGhzZmYyLXVOTV9SQ3NnMDRLMTRQbjB3elBTZjN5dXFDQW84M0dpOWp6Wmt1NGpKcWQzY0M3WnV5TUMxM3JHc0JhdmItdw?oc=5",
-     "ctx": "Giá dầu duy trì đà tăng khi các vụ tấn công tàu gia tăng đe dọa nguồn cung năng lượng toàn cầu.",
+     "ctx": "Giá quặng sắt chạm đáy hơn 4 năm do lo ngại tồn kho tăng cao, có thể tác động đến chi phí đầu vào và giá bán của HPG.",
      "tickers": [],
      "n_sources": 1
     }
@@ -364,6 +367,30 @@
    "title": "Crypto",
    "items": [
     {
+     "id": "1812ebde6691",
+     "stars": 4,
+     "section": "crypto",
+     "title": "Trung Quốc mở rộng lệnh cấm khai thác Bitcoin sang nhà sản xuất phần cứng",
+     "source": "Bitcoin News",
+     "time": "2026-12-24T06:22+07:00",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQRzNBUlVyRzhCTlNUeFNUZE9qLU9UMGZXQmw1QnkyWF84R0Z1MU5ucjdsWWhXZVU4bGt3M0ZCRW5oM2NENFRDVGxfRFBhRTFoaDhMNTEtY1RFZ3dkSVhrX0U5cXJjSGZOM094cjBTSFdSUkpVa1poRFpsLTFrY1FrY1UwLWUwdzdHbF85T1RyanNDVXlaMlhxUU1lVE9ndWdZSWVZcXgyS1ozZzktS2c?oc=5",
+     "ctx": "Trung Quốc mở rộng lệnh cấm khai thác Bitcoin sang nhà sản xuất phần cứng, tiếp tục siết chặt quản lý thị trường tiền mã hóa.",
+     "tickers": [],
+     "n_sources": 2
+    },
+    {
+     "id": "3112df48d138",
+     "stars": 4,
+     "section": "crypto",
+     "title": "Mỹ thu giữ 1,2 tỷ USD tiền mã hóa bị đánh cắp từ Binance",
+     "source": "Znews",
+     "time": "2026-12-23T12:52+07:00",
+     "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQUmtqRlFXWk5PZUhuS2V0TU1tYkFPOHU2c25WdVNha0pMc0ZVNi1JOUxXVlk2M1NlZU40SlJsdWxlNldFMWE2UTNpcWx0aFNIX1QtNXVacjJ5ZmxNMElXVWxaUHNpVE9YZDljbjdXNjJhdHh4RVhsYXZ5RjhJbElEOXlqNmpnbGdvb1BJVjlhSW44eXdR?oc=5",
+     "ctx": "Mỹ thu giữ 1,2 tỷ USD tiền mã hóa bị đánh cắp từ Binance, phản ánh nỗ lực thực thi pháp luật mạnh mẽ trên thị trường crypto.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "ca7b36522bd0",
      "stars": 4,
      "section": "crypto",
@@ -371,43 +398,19 @@
      "source": "Bloomberg.com",
      "time": "2026-12-21T21:42+07:00",
      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPbnVJNzZQdzF5U2JFY3pyRlBYT1NpWjVhNXQyblNuOURDNDhkZVZWSWhxdkp4ekE4TmM2RDlPVEh2U0p6OUlHdk04MHJLOVRYb2RlOFc3V2g3Q2VlY0xrUGtOd0FqTkZhYk5pa3U5aGRWZXF5MmNvMmRlZktZbjlaRlczTlI5ZVY1YmhmOXRWaEN3cmVKNGp2SHhfWXNUbC1XOGhibVdZSGpQVWdCcEpWajZpQQ?oc=5",
-     "ctx": "Các quỹ ETF Bitcoin ghi nhận dòng tiền rút ra 7 tỷ USD, cho thấy tâm lý thận trọng hơn từ nhà đầu tư Phố Wall.",
+     "ctx": "Các quỹ ETF Bitcoin bị rút vốn 7 tỷ USD, cho thấy tâm lý thận trọng của giới đầu tư tổ chức đối với tài sản số.",
      "tickers": [],
      "n_sources": 1
-    },
-    {
-     "id": "6f5b7aaea484",
-     "stars": 4,
-     "section": "crypto",
-     "title": "Tội phạm tiền số đánh cắp kỷ lục 10 tỷ USD trong năm 2026",
-     "source": "Báo Công Luận",
-     "time": "2026-12-20T15:34+07:00",
-     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOaTNJdFplUXY2OEdDWFZGM3JHaEwxTWpnYVNrMll3VjZzX1Z0Wk5RSWVUUkx3aWx6STVPRkhuSzJVXzNZbmhlVmVjSVNySmEtS0FOTG9UOHA1WGdYdC13NGw5c3Z4MmYyTE9fVGFyclNXZ0FSbjhveTdGU0hSYVE1SU0ySDV3QkVpTUhQeS1GM2wzVUtYT3RMTg?oc=5",
-     "ctx": "Tội phạm tiền số đánh cắp kỷ lục 10 tỷ USD trong năm 2026, làm gia tăng lo ngại về bảo mật tài sản số.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "8eed34eb15e3",
-     "stars": 3,
-     "section": "crypto",
-     "title": "Hơn 10 tỷ USD tiền số bị hack trong năm nay",
-     "source": "VnExpress - Kinh doanh",
-     "time": "2026-12-20T08:51+07:00",
-     "url": "https://vnexpress.net/hon-10-ty-usd-tien-so-bi-hack-trong-nam-nay-5158078.html",
-     "ctx": "Hơn 10 tỷ USD tiền số bị hack trong năm nay, riêng vụ Binance chiếm khoảng 6,4 tỷ USD, gây áp lực lên niềm tin thị trường.",
-     "tickers": [],
-     "n_sources": 2
     }
    ]
   }
  ],
  "stats": {
-  "candidates": 1102,
+  "candidates": 1178,
   "models_used_for_ratings": {
-   "gemini-3.8-flash": 93,
-   "gemini-helium": 946,
-   "gemini-4-hydrogen": 63
+   "gemini-3.8-flash": 30,
+   "gemini-4-hydrogen": 28,
+   "gemini-helium": 1120
   },
   "enrich_model": "gemini-helium",
   "regex_rated": 0,
