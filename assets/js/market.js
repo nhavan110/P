@@ -745,7 +745,7 @@ function renderMktStock(body) {
   const view = mktState.stockView;
   const inWl = mktState.watchlist.includes(t);
   const quick = Array.from(new Set([...mktState.watchlist, ...mktPortfolioTickers()]));
-  const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ'], ['forecast', 'Dự phóng'], ['combo', 'Tổ hợp']];
+  const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ'], ['forecast', 'Dự phóng'], ['combo', 'Mô phỏng']];
 
   body.innerHTML = `
     <div class="mkt-toolbar stk-bar">
