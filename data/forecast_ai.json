@@ -1,21 +1,267 @@
 {
  "PNJ": {
-  "np_ty": -6271,
-  "basis": "news",
-  "note": "Kế hoạch 2026 điều chỉnh sang lỗ sau thuế 6.271 tỷ (dự phòng thu đổi). Riêng lẻ tối đa 550 triệu cp, khoảng 8.000 tỷ, dự kiến Q4/2026 đến 2027 nên chưa cộng vào 2026.",
-  "sources": [
-   "https://doanhnhan.baophapluat.vn/ke-hoach-lo-ky-luc-6-271-ty-dong-keo-giam-gia-tri-so-sach-go-nut-that-gia-cho-thuong-vu-huy-dong-8-000-ty-dong-cua-pnj.html",
-   "https://baodautu.vn/pnj-trinh-co-dong-phat-hanh-rieng-le-550-trieu-co-phieu-nhu-cau-von-8000-ty-dong-d728192.html"
-  ],
+  "np_ty": 672,
+  "rev_ty": 41204,
+  "basis": "estimate",
+  "note": "9T/2026 chỉ đạt LNST 471,7 tỷ do lỗ liên tiếp Q2 và Q3; Q4 ước thu hẹp khó khăn và có lãi nhẹ khoảng 200 tỷ.",
+  "compare": "Kế hoạch năm (3.409 tỷ LNST) không còn sát thực tế sau hai quý lỗ liên tiếp. Cần ưu tiên ước lượng AI và theo dõi sát đà hồi phục trong Q4.",
+  "sources": [],
   "events": {
-   "6abda762c5919c63307d573c": {
-    "price": 14545,
+   "69716d6b24a1c5199e8f291e": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "69effda3db487120c6897f23": {
+    "price": 10000,
     "in_year": false,
-    "basis": "news"
+    "basis": "estimate"
+   },
+   "6abda762c5919c63307d573c": {
+    "price": 20000,
+    "in_year": false,
+    "basis": "estimate"
    }
   },
-  "updated": "2026-12-22",
+  "year": 2026,
+  "updated": "2026-12-24",
   "last_q": "2026Q3",
-  "compare": "Kế hoạch cũ 3.409 tỷ và cách theo đà đều chưa tính khoản dự phòng lớn, nên số AI (theo kế hoạch điều chỉnh lỗ) đáng dùng hơn."
+  "model": "gemini-helium"
+ },
+ "DL1": {
+  "np_ty": 100,
+  "rev_ty": 1250,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 69,6 tỷ và doanh thu 896,2 tỷ nhờ Q3 tăng mạnh; Q4 ước duy trì tích cực nhưng thấp hơn Q3.",
+  "compare": "Kế hoạch năm (160 tỷ LNST) khó đạt khi 9T mới hoàn thành khoảng 43%. Ước lượng AI bám theo đà phục hồi của Q3/2026 thay vì kỳ vọng quá lạc quan từ kế hoạch.",
+  "sources": [],
+  "events": {},
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "FOX": {
+  "np_ty": 3934,
+  "rev_ty": 22790,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 2.883,8 tỷ và doanh thu 16.690,6 tỷ, tăng trưởng đều qua các quý; Q4 ước đạt khoảng 1.050 tỷ LNST.",
+  "compare": "Đà tăng trưởng quý rất ổn định và đồng pha với kế hoạch năm (4.080 tỷ LNST). Ước lượng AI có độ tin cậy cao vì biên lợi nhuận ít biến động.",
+  "sources": [],
+  "events": {
+   "6a503b303711162a7e7841dd": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "FPT": {
+  "np_ty": 10628,
+  "rev_ty": 55023,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 7.778,1 tỷ và doanh thu 40.022,7 tỷ; Q4 ước đạt khoảng 2.850 tỷ LNST và 15.000 tỷ doanh thu.",
+  "compare": "Lợi nhuận bám sát đà quý và có thể vượt kế hoạch năm (9.303,2 tỷ LNST). Doanh thu cần bám theo nền thực tế năm 2026 thay vì so với năm 2025.",
+  "sources": [],
+  "events": {
+   "69e6c30a9a7ad2360023b0c2": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "6a309747e56b40f0536c38e0": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "69e6c30a9a7ad2360023b0c1": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "FRT": {
+  "np_ty": 1569,
+  "rev_ty": 67273,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 1.069,2 tỷ và doanh thu 48.273,0 tỷ với xu hướng tăng liên tục; Q4 là mùa cao điểm bán lẻ.",
+  "compare": "Kế hoạch năm (1.240 tỷ LNST) tỏ ra thận trọng so với tốc độ thực hiện 9T. Nên tin đà quý và ước lượng AI cho thấy khả năng vượt kế hoạch rõ rệt.",
+  "sources": [],
+  "events": {
+   "69e6c30a9a7ad2360023b0bf": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "HAG": {
+  "np_ty": 3132,
+  "rev_ty": 7048,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 2.431,5 tỷ và doanh thu 4.948,0 tỷ nhưng Q3 suy giảm lợi nhuận; Q4 ước hồi phục nhẹ lên khoảng 700 tỷ LNST.",
+  "compare": "Kế hoạch năm (4.202 tỷ LNST) khá cao so với tiến độ 9T (58%). Ước lượng AI thận trọng hơn kế hoạch và phù hợp với biến động lợi nhuận theo quý.",
+  "sources": [],
+  "events": {},
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "HPG": {
+  "np_ty": 31582,
+  "rev_ty": 233274,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 23.582,4 tỷ và doanh thu 170.273,9 tỷ, đã vượt kế hoạch cả năm; Q4 ước duy trì quanh 8.000 tỷ LNST.",
+  "compare": "Kế hoạch năm (22.000 tỷ LNST) đã bị bỏ xa nên không còn phù hợp để neo dự báo. Nên tin vào đà tăng trưởng thực tế của các quý 2026 và ước lượng AI.",
+  "sources": [],
+  "events": {
+   "69eab80f9a7ad236002b1866": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "MBB": {
+  "np_ty": 33284,
+  "rev_ty": null,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 23.784,1 tỷ; theo mùa vụ ngân hàng Q4 thường tăng tốc mạnh, ước đạt khoảng 9.500 tỷ LNST.",
+  "compare": "Đà quý rất ổn định và cộng hưởng với mùa vụ Q4 giúp dễ vượt kế hoạch năm (31.526,6 tỷ LNST). Cả kế hoạch và ước lượng AI đều đáng tin cậy, AI nhỉnh hơn nhẹ.",
+  "sources": [],
+  "events": {
+   "69e6c30a9a7ad2360023b0bd": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "69e6c30a9a7ad2360023b0be": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "6708f3f80ec61045ab800ae0": {
+    "price": 22000,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "MWG": {
+  "np_ty": 12411,
+  "rev_ty": 201827,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 9.111,3 tỷ và doanh thu 147.826,8 tỷ, gần hoàn thành kế hoạch năm; Q4 ước đạt 3.300 tỷ LNST.",
+  "compare": "Kế hoạch năm (9.200 tỷ LNST) đã gần chạm ngưỡng ngay sau Q3. Nên tin đà tăng trưởng quý và ước lượng AI thay vì neo theo kế hoạch cũ.",
+  "sources": [],
+  "events": {
+   "69e6c30b9a7ad2360023b0c4": {
+    "price": 10000,
+    "in_year": false,
+    "basis": "estimate"
+   },
+   "69e6c30b9a7ad2360023b0c3": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "TCB": {
+  "np_ty": 30164,
+  "rev_ty": null,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 21.964,1 tỷ và tăng đều qua từng quý; Q4 ước đạt khoảng 8.200 tỷ LNST.",
+  "compare": "Đà quý, kế hoạch năm (30.000 tỷ LNST) và ước lượng AI đều rất đồng thuận. Mức độ tin cậy dự báo cao nhờ xu hướng lợi nhuận ổn định.",
+  "sources": [],
+  "events": {
+   "6aa49b5403bfaa031b0c563c": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "6aa49b5303bfaa031b0c563b": {
+    "price": 10000,
+    "in_year": false,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "TCX": {
+  "np_ty": 6287,
+  "rev_ty": 13662,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 4.587,4 tỷ và doanh thu 10.062,0 tỷ; Q4 ước giữ mức tương đương Q3 với khoảng 1.700 tỷ LNST.",
+  "compare": "Đà quý bám sát kế hoạch năm (6.028 tỷ LNST) và có dư địa vượt nhẹ. Nên tin sự kết hợp giữa kế hoạch và ước lượng AI.",
+  "sources": [],
+  "events": {
+   "6941f8c083471c01b78cd9e6": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "6924f784ee693a7b8f4bfe77": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "69f14f8edb487120c68b4cf8": {
+    "price": 10000,
+    "in_year": true,
+    "basis": "estimate"
+   },
+   "69f14f8edb487120c68b4cf9": {
+    "price": 0,
+    "in_year": true,
+    "basis": "estimate"
+   }
+  },
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
+ },
+ "VGI": {
+  "np_ty": 11045,
+  "rev_ty": 53393,
+  "basis": "estimate",
+  "note": "9T/2026 đạt LNST 8.144,5 tỷ và doanh thu 39.592,6 tỷ; Q4 ước đạt khoảng 2.900 tỷ LNST và 13.800 tỷ doanh thu.",
+  "compare": "Đà tăng trưởng quý rất gần với kế hoạch năm (10.620 tỷ LNST). Ước lượng AI cho thấy khả năng hoàn thành vượt nhẹ kế hoạch nhờ doanh thu ổn định.",
+  "sources": [],
+  "events": {},
+  "year": 2026,
+  "updated": "2026-12-24",
+  "last_q": "2026Q3",
+  "model": "gemini-helium"
  }
 }
