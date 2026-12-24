@@ -44,7 +44,10 @@ def parse(text):
     return out or None
 
 def find_news(ticker):
-    return article_text.search_news(f"{ticker} lợi nhuận kế hoạch {YEAR}", n=4, days=120)
+    """Hai truy vấn: lãi/kế hoạch và đợt phát hành (prompt cần cả giá phát hành). Số hay nằm giữa bài nên lấy dài hơn."""
+    rows = [x for q in (f"{ticker} lợi nhuận kế hoạch {YEAR}", f"{ticker} phát hành cổ phiếu giá {YEAR}")
+            for x in article_text.search_news(q, n=3, days=120, max_chars=2000)]
+    return list({x["url"]: x for x in rows}.values())
 
 def check_sources(d, items):
     """Bỏ link không nằm trong tin đã đưa; không còn link nào thì không được ghi là dựa trên tin."""
