@@ -1,7 +1,7 @@
 // ── TAB 04 · THỊ TRƯỜNG ─────────────────────────────────────────────────────
-// Gồm 4 sub-tab: Cổ phiếu (Hồ sơ + Biểu đồ kỹ thuật / định giá của 1 mã), Vĩ mô & hàng hoá,
-// Thành phần chỉ số (các rổ VN30...), Danh sách theo dõi (đặt cuối).
-// Điền URL Worker Cloudflare của bạn vào MARKET_WORKER_URL (hoặc nhập trực tiếp trong sub-tab Danh sách theo dõi).
+// Gồm 4 sub-tab: Cổ phiếu (Hồ sơ & phân tích + Biểu đồ kỹ thuật / định giá của 1 mã), Vĩ mô & hàng hoá,
+// So sánh, Thành phần chỉ số (các rổ VN30...). Danh sách theo dõi là tab lớn riêng (hàm vẽ cũng ở file này).
+// Điền URL Worker Cloudflare của bạn vào MARKET_WORKER_URL (hoặc nhập trực tiếp trong tab Danh sách theo dõi).
 const MKT_PALETTE = ['#9181f0', '#2ec4e0', '#35c78f', '#e6ac4d', '#ee6470', '#f08fc0', '#8fd14f', '#4d8be6', '#d98b5f', '#b5b5c8', '#5fd9c2', '#c9a0ff'];
 const MARKET_WORKER_URL = 'https://p-market-worker.nhavan110.workers.dev';
 const PREFS_KEY_WATCHLIST = 'ptv1.watchlist';
@@ -18,7 +18,7 @@ const mktState = {
     const v = loadPref(PREFS_KEY_MKT_SUB);
     // Tương thích tên sub-tab cũ: detail/tech/pepb đã gộp vào 'stock'; room đã bỏ
     if (v === 'detail' || v === 'tech' || v === 'pepb') return 'stock';
-    return ['stock', 'macro', 'compare', 'baskets', 'watchlist'].includes(v) ? v : 'stock';
+    return ['stock', 'macro', 'compare', 'baskets'].includes(v) ? v : 'stock';
   })(),
   stockView: (() => {
     const s = loadPref(PREFS_KEY_MKT_SUB);
@@ -346,7 +346,12 @@ function mktSetStockView(v) {
 
 function mktOpenTicker(ticker, view = 'overview') {
   mktSetStockView(view);
-  mktSetSubTab('stock', ticker);
+  if (document.getElementById('page-market')?.classList.contains('active')) { mktSetSubTab('stock', ticker); return; }
+  // đang ở tab khác (Danh sách theo dõi): đặt sẵn mã rồi chuyển sang Thị trường, nav.js sẽ vẽ trang
+  mktState.subTab = 'stock';
+  mktSetTicker(ticker);
+  savePref(PREFS_KEY_MKT_SUB, 'stock');
+  location.hash = 'market';
 }
 
 function mktSyncChartFs() {
@@ -361,12 +366,31 @@ function mktToggleWatchlist(ticker) {
   const exists = mktState.watchlist.includes(t);
   const next = exists ? mktState.watchlist.filter(x => x !== t) : [...mktState.watchlist, t];
   mktSaveWatchlistLocal(next);
-  mktSyncWatchlist('push').then(() => {
+  mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
+  mktRefreshAfterWatchlist();
+}
+
+// Vẽ lại đúng trang đang mở sau khi danh sách theo dõi / trạng thái đồng bộ thay đổi
+function mktRefreshAfterWatchlist() {
+  if (document.getElementById('page-watchlist')?.classList.contains('active')) renderWatchlistPage();
+  else if (document.getElementById('page-market')?.classList.contains('active')) {
     if (typeof mktState.onWatchlistChange === 'function') mktState.onWatchlistChange();
-    else if (document.getElementById('page-market')?.classList.contains('active')) renderMarketRoot();
-  });
-  if (typeof mktState.onWatchlistChange === 'function') mktState.onWatchlistChange();
-  else renderMarketRoot();
+    else renderMarketRoot();
+  }
+}
+
+// ── Tab lớn Danh sách theo dõi ──
+function renderWatchlistPage() {
+  const wrap = document.getElementById('page-watchlist');
+  if (wrap) renderMktWatchlist(wrap);
+}
+
+async function ensureWatchlistPage() {
+  renderWatchlistPage();                 // hiện ngay bản đang lưu trên máy
+  await mktSyncWatchlist('pull');
+  const wrap = document.getElementById('page-watchlist');
+  // đang gõ dở trong ô nhập thì không vẽ đè
+  if (wrap?.classList.contains('active') && !wrap.contains(document.activeElement)) renderWatchlistPage();
 }
 
 function renderMarketRoot() {
@@ -381,7 +405,6 @@ function renderMarketRoot() {
     ['macro', 'Vĩ mô & hàng hoá'],
     ['compare', 'So sánh'],
     ['baskets', 'Thành phần chỉ số'],
-    ['watchlist', 'Danh sách theo dõi'],
   ];
   const subHtml = `<div class="mkt-subtabs">${tabs.map(([id, lbl]) =>
     `<button type="button" class="mkt-subtab${mktState.subTab === id ? ' active' : ''}" data-msub="${id}">${lbl}</button>`
@@ -406,8 +429,7 @@ function renderMarketRoot() {
   });
 
   const body = document.getElementById('mktBody');
-  if (mktState.subTab === 'watchlist') renderMktWatchlist(body);
-  else if (mktState.subTab === 'stock') renderMktStock(body);
+  if (mktState.subTab === 'stock') renderMktStock(body);
   else if (mktState.subTab === 'macro') renderMktMacro(body);
   else if (mktState.subTab === 'compare') renderMktCompare(body);
   else if (mktState.subTab === 'baskets') renderMktBaskets(body);
@@ -433,7 +455,7 @@ function renderMktWatchlist(body) {
               <span class="rm" data-wl-rm="${mktEsc(t)}" title="Xoá">✕</span>
             </span>`).join('') : '<span class="mkt-note">Chưa có mã nào trong danh sách theo dõi.</span>'}
         </div>
-        <p class="mkt-note">Bấm vào mã để xem hồ sơ và biểu đồ của mã đó (sub-tab Cổ phiếu).</p>
+        <p class="mkt-note">Bấm vào mã để xem hồ sơ và biểu đồ của mã đó (Thị trường → Cổ phiếu).</p>
       </div>
       <div class="table-panel">
         <div class="table-title">Đồng bộ danh sách (Cloudflare Worker)</div>
@@ -489,7 +511,7 @@ function renderMktWatchlist(body) {
     localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
     await mktSyncWatchlist('push');
     await prefsSyncNow();
-    renderMarketRoot();
+    renderWatchlistPage();
   });
   document.getElementById('wlPullBtn').addEventListener('click', async () => {
     const wurl = document.getElementById('wlWorkerInput').value.trim().replace(/\/+$/, '');
@@ -498,7 +520,7 @@ function renderMktWatchlist(body) {
     localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
     await mktSyncWatchlist('pull');
     await prefsSyncNow();
-    renderMarketRoot();
+    renderWatchlistPage();
   });
   document.getElementById('prefsSyncBtn').addEventListener('click', async () => {
     prefsSetState('warn', 'Đang đồng bộ…');
@@ -712,7 +734,7 @@ async function renderMktCompare(body) {
     const dates = rows.map(r => r.price).filter(Boolean).sort();
     const chips = [['watch', 'Theo dõi'], ['held', 'Đang giữ'], ['all', 'Tất cả']]
       .map(([id, lbl]) => `<button type="button" class="mkt-subtab${st.scope === id ? ' active' : ''}" data-scope="${id}">${lbl}</button>`).join('');
-    const empty = st.scope === 'held' ? 'Hiện không giữ cổ phiếu nào.' : 'Chưa có mã. Thêm mã ở mục “Danh sách theo dõi”.';
+    const empty = st.scope === 'held' ? 'Hiện không giữ cổ phiếu nào.' : 'Chưa có mã. Thêm mã ở tab “Danh sách theo dõi”.';
     body.innerHTML = `
       <div class="table-panel">
         <div class="table-title"><span>So sánh cổ phiếu (${rows.length} mã)</span></div>
@@ -772,11 +794,18 @@ function renderMktStock(body) {
   const content = document.getElementById('stkContent');
   if (view === 'forecast') { renderMktForecast(content, t); return; }
   if (view === 'combo') { renderMktCombo(content); return; }
+  let box = content;
+  if (view === 'overview') {     // Hồ sơ = phân tích doanh nghiệp (file tĩnh) + hồ sơ trực tiếp qua Worker
+    content.innerHTML = `<div class="mkt-grid"><div class="mkt-grid" id="stkAnalysis"></div><div id="stkProfile"></div></div>`;
+    box = document.getElementById('stkProfile');
+    renderCompanyAnalysis(document.getElementById('stkAnalysis'), t, v => { mktSetTicker(v); renderMktStock(body); })
+      .then(setUpdatedLabel.bind(null, undefined));
+  }
   if (!mktWorkerBase()) {
-    content.innerHTML = `<div class="empty">Chưa cấu hình URL Cloudflare Worker. Vào sub-tab <b>Danh sách theo dõi</b> để nhập URL Worker hoặc đặt <code>MARKET_WORKER_URL</code> trong <code>index.html</code>.</div>`;
+    box.innerHTML = `<div class="empty">Chưa cấu hình URL Cloudflare Worker. Vào tab <b>Danh sách theo dõi</b> để nhập URL Worker hoặc đặt <code>MARKET_WORKER_URL</code> trong <code>index.html</code>.</div>`;
     return;
   }
   if (view === 'chart') renderMktChart(content, t);
-  else renderMktDetail(content, t);
+  else renderMktDetail(box, t);
 }
 

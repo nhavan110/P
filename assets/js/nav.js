@@ -1,4 +1,4 @@
-// ── ĐIỀU HƯỚNG TRANG (Danh mục / Thị trường / Tin tức / Số liệu / Phân tích) ──
+// ── ĐIỀU HƯỚNG TRANG (Danh mục / Thị trường / Tin tức / Số liệu / Danh sách theo dõi) ──
 function initPageTabs() {
   const tabs = document.getElementById('pageTabs');
   if (!tabs || tabs.dataset.wired) return; // chỉ gắn sự kiện 1 lần
@@ -10,19 +10,21 @@ function initPageTabs() {
     const el = document.getElementById('page-' + name);
     if (el) el.classList.add('active');
     const ttl = document.getElementById('pageTitle');
-    if (ttl) ttl.textContent = ({ overview: 'Danh mục đầu tư', news: 'Tin tức đầu tư', table: 'Số liệu chi tiết', company: 'Phân tích doanh nghiệp', market: 'Thị trường' })[name] || '';
+    if (ttl) ttl.textContent = ({ overview: 'Danh mục đầu tư', news: 'Tin tức đầu tư', table: 'Số liệu chi tiết', watchlist: 'Danh sách theo dõi', market: 'Thị trường' })[name] || '';
     if (typeof mktSyncChartFs === 'function') mktSyncChartFs();
     setUpdatedLabel(name);
     savePref(PREFS_KEY_PAGE, name);   // nhớ tab đang xem để lần sau mở lại đúng tab này
     // Biểu đồ dùng canvas: cần resize lại khi panel vừa được hiện ra
     if (name === 'overview' || name === 'market') window.dispatchEvent(new Event('resize'));
-    if (name === 'company') ensureCompanyData();
+    if (name === 'watchlist') ensureWatchlistPage();
     if (name === 'news') ensureNewsData();
     if (name === 'market') ensureMarketData();
     window.scrollTo(0, 0);
   }
 
-  const validPages = ['overview', 'news', 'table', 'company', 'market'];
+  const validPages = ['overview', 'news', 'table', 'watchlist', 'market'];
+  // link / tab đã nhớ của tab Phân tích cũ -> Thị trường (nơi chứa phân tích bây giờ)
+  const pageName = n => (n === 'company' ? 'market' : n);
 
   tabs.addEventListener('click', e => {
     const btn = e.target.closest('button');
@@ -34,16 +36,18 @@ function initPageTabs() {
   });
 
   window.addEventListener('hashchange', () => {
-    const name = location.hash.replace('#', '') || 'overview';
+    const name = pageName(location.hash.replace('#', '') || 'overview');
     showPage(validPages.includes(name) ? name : 'overview');
   });
 
-  // Chọn trang lúc tải: link có hash (#news, #table, #company…) thì mở đúng trang đó;
+  // Chọn trang lúc tải: link có hash (#news, #table, #watchlist…) thì mở đúng trang đó;
   // không có thì mở lại tab đã xem lần gần nhất (localStorage); chưa có gì thì Tổng quan.
-  const fromHash = location.hash.replace('#', '');
+  const rawHash = location.hash.replace('#', '');
+  const fromHash = pageName(rawHash);
+  if (fromHash !== rawHash) history.replaceState(null, '', '#' + fromHash);
   let initial = validPages.includes(fromHash) ? fromHash : null;
   if (!initial) {
-    const saved = loadPref(PREFS_KEY_PAGE);
+    const saved = pageName(loadPref(PREFS_KEY_PAGE));
     initial = validPages.includes(saved) ? saved : 'overview';
     if (initial !== 'overview') history.replaceState(null, '', '#' + initial);   // để URL phản ánh đúng tab (không kích hoạt hashchange)
   }

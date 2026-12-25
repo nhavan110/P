@@ -1,60 +1,25 @@
-// ── TAB 03 · PHÂN TÍCH DOANH NGHIỆP ─────────────────────────────────────────
-// Dữ liệu nạp từ data/companies.json (do fetch_company_financials.py tạo qua
-// GitHub Actions, đọc trực tiếp các file .xlsx trong folder "đc/" trên Google
-// Drive). Luồng: chọn doanh nghiệp → chọn sheet → hiện bảng.
-const companyState = { loaded: false, data: null, ai: null, ticker: null, sheet: null };
+// ── PHÂN TÍCH DOANH NGHIỆP (nằm trong Thị trường → Cổ phiếu → Hồ sơ) ────────
+// data/companies.json: số liệu do fetch_company_financials.py tạo từ các file .xlsx trên Drive.
+// data/company_ai.json: phân tích tự tổng hợp rồi commit tay. Thiếu file nào thì ẩn phần đó.
+const companyState = { loaded: false, loading: null, data: {}, ai: null, updatedAt: null, sheet: null };
 
-async function ensureCompanyData() {
-  if (companyState.loaded) return;
-  const wrap = document.getElementById('page-company');
-  wrap.innerHTML = `<div class="empty">Đang tải dữ liệu…</div>`;
-  try {
-    const res = await fetch('data/companies.json?_=' + Date.now());
-    if (!res.ok) throw new Error('not found');
-    const json = await res.json();
-    companyState.data = json.companies || {};
-    companyState.updatedAt = json.generated_at;
-    // Phân tích doanh nghiệp (data/company_ai.json, tự tổng hợp rồi commit tay) — không bắt buộc, thiếu thì thẻ chỉ hiện chỉ số.
+function loadCompanyData() {
+  if (companyState.loaded) return Promise.resolve();
+  if (companyState.loading) return companyState.loading;
+  const get = async path => {
     try {
-      const r2 = await fetch('data/company_ai.json?_=' + Date.now());
-      companyState.ai = r2.ok ? await r2.json() : null;
-    } catch (e) { companyState.ai = null; }
-    companyState.loaded = true;
-    renderCompanyRoot();
-    setUpdatedLabel();
-  } catch (e) {
-    wrap.innerHTML = `
-      <div class="empty">
-        Chưa có dữ liệu doanh nghiệp.<br><br>
-        Cấu hình secret <code>GOOGLE_DRIVE_COMPANIES_FOLDER_ID</code> trỏ tới folder
-        <code>đc/</code> trên Google Drive rồi chạy lại workflow
-        (tab <b>Actions</b> → <b>Update Portfolio</b> → <b>Run workflow</b>)
-        để tạo file <code>data/companies.json</code>.
-      </div>`;
-  }
-}
-
-function coCrumbHtml() {
-  const parts = [`<button type="button" data-crumb="root">Phân tích</button>`];
-  if (companyState.ticker) {
-    parts.push(`<span class="sep">/</span>`);
-    parts.push(companyState.sheet
-      ? `<button type="button" data-crumb="company">${companyState.ticker}</button>`
-      : `<span>${companyState.ticker}</span>`);
-  }
-  if (companyState.sheet) {
-    parts.push(`<span class="sep">/</span><span>${companyState.sheet}</span>`);
-  }
-  return `<div class="co-crumb">${parts.join('')}</div>`;
-}
-
-function wireCoCrumb(wrap) {
-  wrap.querySelectorAll('.co-crumb [data-crumb]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.crumb === 'root') { companyState.ticker = null; companyState.sheet = null; renderCompanyRoot(); }
-      else if (btn.dataset.crumb === 'company') { companyState.sheet = null; renderCompanySheetList(); }
-    });
+      const r = await fetch(`${path}?_=${Date.now()}`);
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  };
+  companyState.loading = Promise.all([get('data/companies.json'), get('data/company_ai.json')]).then(([co, ai]) => {
+    companyState.data = co?.companies || {};
+    companyState.updatedAt = co?.generated_at || null;
+    companyState.ai = ai;
+    companyState.loaded = !!(co || ai);   // lỗi cả hai thì lần mở sau tải lại
+    companyState.loading = null;
   });
+  return companyState.loading;
 }
 
 // Chỉ số hiển thị nhanh trên mỗi ô doanh nghiệp: lấy từ sheet chi_so_tai_chinh, khớp theo TỪ KHÓA tên hàng
@@ -78,7 +43,7 @@ function coLastActualYear(co) {
 }
 
 function coCardMetrics(co) {
-  const sheet = (co.sheets || []).find(s => s.name === RATIO_SHEET_NAME);
+  const sheet = (co?.sheets || []).find(s => s.name === RATIO_SHEET_NAME);
   if (!sheet?.rows?.length) return { items: [], year: null };
   const header = sheet.rows[0];
   const lastYear = coLastActualYear(co);
@@ -210,69 +175,11 @@ function coRowHtml(ticker) {
           ${badge}
           ${tags ? `<div class="co-tags">${tags}</div>` : ''}
           ${metrics}
-          <button type="button" class="co-open">Xem bảng số liệu →</button>
         </div>
         <div>${middle}</div>
       </div>
       ${detail}
     </article>`;
-}
-
-function renderCompanyRoot() {
-  const wrap = document.getElementById('page-company');
-  const tickers = Object.keys(companyState.data).sort();
-  if (!tickers.length) {
-    wrap.innerHTML = `<div class="empty">Chưa có doanh nghiệp nào trong data/companies.json.</div>`;
-    return;
-  }
-  wrap.innerHTML = `
-    <div class="table-panel">
-      <div class="table-title"><span>Doanh nghiệp theo dõi</span></div>
-      <div class="co-rows">${tickers.map(coRowHtml).join('')}</div>
-    </div>`;
-  wrap.querySelectorAll('.co-row').forEach(row => {
-    row.querySelector('.co-open').addEventListener('click', e => {
-      e.stopPropagation();
-      companyState.ticker = row.dataset.ticker;
-      companyState.sheet = null;
-      renderCompanySheetList();
-    });
-    const tg = row.querySelector('.co-toggle');
-    if (!tg) return;
-    const toggle = () => {
-      const on = row.classList.toggle('open');
-      tg.textContent = on ? 'Thu gọn ▴' : 'Xem chi tiết ▾';
-    };
-    tg.addEventListener('click', e => { e.stopPropagation(); toggle(); });
-    // Bấm vào bất kỳ chỗ nào trên phần tóm tắt cũng mở/đóng (trừ nút/liên kết)
-    row.querySelector('.co-row-main').addEventListener('click', e => {
-      if (e.target.closest('button, a')) return;
-      toggle();
-    });
-  });
-}
-
-function renderCompanySheetList() {
-  const wrap = document.getElementById('page-company');
-  const co = companyState.data[companyState.ticker];
-  const sheets = (co?.sheets || []).filter((s, i) => i < 3 || s.name === RATIO_SHEET_NAME);
-  wrap.innerHTML = `
-    ${coCrumbHtml()}
-    <div class="table-panel">
-      <div class="table-title">
-        <span>${companyState.ticker}${co?.file_name ? ' · ' + co.file_name : ''}</span>
-      </div>
-      <div class="chip-grid">
-        ${sheets.map(s => `<button type="button" class="chip sheet-chip" data-sheet="${s.name}">${s.name}</button>`).join('')}
-      </div>
-    </div>`;
-  wireCoCrumb(wrap);
-  wrap.querySelectorAll('[data-sheet]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      companyState.sheet = btn.dataset.sheet;
-      renderCompanySheetTable();
-    });
-  });
 }
 
 // Định dạng 1 cell: số → nhóm hàng nghìn theo vi-VN (âm tô màu coral), text/None giữ nguyên.
@@ -354,43 +261,82 @@ function fmtRatioPercent(v) {
   return (v * 100).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 }
 
-function renderCompanySheetTable() {
-  const wrap = document.getElementById('page-company');
-  const co = companyState.data[companyState.ticker];
-  const sheet = (co?.sheets || []).find(s => s.name === companyState.sheet);
+function coSheetTableHtml(sheet) {
   const rows = sheet?.rows || [];
-  const isRatioSheet = companyState.sheet === RATIO_SHEET_NAME;
-
-  let tableHtml = '<div class="empty">Sheet không có dữ liệu.</div>';
-  if (rows.length) {
-    const header = rows[0];
-    const body = rows.slice(1);
-    const thead = `<tr>${header.map((h, i) =>
-      `<th class="${i === 0 ? 'ft-label' : ''}">${h ?? ''}</th>`).join('')}</tr>`;
-    const tbody = body.map(row => {
-      const label = row[0];
-      const rowFormat = isRatioSheet ? classifyRatioRow(label, row.slice(1)) : 'plain';
-      const cells = row.map((v, i) => {
-        if (i === 0) return `<td class="ft-label">${v ?? ''}</td>`;
-        if (typeof v !== 'number') return `<td>${fmtCoCell(v)}</td>`;
-        const colorClass = isRatioSheet ? ratioCellColorClass(label, v) : (v < 0 ? ' ft-bad' : '');
-        const text = rowFormat === 'percent' ? fmtRatioPercent(v) : fmtCoCell(v);
-        return `<td class="${colorClass}">${text}</td>`;
-      }).join('');
-      return `<tr>${cells}</tr>`;
+  if (!rows.length) return '<div class="empty">Sheet không có dữ liệu.</div>';
+  const isRatioSheet = sheet.name === RATIO_SHEET_NAME;
+  const thead = `<tr>${rows[0].map((h, i) =>
+    `<th class="${i === 0 ? 'ft-label' : ''}">${h ?? ''}</th>`).join('')}</tr>`;
+  const tbody = rows.slice(1).map(row => {
+    const label = row[0];
+    const rowFormat = isRatioSheet ? classifyRatioRow(label, row.slice(1)) : 'plain';
+    const cells = row.map((v, i) => {
+      if (i === 0) return `<td class="ft-label">${v ?? ''}</td>`;
+      if (typeof v !== 'number') return `<td>${fmtCoCell(v)}</td>`;
+      const colorClass = isRatioSheet ? ratioCellColorClass(label, v) : (v < 0 ? ' ft-bad' : '');
+      const text = rowFormat === 'percent' ? fmtRatioPercent(v) : fmtCoCell(v);
+      return `<td class="${colorClass}">${text}</td>`;
     }).join('');
-    tableHtml = `<div class="co-table-scroll"><table class="ftable"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
-  }
-
-  wrap.innerHTML = `
-    ${coCrumbHtml()}
-    <div class="table-panel">
-      <div class="table-title">
-        <span>${companyState.ticker} · ${companyState.sheet}</span>
-        <span class="table-hint">${rows.length ? (rows.length - 1) + ' dòng · cuộn để xem thêm' : ''}</span>
-      </div>
-      ${tableHtml}
-    </div>`;
-  wireCoCrumb(wrap);
+    return `<tr>${cells}</tr>`;
+  }).join('');
+  return `<div class="co-table-scroll"><table class="ftable"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
 }
 
+// Vẽ phần phân tích + bảng số liệu của 1 mã vào box; onPick(mã) khi bấm chuyển sang mã khác.
+async function renderCompanyAnalysis(box, ticker, onPick) {
+  await loadCompanyData();
+  if (!box.isConnected) return;
+  const E = escHtml;
+  const ai = companyState.ai?.companies || {};
+  const all = Array.from(new Set([...Object.keys(companyState.data), ...Object.keys(ai)])).sort();
+  if (!all.length) {
+    box.innerHTML = `<div class="table-panel"><p class="mkt-note">Chưa tải được dữ liệu phân tích doanh nghiệp (data/companies.json, data/company_ai.json).</p></div>`;
+    return;
+  }
+  const co = companyState.data[ticker];
+  const has = !!(co || ai[ticker]);
+  const sheets = (co?.sheets || []).filter((s, i) => i < 3 || s.name === RATIO_SHEET_NAME);
+  const chips = all.map(t =>
+    `<button type="button" class="chip${t === ticker ? ' active' : ''}" data-co="${E(t)}">${E(t)}</button>`).join('');
+
+  box.innerHTML = `
+    <div class="table-panel">
+      <div class="table-title"><span>Phân tích doanh nghiệp</span></div>
+      <div class="co-pick">${chips}</div>
+      ${has ? coRowHtml(ticker) : `<p class="mkt-note">Chưa có phân tích cho mã ${E(ticker)}.</p>`}
+    </div>
+    ${sheets.length ? `<div class="table-panel">
+      <div class="table-title"><span>Bảng số liệu ${E(ticker)}</span><span class="table-hint" id="coSheetHint"></span></div>
+      <div class="co-pick">${sheets.map(s => `<button type="button" class="chip" data-sheet="${E(s.name)}">${E(s.name)}</button>`).join('')}</div>
+      <div id="coSheetBox"></div>
+    </div>` : ''}`;
+
+  box.querySelectorAll('[data-co]').forEach(b => b.addEventListener('click', () => onPick(b.dataset.co)));
+
+  // Bảng số liệu: nhớ sheet đang xem khi đổi mã; mặc định mở bảng chỉ số tài chính
+  const drawSheet = () => {
+    const sheet = sheets.find(s => s.name === companyState.sheet)
+      || sheets.find(s => s.name === RATIO_SHEET_NAME) || sheets[0];
+    box.querySelectorAll('[data-sheet]').forEach(b => b.classList.toggle('active', b.dataset.sheet === sheet.name));
+    box.querySelector('#coSheetHint').textContent = sheet.rows?.length ? (sheet.rows.length - 1) + ' dòng · cuộn để xem thêm' : '';
+    box.querySelector('#coSheetBox').innerHTML = coSheetTableHtml(sheet);
+  };
+  if (sheets.length) {
+    box.querySelectorAll('[data-sheet]').forEach(b => b.addEventListener('click', () => { companyState.sheet = b.dataset.sheet; drawSheet(); }));
+    drawSheet();
+  }
+
+  const row = box.querySelector('.co-row');
+  const tg = row?.querySelector('.co-toggle');
+  if (!tg) return;
+  const toggle = () => {
+    const on = row.classList.toggle('open');
+    tg.textContent = on ? 'Thu gọn ▴' : 'Xem chi tiết ▾';
+  };
+  tg.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+  // Bấm vào bất kỳ chỗ nào trên phần tóm tắt cũng mở/đóng (trừ nút/liên kết)
+  row.querySelector('.co-row-main').addEventListener('click', e => {
+    if (e.target.closest('button, a')) return;
+    toggle();
+  });
+}

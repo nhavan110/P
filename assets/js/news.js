@@ -88,7 +88,7 @@ function updatedText(page) {
     const d = newsState.loaded ? nwDate(newsState.data.generated_at) : null;
     return d ? `Bản tin lúc ${nwFmtHM.format(d)}, ${nwDayLabel(d).toLowerCase()}` : '';
   }
-  if (page === 'company') return label('Số liệu doanh nghiệp cập nhật lúc', companyState.updatedAt);
+  if (page === 'watchlist') return '';
   if (page !== 'market') return PORTFOLIO_UPDATED_TEXT;
   if (!mktState.loaded) return '';
 
@@ -96,6 +96,7 @@ function updatedText(page) {
   if (mktState.subTab === 'macro') return label('Số liệu vĩ mô cập nhật lúc', latest(mktState.wichart?.updated_at, mktState.fred?.updated_at));
   if (mktState.subTab === 'baskets') return label('Thành phần chỉ số cập nhật lúc', mktState.baskets?.updated_at);
   if (mktState.subTab !== 'stock') return label('Dữ liệu cổ phiếu cập nhật', mktState.stocksUpdated);
+  if (mktState.stockView === 'overview') return ['Dữ liệu trực tiếp, tải khi mở tab', label('số liệu doanh nghiệp cập nhật lúc', companyState.updatedAt)].filter(Boolean).join(' · ');
   if (mktState.stockView !== 'forecast') return 'Dữ liệu trực tiếp, tải khi mở tab';
   const t = mktState.ticker;
   const doc = mktState.stockCache[t]?.doc || mktState.docCache?.[t];

@@ -756,7 +756,7 @@ function baseChartOptions(overrides) {
 const PREFS_KEY_CHART = 'ptv1.chartPrefs';   // { metric, type, tf }
 const PREFS_KEY_RISK  = 'ptv1.riskPeriod';   // 'total' hoặc năm, vd '2026'
 const PREFS_KEY_ALLOC = 'ptv1.allocPrefs';   // { view, metric, tf }
-const PREFS_KEY_PAGE  = 'ptv1.lastPage';     // tab đang xem lần gần nhất: 'overview' | 'news' | 'table' | 'company'
+const PREFS_KEY_PAGE  = 'ptv1.lastPage';     // tab đang xem lần gần nhất: 'overview' | 'market' | 'news' | 'table' | 'watchlist'
 
 function loadPref(key) {
   try {

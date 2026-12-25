@@ -31,6 +31,7 @@
   nav.tabs{display:flex; flex-direction:column; gap:2px;}
   nav.tabs button{display:flex; align-items:center; gap:12px; width:100%; background:transparent; border:none; border-radius:var(--r); color:var(--muted); font-size:14px; font-weight:500; text-align:left; padding:9px 12px; cursor:pointer; transition:background .15s, color .15s;}
   nav.tabs button svg{width:18px; height:18px; flex:none;}
+  nav.tabs .lbl-short{display:none;}
   nav.tabs button:hover:not(.active){background:var(--fill); color:var(--text);}
   nav.tabs button.active{background:var(--primary-soft); color:var(--primary-ink);}
 
@@ -52,7 +53,7 @@
 
   .page{display:none;}
   .page.active{display:block;}
-  #page-table,#page-company{max-width:none; width:100%; margin:0; padding:0;}
+  #page-table,#page-watchlist{max-width:none; width:100%; margin:0; padding:0;}
 
   /* ── Thẻ giá trị tổng (điểm nhấn duy nhất của trang) ── */
   .hero{background:var(--panel); border:1px solid var(--line); border-radius:var(--r-l); padding:22px 24px; display:flex; flex-direction:column; align-items:stretch;}
@@ -201,20 +202,16 @@
 
   footer{text-align:left; margin-top:28px; font-size:12px; color:var(--muted);}
 
-  /* ── Tab Doanh nghiệp ── */
-  .co-crumb{display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--muted); margin-bottom:14px;}
-  .co-crumb button{background:none; border:none; color:var(--primary); cursor:pointer; font-size:13px; font-weight:500; padding:0;}
-  .co-crumb button:hover{text-decoration:underline;}
-  .co-crumb .sep{color:var(--line-2);}
-  .chip-grid{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:4px;}
+  /* ── Phân tích doanh nghiệp ── */
   .chip{
     background:var(--bg-soft); border:1px solid transparent; color:var(--text);
     font-size:13px; font-weight:600; padding:10px 18px; border-radius:var(--r); cursor:pointer;
     transition:background .15s, color .15s, border-color .15s;
   }
   .chip:hover{background:var(--primary-soft); color:var(--primary); border-color:var(--primary);}
-  .chip.sheet-chip{font-weight:500;}
+  .co-pick .chip.active{background:var(--primary-soft); color:var(--primary-ink); border-color:var(--primary-line);}
   /* Hàng doanh nghiệp (tab Doanh nghiệp): mỗi mã 1 hàng */
+  .co-pick{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
   .co-rows{display:flex; flex-direction:column; gap:10px;}
   .co-row{background:var(--bg-soft); border:1px solid transparent; border-radius:var(--r-l); padding:14px 18px; transition:border-color .15s;}
   .co-row:hover{border-color:var(--line-2);}
@@ -223,8 +220,6 @@
   .co-id{display:flex; flex-direction:column; gap:8px; align-items:flex-start;}
   .co-ticker{font-size:20px; font-weight:600; letter-spacing:.02em;}
   .co-ai-tag{font-size:11.5px; color:var(--muted);}
-  .co-open{background:none; border:none; padding:0; font-size:12px; color:var(--muted); cursor:pointer; font-family:inherit;}
-  .co-open:hover{color:var(--primary); text-decoration:underline;}
   .co-metrics-line{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; font-family:inherit;}
   .co-metrics-line span{color:var(--muted);} .co-metrics-line b{font-weight:600;}
   .co-metrics-line b.mt-good{color:var(--mint);} .co-metrics-line b.mt-bad{color:var(--coral);} .co-metrics-line b.mt-warn{color:var(--amber);}
@@ -405,6 +400,8 @@
     nav.tabs{flex-direction:row; width:100%; gap:4px;}
     nav.tabs button{flex-direction:column; gap:3px; font-size:11px; padding:8px 4px; justify-content:center; text-align:center; flex:1;}
     nav.tabs button.active::before{display:none;}
+    nav.tabs .lbl-long{display:none;}
+    nav.tabs .lbl-short{display:inline;}
     .main{margin-left:0; padding:20px 14px 96px;}
     h1{font-size:22px;}
     .hero{padding:20px 18px; border-radius:var(--r-l);}
@@ -848,7 +845,7 @@
   @media (pointer:coarse){
     .nw-chip{min-height:38px;}
     .nw-tk{min-height:30px; min-width:44px;}
-    .co-open,.co-toggle{min-height:36px;}
+    .co-toggle{min-height:36px;}
     .co-toggle{margin-top:2px;}
   }
   .cmp-scroll{overflow:auto; max-height:70vh;}

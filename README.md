@@ -157,7 +157,7 @@ market/fetch_stocks.py ─► data/stocks/<MÃ>.json ─► index.html (biểu �
 
 ## Tab Tin tức (workflow riêng)
 
-Thứ tự tab: Danh mục → Thị trường → Tin tức → Số liệu → Phân tích. Tab **Tin tức** hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
+Thứ tự tab: Danh mục → Thị trường → Tin tức → Số liệu → Danh sách theo dõi. Tab **Tin tức** hiển thị bản tin đầu tư do workflow **riêng** `.github/workflows/news.yml`
 ("Update News") tạo ra — độc lập với workflow chính ở trên.
 
 ```
@@ -185,7 +185,7 @@ crawl/news_pipeline.py ──► data/news_feed.json ──► tab Tin tức (in
   Muốn thử bộ lọc mà không crawl lại:
   `NEWS_LOAD_FROM_JSON=crawl/_out/news_raw.json python crawl/news_pipeline.py`.
 - **Tab nhớ vị trí:** dashboard nhớ tab xem lần gần nhất (localStorage, khóa `ptv1.lastPage`); link có sẵn
-  `#news`, `#table`... (id trang giữ nguyên dù tên hiển thị đã đổi: overview = Danh mục, table = Số liệu, company = Phân tích) vẫn ưu tiên hơn giá trị đã nhớ.
+  `#news`, `#table`... (id trang giữ nguyên dù tên hiển thị đã đổi: overview = Danh mục, table = Số liệu, watchlist = Danh sách theo dõi; `#company` cũ tự chuyển sang Thị trường) vẫn ưu tiên hơn giá trị đã nhớ.
 
 ## Đánh giá AI tab Danh mục
 
@@ -205,7 +205,7 @@ portfolio/update_portfolio.py ─► data/data.json ─► portfolio/overview_ai
 
 ## Tab Thị trường
 
-Tab **Thị trường** có năm sub-tab (**So sánh** đứng thứ ba): **Cổ phiếu** (Hồ sơ doanh nghiệp + Biểu đồ kỹ thuật / định giá theo ngày của 1 mã), **Vĩ mô & hàng hoá** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi), **Thành phần chỉ số** (các rổ VN30, VN100…) và **Danh sách theo dõi** (mã cá nhân + đồng bộ Worker, đặt cuối). Mở lại đúng sub-tab đã xem lần gần nhất.
+Tab **Thị trường** có bốn sub-tab (**So sánh** đứng thứ ba): **Cổ phiếu** (Hồ sơ doanh nghiệp + Biểu đồ kỹ thuật / định giá theo ngày của 1 mã), **Vĩ mô & hàng hoá** (Việt Nam & Mỹ/quốc tế, không giới hạn số chuỗi), **Thành phần chỉ số** (các rổ VN30, VN100…). **Danh sách theo dõi** (mã cá nhân + đồng bộ Worker) là tab lớn riêng. Mở lại đúng sub-tab đã xem lần gần nhất.
 
 ### Kiến trúc & file mới
 
@@ -314,13 +314,13 @@ Trên GitHub: tab **Actions** → **Update Market** → **Run workflow**.
 > Các API thị trường (SSI, VNDirect, Vietcap IQ, WiChart) là endpoint không chính thức phục vụ mục đích theo dõi cá nhân; có thể thay đổi cấu trúc hoặc giới hạn tần suất bất cứ lúc nào. Không dùng cho mục đích thương mại hoặc tự động hoá tần suất cao.
 
 
-## Tab Phân tích (doanh nghiệp)
+## Phân tích doanh nghiệp (Thị trường → Cổ phiếu → Hồ sơ)
 
-Tab **Phân tích** (trước đây là "Doanh nghiệp") đọc tĩnh `data/companies.json` (số liệu, do `portfolio/fetch_company_financials.py` tạo) và `data/company_ai.json`.
+Phần này (trước đây là tab **Phân tích**) đọc tĩnh `data/companies.json` (số liệu, do `portfolio/fetch_company_financials.py` tạo) và `data/company_ai.json`.
 `company_ai.json` **không còn được workflow tạo/ghi đè**: file này do bạn tự tổng hợp (AI ngoài) rồi commit lên repository.
 Workflow chỉ copy nó lên Pages. Đã xoá `company_ai.py` và bước Gemini của tab này khỏi `update.yml`.
 
-Giao diện: mỗi mã là 1 hàng tóm tắt (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 6 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
+Giao diện: chọn mã bằng các nút mã hoặc ô nhập mã; bên dưới phân tích là bảng số liệu theo sheet, rồi tới hồ sơ trực tiếp. Thẻ tóm tắt gồm (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 6 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
 mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 6 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
 Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Danh mục (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
 
@@ -333,7 +333,7 @@ Vì vậy mọi khoá `ptv1.*` được đồng bộ qua Cloudflare Worker (`GET
 - **Không đồng bộ** (mỗi thiết bị giữ riêng): URL Worker + mã bí mật, tab/mã đang xem lần gần nhất. Danh sách theo dõi vẫn dùng `/api/watchlist` như cũ.
 - **Cài 1 lần:**
   1. `cd worker && npx wrangler deploy` (để Worker có `/api/prefs`).
-  2. Máy tính: Thị trường → Danh sách theo dõi → nhập URL Worker + mã bí mật → *Lưu & Đồng bộ* → *Sao chép link cho điện thoại*.
+  2. Máy tính: tab Danh sách theo dõi → nhập URL Worker + mã bí mật → *Lưu & Đồng bộ* → *Sao chép link cho điện thoại*.
   3. Gửi link sang điện thoại (Ghi chú, Zalo "Cloud của tôi"…) và mở bằng trình duyệt một lần. Mã nằm sau dấu `#` nên không gửi lên máy chủ, và bị xoá khỏi thanh địa chỉ ngay.
 - **Khi nào đồng bộ:** tự đẩy lên sau mỗi lần chỉnh (và ngay khi tab bị ẩn), tự kéo về lúc mở trang. Muốn thấy thay đổi từ thiết bị kia thì mở lại trang. Mục *Đồng bộ nét vẽ & cài đặt biểu đồ* trong Danh sách theo dõi hiện trạng thái và có nút *Đồng bộ ngay*.
 - **Nếu báo "Worker chưa có /api/prefs":** Worker chưa được deploy lại bằng bản mới. Thiết lập vẫn lưu trên máy, chỉ chưa đồng bộ.
