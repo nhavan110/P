@@ -607,6 +607,23 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     return { ...sp, kind, sh, px, mcap, eq, mi, bv, bvps, pb, ttm, eps, pe, rev, sps, ps, cells };
   });
 
+  // ── Bảng 1, cột năm KH: lấy đúng số cột Q4 của bảng 2 (cùng cách tính đang chọn ở bảng 2) ──
+  const last = qCols[qCols.length - 1];
+  const yMode = q4.ttm.mode;
+  const prevEq = prevQ4?.eq != null ? Number(prevQ4.eq) : null;
+  // LNTT / LNST: theo kế hoạch thì lấy số công bố; cách khác (hoặc chưa công bố) suy ngược từ LNST mẹ theo tỷ lệ
+  const profit = (type, published) => {
+    if (yMode === 'plan' && published != null) return { v: published, derived: false };
+    const r = type === planType ? effParentRatio : (type === 'pbt' ? ratios.npToPbt : ratios.npToNpt).val;
+    return { v: last.ttm > 0 && r > 0 ? last.ttm / r : null, derived: true };
+  };
+  const yPbt = profit('pbt', planPbt), yNpt = profit('npt', planNpt);
+  const yearCol = {
+    mode: yMode, rev: last.rev, np: last.ttm, eq: last.eq, mi: last.mi,
+    pbt: yPbt.v, pbtDerived: yPbt.derived, npt: yNpt.v, nptDerived: yNpt.derived,
+    eqInc: last.eq != null && prevEq != null && last.ttm > 0 ? (last.eq - prevEq) / last.ttm : null,
+  };
+
   // ── Lịch sử hoàn thành kế hoạch (toàn bộ các năm < planYear, tự tính từ BCTC) ──
   const histPlan = [];
   for (const [y, p] of Array.from(fcByY.entries()).sort((a, b) => a[0] - b[0])) {
@@ -665,7 +682,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     activeRatioObj, effParentRatio, effEqInc, effMiRatio, splitPlan,
     totalFutureProceeds, futureDivCash, autoDiv2026,
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
-    ev2026, qCols, planWarn,
+    ev2026, qCols, yearCol, planWarn,
     dropped: allEv.filter(e => e.dup_of && String(e.pub || '').startsWith(`${planYear}-`)), histPlan, nHist, kHist, probHistRaw, probHistSmooth,
     backtest, btMedAbsErr,
   };
@@ -811,6 +828,10 @@ async function renderMktForecast(content, t) {
       return `<div class="val">${(raw * 100).toFixed(0)}%</div><div class="sub">${k}/${n} năm · làm trơn ${(smooth * 100).toFixed(0)}%</div>`;
     };
 
+    const yc = a.yearCol;
+    const yLbl = { geo: 'Theo đà', plan: 'Kế hoạch', ai: 'AI', manual: 'Nhập tay' }[yc.mode];
+    const byRatio = (v, derived) => fcFmtB(v, 0) + (v != null && derived ? ' <small>theo tỷ lệ</small>' : '');
+    const yBase = a.planType === 'pbt' ? yc.pbt : yc.npt;
     const yRow = (label, histFn, planVal, cls = '') => `<tr class="${cls}">
       <td>${label}</td>
       ${a.annual.map(x => `<td class="num">${histFn(x)}</td>`).join('')}
@@ -921,31 +942,33 @@ async function renderMktForecast(content, t) {
       </div>
 
       <div class="table-panel" style="margin-bottom:14px;">
-        <div class="table-title"><span>1. Bảng lịch sử theo năm &amp; Kế hoạch ${a.planYear}</span><span class="table-hint">Đơn vị: tỷ đồng</span></div>
+        <div class="table-title"><span>1. Bảng lịch sử theo năm &amp; Dự phóng ${a.planYear}</span><span class="table-hint">Đơn vị: tỷ đồng</span></div>
         <div class="table-scroll">
           <table class="mkt-table fc-table">
             <thead>
               <tr>
                 <th>Chỉ tiêu</th>
                 ${a.annual.map(x => `<th>${x.y}</th>`).join('')}
-                <th class="est">${a.planYear} (Kế hoạch)</th>
+                <th class="est">${a.planYear} (${yLbl})</th>
               </tr>
             </thead>
             <tbody>
-              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), fcFmtB(a.planRev, 0) + (a.planRev != null && a.pubRev == null ? ' <small>theo tỷ lệ</small>' : ''))}
-              ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(x.rev > 0 ? (a.planType === 'pbt' ? x.pbt : x.npt) / x.rev : null, 1), fcFmtPct(a.pubRev ? (a.planType === 'pbt' ? a.planPbt : a.planNpt) / a.pubRev : a.effMargin, 1))}
-              ${yRow('Lợi nhuận trước thuế', x => fcFmtB(x.pbt, 0), a.planType === 'pbt' ? `<b>${fcFmtB(a.planPbt, 0)}</b>` : fcFmtB(a.planPbt, 0))}
-              ${yRow('Lợi nhuận sau thuế', x => fcFmtB(x.npt, 0), a.planType === 'np' ? `<b>${fcFmtB(a.planNpt, 0)}</b>` : fcFmtB(a.planNpt, 0))}
-              ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), fcFmtB(a.planNp, 0), 'hl')}
-              ${yRow(ratioLbl, x => fcFmtPct(a.planType === 'pbt' ? (x.pbt > 0 ? x.np / x.pbt : null) : (x.npt > 0 ? x.np / x.npt : null), 1), fcFmtPct(a.effParentRatio, 1))}
-              ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), fcFmtB(a.planEq, 0), 'hl')}
-              ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), a.anchored ? '—' : fcFmtPct(a.effEqInc, 1))}
-              ${yRow('LICĐKKS', x => fcFmtB(x.mi, 0), fcFmtB(a.planMi, 0))}
-              ${yRow('LICĐKKS / VCSH', x => fcFmtPct(x.eq > 0 ? x.mi / x.eq : null, 1), fcFmtPct(a.effMiRatio, 1))}
+              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), byRatio(yc.rev, yc.mode === 'plan' && a.pubRev == null && yc.rev === a.planRev))}
+              ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(x.rev > 0 ? (a.planType === 'pbt' ? x.pbt : x.npt) / x.rev : null, 1), fcFmtPct(yc.rev > 0 && yBase != null ? yBase / yc.rev : null, 1))}
+              ${yRow('Lợi nhuận trước thuế', x => fcFmtB(x.pbt, 0), byRatio(yc.pbt, yc.pbtDerived))}
+              ${yRow('Lợi nhuận sau thuế', x => fcFmtB(x.npt, 0), byRatio(yc.npt, yc.nptDerived))}
+              ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), fcFmtB(yc.np, 0), 'hl')}
+              ${yRow(ratioLbl, x => fcFmtPct(a.planType === 'pbt' ? (x.pbt > 0 ? x.np / x.pbt : null) : (x.npt > 0 ? x.np / x.npt : null), 1), fcFmtPct(yBase > 0 && yc.np != null ? yc.np / yBase : null, 1))}
+              ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), fcFmtB(yc.eq, 0), 'hl')}
+              ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), fcFmtPct(yc.eqInc, 1))}
+              ${yRow('LICĐKKS', x => fcFmtB(x.mi, 0), fcFmtB(yc.mi, 0))}
+              ${yRow('LICĐKKS / VCSH', x => fcFmtPct(x.eq > 0 ? x.mi / x.eq : null, 1), fcFmtPct(yc.eq > 0 && yc.mi != null ? yc.mi / yc.eq : null, 1))}
             </tbody>
           </table>
         </div>
         <details class="fc-more"><summary>Công thức tính</summary><p class="fc-note">
+          <b>Cột ${a.planYear}</b> lấy đúng số cột Q4/${a.planYear} của bảng 2; muốn đổi cách tính thì chọn ở bảng 2. Số ghi “theo tỷ lệ” là số suy ra, ví dụ LNTT, LNST = LNST CĐ mẹ / tỷ lệ tương ứng. <b>% tăng VCSH</b> = (VCSH ${a.planYear} − VCSH ${a.planYear - 1}) / LNST CĐ mẹ ${a.planYear}.<br>
+          <b>Khi chọn Kế hoạch:</b><br>
           <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).${a.splitPlan ? ` Cơ cấu sở hữu đổi giữa năm: tỷ lệ này chỉ áp cho phần kế hoạch còn lại từ ${mktEsc(a.ratios.shiftLabel)}, các quý trước lấy LNST mẹ thực tế.` : ''}
           <b>VCSH ${a.planYear} (KH)</b> = ${a.anchored ? `VCSH Q${a.lastActQ}/${a.planYear} + (LNST mẹ cả năm − lãi ${a.lastActQ * 3} tháng) × tỷ lệ cộng vào VCSH` : `VCSH ${a.planYear - 1} + tỷ lệ tăng VCSH × LNST mẹ`} + tiền phát hành dự kiến − cổ tức tiền chưa ghi sổ.
           ${a.ratios.shifted && a.activeRatioObj.n < 2 ? '<br><span class="fc-amber">Tỷ lệ LNST mẹ mới chỉ dựa trên 1 quý sau khi đổi cấu trúc, nên đọc thận trọng.</span>' : ''}
