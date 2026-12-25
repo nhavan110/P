@@ -12,4 +12,24 @@ assert.deepStrictEqual([...fcBookedDivs(new Map([q(2026, 1, 1000, 50), q(2026, 2
 // Không hụt -> chưa ghi sổ
 assert.strictEqual(fcBookedDivs(new Map([q(2026, 1, 1000, 50), q(2026, 2, 1100, 100)]), evs, 2026).size, 0);
 assert.ok(fcRatioOk(8, 10) && !fcRatioOk(-9, 3) && !fcRatioOk(8, -1));
+
+// Bảng 1 (cột năm KH) phải khớp cột Q4 bảng 2 ở mọi cách tính
+const { fcAnalyze } = new Function('mktFmtNum', src + '; return { fcAnalyze };')(String);
+const fin = [];
+for (const y of [2023, 2024, 2025, 2026]) for (const n of [1, 2, 3, 4]) {
+  if (y === 2026 && n === 4) continue;
+  const i = (y - 2023) * 4 + n;
+  fin.push({ y, q: n, rev: 1000e9 + i * 20e9, pbt: 125e9 + i * 3e9, npt: 100e9 + i * 2e9, np: 90e9 + i * 2e9, eq: 3000e9 + i * 90e9, mi: 100e9, cap: 1000e9 });
+}
+const doc = { fin, meta: { fields: { rev: 'x' } } };
+const ai = { year: 2026, np_ty: 700, basis: 'est' };
+for (const mode of ['geo', 'plan', 'ai', 'manual']) {
+  const a = fcAnalyze(doc, [{ y: 2026, pbt: 900e9, np: 650e9 }], null, { cols: { 4: { mode, ttm: mode === 'manual' ? 800 : null } } }, ai);
+  const c = a.qCols.at(-1), y = a.yearCol;
+  assert.strictEqual(y.mode, mode);
+  assert.deepStrictEqual([y.np, y.eq, y.mi, y.rev], [c.ttm, c.eq, c.mi, c.rev]);
+  assert.ok(Math.abs(y.eqInc - (y.eq - 4080e9) / y.np) < 1e-9);
+  assert.ok(y.pbt > 0 && y.npt > 0);
+  console.log(mode, ...[y.rev, y.pbt, y.npt, y.np, y.eq, y.mi].map(v => Math.round(v / 1e9)), (y.eqInc * 100).toFixed(1) + '%');
+}
 console.log('PASSED');
