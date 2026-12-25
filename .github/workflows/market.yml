@@ -67,7 +67,7 @@ jobs:
     needs: guard
     if: ${{ needs.guard.outputs.run == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -92,7 +92,7 @@ jobs:
 
       # ── AI gợi ý vĩ mô: code tính bảng thống kê -> Gemini nhận định -> script kiểm tra id/số liệu rồi mới ghi ──
       - name: Kiểm thử thống kê + AI gợi ý (offline)
-        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py && python tests/test_ai_events.py && python tests/test_article_text.py
+        run: python tests/test_ai_stats.py && python tests/test_ai_outlook.py && python tests/test_gemini_ledger.py && python tests/test_ai_events.py && python tests/test_article_text.py && python tests/test_web_search.py
 
       - name: Tính bảng thống kê + kiểm tra chất lượng dữ liệu (không gọi mạng)
         run: python market/ai_stats.py
@@ -109,7 +109,9 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python market/ai_events.py
+        run: |
+          pip install google-antigravity==0.1.24 || echo "Không cài được Antigravity SDK -> tra tin bằng RSS"
+          python market/ai_events.py
 
       - name: AI dự phóng cổ phiếu (tra tin, 1 request cho mọi mã)
         continue-on-error: true

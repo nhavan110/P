@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Code tải tin (crawl/article_text.py) rồi hỏi Gemini 1 request cho TẤT CẢ mã, rồi dự phóng LNST mẹ cả năm + đợt phát hành chưa vào BCTC -> data/forecast_ai.json.
+"""Code tải tin (crawl/web_search.py) rồi hỏi Gemini 1 request cho TẤT CẢ mã, rồi dự phóng LNST mẹ cả năm + đợt phát hành chưa vào BCTC -> data/forecast_ai.json.
 Không có tin mới thì AI tự ước lượng. Lỗi / hết quota: giữ số cũ."""
 import json, sys
 from urllib.request import Request, urlopen
@@ -11,6 +11,7 @@ import gemini_router as G
 sys.path.insert(0, str(ROOT / "market"))
 import ai_events as E
 import article_text
+import web_search
 
 OUT = ROOT / "data" / "forecast_ai.json"
 FRESH_DAYS = 7
@@ -47,7 +48,7 @@ def parse(text):
             pass
     return out or None
 
-def find_news(ticker, year):
+def rss_news(ticker, year):
     """Hai truy vấn: lãi/kế hoạch và đợt phát hành (prompt cần cả giá phát hành). Số hay nằm giữa bài nên lấy dài hơn."""
     rows = [x for q in (f"{ticker} lợi nhuận kế hoạch {year}", f"{ticker} phát hành cổ phiếu giá {year}")
             for x in article_text.search_news(q, n=3, days=120, max_chars=2000)]
@@ -96,9 +97,9 @@ def main():
         return
     for t in batch:   # chỉ gọi mạng khi thực sự sẽ hỏi AI
         batch[t]["ke_hoach"] = fetch_plan(t, batch[t]["nam"])
-    news = {t: find_news(t, batch[t]["nam"]) for t in batch}
-    prompt = build_prompt(today, batch, news)
     router = G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
+    news = web_search.search_tickers(list(batch), router, lambda t: rss_news(t, batch[t]["nam"]))
+    prompt = build_prompt(today, batch, news)
     try:
         text, model = router.call(prompt, thinking="low", validate=parse, tag="ai_forecast")
     except RuntimeError as e:

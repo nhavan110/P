@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lớp 2 lọc sự kiện phát hành trùng: quy tắc (stock_store.mark_superseded) chạy trước, Gemini phân xử phần còn mơ hồ dựa trên tin do code tải về (crawl/article_text.py).
+"""Lớp 2 lọc sự kiện phát hành trùng: quy tắc (stock_store.mark_superseded) chạy trước, Gemini phân xử phần còn mơ hồ dựa trên tin do code tải về (crawl/web_search.py).
 
 Update Market: `ai_events.py` gom MỌI mã cần hỏi vào 1 request, chỉ ghi phán quyết vào data/events_ai.json (không sửa data/stocks/).
 Update Stocks: `ai_events.py --apply` không gọi AI, áp phán quyết đã lưu lên data/stocks/<MÃ>.json.
@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "crawl"))
 sys.path.insert(0, str(ROOT / "market"))
 import stock_store as ss
 import article_text
+import web_search
 
 OUT = ROOT / "data" / "events_ai.json"
 STOCKS = ROOT / "data" / "stocks"
@@ -74,8 +75,8 @@ def apply_verdicts(events, verdicts):
     return out
 
 
-def find_news(ticker):
-    return article_text.search_news(f"{ticker} cổ phiếu phát hành cổ tức quyền mua", n=4, days=365)
+def rss_news(ticker):
+    return article_text.search_news(f"{ticker} cổ phiếu phát hành cổ tức quyền mua", n=6, days=365)
 
 
 def known_sources(verdict, items):
@@ -110,7 +111,7 @@ def load_docs(stocks):
     return {f: json.loads(f.read_text(encoding="utf-8")) for f in sorted(stocks.glob("*.json")) if f.stem != "index"}
 
 
-def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=find_news):
+def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=None):
     """Tối đa 1 lệnh gọi cho tất cả mã. Chỉ ghi out_path."""
     today = today or date.today()
     cache = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
@@ -125,7 +126,7 @@ def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=find_news):
     if not stale:
         print("[ai_events] không có gì mới — 0 request")
         return
-    news = {t: news_for(t) for t in batch}
+    news = {t: news_for(t) for t in batch} if news_for else web_search.search_tickers(list(batch), router, rss_news)
     batch = {t: ev for t, ev in batch.items() if news[t]}     # không có tin -> không hỏi, lượt sau thử lại
     if not batch:
         print("[ai_events] không tải được tin nào — 0 request")
