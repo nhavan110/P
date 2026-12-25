@@ -1,0 +1,67 @@
+{
+ "MWG": {
+  "fp": "8019c5c6552e",
+  "updated": "2026-12-25",
+  "model": "gemini-helium",
+  "verdicts": {
+   "69e6c30b9a7ad2360023b0c4": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "low",
+    "reason": "Không có tin tức nào về đợt phát hành ESOP của MWG trong dữ liệu được cung cấp.",
+    "sources": []
+   }
+  }
+ },
+ "PNJ": {
+  "fp": "d11f367d2487",
+  "updated": "2026-12-25",
+  "model": "gemini-helium",
+  "verdicts": {
+   "69effda3db487120c6897f23": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "low",
+    "reason": "Không có tin tức nào về đợt phát hành ESOP 0.7% của PNJ trong dữ liệu được cung cấp.",
+    "sources": []
+   },
+   "6abda762c5919c63307d573c": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "low",
+    "reason": "Không có tin tức nào về đợt phát hành riêng lẻ 107.5% của PNJ trong dữ liệu được cung cấp.",
+    "sources": []
+   }
+  }
+ },
+ "TCB": {
+  "fp": "e19ed35c7160",
+  "updated": "2026-12-25",
+  "model": "gemini-helium",
+  "verdicts": {
+   "69deda748e0e35deadec0884": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "low",
+    "reason": "Tin tức không nêu rõ bản ghi tháng 5/2026 là bản trùng hay đã bị hủy/thay thế bởi đợt tháng 11/2026.",
+    "sources": []
+   },
+   "69f2a0f6db487120c68d3944": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "low",
+    "reason": "Tin tức được cung cấp không đề cập đến đợt cổ phiếu thưởng 60.0% của TCB để xác nhận trạng thái.",
+    "sources": []
+   },
+   "6aa49b5303bfaa031b0c563b": {
+    "action": "keep",
+    "dup_of": null,
+    "confidence": "high",
+    "reason": "Tin tức xác nhận HĐQT Techcombank đã thông qua kết quả phân phối gần 99% lượng cổ phiếu ESOP năm 2026 ngày 15/12/2026.",
+    "sources": [
+     "https://nguoiquansat.vn/411-nguoi-chi-gan-300-ty-dong-mua-co-phieu-techcombank-333701.html"
+    ]
+   }
+  }
+ }
+}
