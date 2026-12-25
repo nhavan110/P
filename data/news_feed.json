@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-25T09:03+07:00",
+ "generated_at": "2026-12-25T11:08+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "FPT hợp tác 7 năm với Pasqal triển khai máy tính lượng tử 140 qubit từ 2027, có thể mở rộng tăng trưởng.",
-  "TCB phát hành 500 tỷ đồng trái phiếu và có Techcombank International được chấp thuận tại Trung tâm Tài chính Quốc tế Việt Nam.",
-  "VN-Index giảm về đáy 17 tháng và VAT trở lại 10% đầu 2027 có thể gây áp lực lên TCB, MBB, MWG, FRT."
+  "VN-Index giảm 2,15% xuống đáy 17 tháng (1.571,11 điểm) với TCB (-2,09%) và MBB (-2,27%) chịu áp lực bán mạnh.",
+  "Lợi nhuận quý 4/2026 của 13 ngân hàng dự báo tăng 15,3%, nhóm TMCP dẫn dắt với mức tăng 29,8%, có thể hỗ trợ TCB và MBB.",
+  "FPT hợp tác 7 năm với Pasqal triển khai máy tính lượng tử 140 qubit từ 2027; MWG dẫn đầu danh mục 25 quỹ cổ phiếu."
  ],
  "highlights": [
   {
@@ -15,7 +15,7 @@
    "source": "FT - Home",
    "time": "2026-12-25T05:09+07:00",
    "url": "https://www.ft.com/content/a1c420b6-a0a0-48f5-8b28-5b22ade35aa2?syn-25a6b1a6=1",
-   "ctx": "Tổng thống Trump cho biết sẽ không phủ quyết dự luật siết kiểm soát xuất khẩu chip AI sang Trung Quốc. Động thái này có thể làm gia tăng căng thẳng thương mại công nghệ toàn cầu.",
+   "ctx": "Tổng thống Trump tuyên bố không phủ quyết đạo luật kiểm soát xuất khẩu chip AI sang Trung Quốc dù cảnh báo sẽ gây nhiều rắc rối giữa lúc đình chiến thương mại mong manh. Tin này có thể tạo áp lực lên chuỗi cung ứng công nghệ toàn cầu.",
    "tickers": [],
    "n_sources": 1
   },
@@ -27,7 +27,7 @@
    "source": "Reuters",
    "time": "2026-12-24T04:18+07:00",
    "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPSU9ady1hTzdBNUE3cnp3SXNCd1JhV3BhX2g2RUg5ZG81RXZVTC13V0xTOElyMUNzcUp3bzhxUG8zYWVxX2JtUHU4UnllY3dEVXFMcHRHVEVKaGJjRTFJYlFXM0dINjVUdG0weTRPdE9ZVkp0M2VxTzBRTHBZSXlQOFFKTWJ1STBRS3FnVlpoV1ZUYVk5VXZ5WDJyZEJKZw?oc=5",
-   "ctx": "Mỹ và Trung Quốc đồng ý gia hạn đình chiến thương mại thêm sáu tháng bất chấp căng thẳng về chip. Tin tức này có thể giúp giảm bớt lo ngại xung đột thương mại leo thang ngắn hạn.",
+   "ctx": "Mỹ và Trung Quốc đồng ý gia hạn đình chiến thương mại thêm 6 tháng bất chấp căng thẳng về chip. Điều này giúp giảm bớt lo ngại leo thang thuế quan trong ngắn hạn.",
    "tickers": [],
    "n_sources": 1
   },
@@ -39,7 +39,7 @@
    "source": "OilPrice.com",
    "time": "2026-12-24T03:00+07:00",
    "url": "https://oilprice.com/Energy/Energy-General/China-Eyes-Rare-Earth-Export-Ban-as-US-Chip-War-Escalates.html",
-   "ctx": "Trung Quốc cân nhắc cấm xuất khẩu đất hiếm để trả đũa dự luật chip của Mỹ; nước này chiếm khoảng 91% nguồn cung toàn cầu theo IEA. Điều này có thể gây gián đoạn chuỗi cung ứng công nghệ phương Tây.",
+   "ctx": "Trung Quốc cân nhắc cấm xuất khẩu đất hiếm (chiếm 91% sản lượng toàn cầu) để trả đũa đạo luật chip AI của Mỹ. Động thái này có thể gây gián đoạn nghiêm trọng chuỗi cung ứng bán dẫn toàn cầu.",
    "tickers": [],
    "n_sources": 1
   },
@@ -51,7 +51,7 @@
    "source": "Kitco",
    "time": "2026-12-23T20:31+07:00",
    "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPTFE5c2ZuUUZYVmFEOGQ3M2tNSHZ4VkFxM045aWJSbEJYeDA0dnpmQXhacjZDdEJvMEx3YzkwUFRPR1ltMnRacF9jNXlaZkxPZllNYmJoYWVUZEYtZExiLW1MV3c0bEJFSEdkUm9tZnRaaDVQNkV0Tm56SzU0TzhrSXh1SmJadWdZRlZ3TTVJakx3VllCMWk2SUJlSWdkemhhemFxeDliNW9EOS0xMFNOMUpOUXJYcTIzejFpdQ?oc=5",
-   "ctx": "Giá vàng giao ngay xuống dưới 3.600 USD/ounce sau khi PCE lõi tháng 11 của Mỹ tăng 0,2% và GDP quý 3 tăng 4,3% đúng dự báo. Dữ liệu kinh tế Mỹ vững chắc có thể gây áp lực lên giá vàng và PNJ.",
+   "ctx": "Giá vàng giao ngay trượt dưới 3.600 USD/oz sau khi PCE lõi tháng 11 của Mỹ tăng 0,2% và GDP quý 3 điều chỉnh tăng 4,3% đúng dự báo. Số liệu này có thể tác động đến tâm lý đối với PNJ.",
    "tickers": [],
    "n_sources": 1
   },
@@ -63,7 +63,7 @@
    "source": "BÁO SÀI GÒN GIẢI PHÓNG",
    "time": "2026-12-23T16:51+07:00",
    "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNVkZIczBiYkRQZ2trclN5THYwYXMxeV84YUtRZFRuZERHeEQyMXRBMmlkVEJxQUVSaG15VUdrUWNwNFNUZEs0WDdyREVIR0JOcG1hVFpDZ2E1N1FQa1VqTWRubUlmVVNQamlqcTVMSFg4UVEzZGp4TmlENGJVRU9rcUhyWHJ5aXRsQlE?oc=5",
-   "ctx": "Phiên 23/12, VN-Index giảm 14 điểm xuống 1.605,59 điểm, thanh khoản HOSE hơn 10.800 tỷ đồng và khối ngoại bán ròng gần 230 tỷ đồng. PNJ giảm sàn còn 12.750 đồng/cổ phiếu, trắng bên mua, có thể ảnh hưởng tâm lý ngắn hạn.",
+   "ctx": "Phiên 23/12, VN-Index giảm 14 điểm còn 1.605,59 điểm với thanh khoản thấp, khối ngoại bán ròng gần 230 tỷ đồng trên HOSE. PNJ giảm kịch sàn về 12.750 đồng/cp và trắng bên mua.",
    "tickers": [
     "PNJ"
    ],
@@ -77,7 +77,7 @@
    "source": "Báo Pháp Luật Việt Nam",
    "time": "2026-12-24T17:18+07:00",
    "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxPRXZoYXZCM1NFbDlKZGYwODE3SzJKR0F4T1hFNHVVcmVvUllwZmVUNW1BNGdZZVdXLUkyMWJBTGYwSjllQnY1V1d0dl9qRnhtVFBlbF84Q1YyU19ZTHU1ekVTNF8tM01Razk1bkhUZmlJSjlFNDNlRXBJWURKRzBKWnJoTnJEeHRJOERyTDZMeGl6dEJjX0VZT2J3UWpKbE51ZmxMa3ZCX0tmT192d29haGRBWjVsRWxScGljekR3TkdZOHgwMXFUc1pvdnItSnktMEFrekJYSQ?oc=5",
-   "ctx": "Ngày 18/12/2026, TCB phát hành 500 tỷ đồng trái phiếu kỳ hạn 36 tháng, lãi suất 8,7%/năm và phân phối gần 29,65 triệu cổ phiếu ESOP. Động thái này có thể giúp TCB bổ sung nguồn vốn trung hạn và giữ chân nhân sự.",
+   "ctx": "Ngày 18/12/2026, TCB phát hành xong 500 tỷ đồng trái phiếu kỳ hạn 3 năm lãi suất 8,7%/năm và phân phối 29,6 triệu cổ phiếu ESOP. Động thái giúp TCB củng cố nguồn vốn và giữ chân nhân sự.",
    "tickers": [
     "TCB"
    ],
@@ -90,6 +90,20 @@
    "title": "Cổ phiếu theo dõi",
    "items": [
     {
+     "id": "21bb33b15a62",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Thế Giới Di Động (MWG) dẫn đầu danh mục 25 quỹ cổ phiếu, nhóm ngân hàng chiếm 29,9% tỷ trọng phân bổ",
+     "source": "Báo Pháp Luật Việt Nam",
+     "time": "2026-12-25T10:01+07:00",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQSzZtbzBQdzdSQUNjV1dnNmx1Y0dVSVRkMmFJNUdDRVVoS1lMbk10emNaUzBSNjlreTRzaWtFXzhaVngzTERjWl9hcG05RFFzQ2hlS1ZadGdNT0JRUlNNM3FkSjcwVGNRQ0w4QmxDZmMxT0NncGYwWVRQcnBPN3UyS2p4c1N1Z291R011OVo5ZkswbjBkN2EtZVNqaTBBRGR5aWJQa2RCeHR3eDh0aW9qSGFTdEJCWmxtREtRZzgzQ2htcWRHbGlzUW5DVXBwZFE?oc=5",
+     "ctx": "MWG dẫn đầu danh mục của 25 quỹ cổ phiếu, trong khi nhóm ngân hàng chiếm 29,9% tỷ trọng phân bổ. Thông tin phản ánh sự quan tâm lớn của dòng tiền tổ chức với MWG.",
+     "tickers": [
+      "MWG"
+     ],
+     "n_sources": 2
+    },
+    {
      "id": "cc29a32f3202",
      "stars": 4,
      "section": "ma_theo_doi",
@@ -97,7 +111,7 @@
      "source": "Báo Tiền Phong",
      "time": "2026-12-25T08:30+07:00",
      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPczZwMUs1T0FnQ1VkV0R2SWJvLVM2VzFiSnRzVzF0UkY4RTdjdEdKV1NsUUxqVnNhU25aY2JrblU2UHNpMXFxNG9kbVpBbUhsRzNLQU55RnBkdkxjTWFiWm13d1NUaG9wQUlfOGFPR0pJdENDQTRTclZyeUhrV0tZXzNwT0h5QXhtSHhlanNqLUZ2QTFSQi0yRkpnQVNhTjNqRTh5dktUZS1QVU0tZHh5Ug?oc=5",
-     "ctx": "FPT hợp tác chiến lược 7 năm với Pasqal để triển khai máy tính lượng tử 140 qubit tại Việt Nam từ năm 2027. Bước đi này có thể mở rộng năng lực hạ tầng AI Factory và dư địa tăng trưởng dài hạn cho FPT.",
+     "ctx": "FPT hợp tác 7 năm với Pasqal triển khai máy tính lượng tử 140 qubit tại AI Factory từ 2027, sau khi hai cụm hiện hữu đạt tỷ lệ khai thác trên 90%. Bước đi có thể mở rộng dư địa tăng trưởng dài hạn cho FPT.",
      "tickers": [
       "FPT"
      ],
@@ -111,23 +125,9 @@
      "source": "VnEconomy - Tài chính",
      "time": "2026-12-24T20:38+07:00",
      "url": "https://vneconomy.vn/techcombank-international-la-ngan-hang-dau-tien-cong-bo-duoc-chap-thuan-thanh-lap-tai-trung-tam-tai-chinh-quoc-te-viet-nam.htm",
-     "ctx": "Techcombank International là ngân hàng đầu tiên công bố được chấp thuận thành lập tại Trung tâm Tài chính Quốc tế Việt Nam (VIFC). Việc này có thể giúp TCB mở rộng dịch vụ tài chính xuyên biên giới và huy động vốn quốc tế.",
+     "ctx": "Techcombank International là ngân hàng đầu tiên công bố được chấp thuận thành lập tại Trung tâm Tài chính Quốc tế Việt Nam (VIFC). Đây có thể là bước đệm giúp TCB mở rộng dịch vụ tài chính xuyên biên giới.",
      "tickers": [
       "TCB"
-     ],
-     "n_sources": 1
-    },
-    {
-     "id": "f9481ab4e1f9",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "MBB: Báo cáo tỷ lệ an toàn vốn tại ngày 30/06/2026",
-     "source": "Vietstock",
-     "time": "2026-12-23T17:41+07:00",
-     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQMkFNQmVySFo0LXJuUU03dlpVZUhfUkY0eGFXT2dEbzM3WUxjdzBWazVrMTZmMi1JdVpVR2ttaXhWdG9xRkZqNkJFMFZETUFQNWFjTWRFYTdRTnJDeFBxbFBrMUp0czZUSVoyNVZwVzhlTko4UWFKa1RieUVUc1JzeHp1djR6SzUxdS1Pd0ZyaV96TUNZdklSQzd3?oc=5",
-     "ctx": "MBB công bố Báo cáo tỷ lệ an toàn vốn tại ngày 30/06/2026 trên Vietstock. Thông tin này giúp nhà đầu tư theo dõi năng lực vốn của MBB, tuy nhiên bản trích không nêu số liệu cụ thể.",
-     "tickers": [
-      "MBB"
      ],
      "n_sources": 1
     },
@@ -139,7 +139,7 @@
      "source": "Người Quan Sát",
      "time": "2026-12-22T14:27+07:00",
      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNNXhzRUxyY3ZRRlJzNVdKUFlMSGdFbi16RHFNYzJROXVuWmtMZUxaX1dDX3BfclJzNmpQdHJKUXpRQV9rcjF3aDc4TUgyd1g3djZVWjZ1MmtyY2lCUEp2b05kblBwbklwM0xRdHlod0E3dEJ3RWxCWkJ3Qml1TWpLd1BQdjhLSWltR0hvUENzRFZsbWVFUjlKa3pfSXZNUzZMSkktbEdMZDdQaDhmZ0dzNDdZNmVmWk82UG5pdEVsejNOWVdfSzBTd2owWnBZNHVkSjIw?oc=5",
-     "ctx": "Ngày 22/12/2026, SBI Holdings (Nhật Bản) và FPT làm việc với Bộ Tài chính về hợp tác đầu tư bán dẫn (đóng gói, kiểm thử) và tài sản mã hóa. Sự ủng hộ của Bộ Tài chính có thể tạo cơ hội mở rộng cho FPT.",
+     "ctx": "Ngày 22/12/2026, tập đoàn SBI Holdings (Nhật Bản) làm việc với Bộ Tài chính và đề xuất hợp tác cùng FPT đầu tư bán dẫn (khâu đóng gói, kiểm thử) và xây sàn tài sản mã hóa. Thông tin có thể mở ra cơ hội mới cho FPT.",
      "tickers": [
       "FPT"
      ],
@@ -153,7 +153,7 @@
      "source": "VietnamBiz",
      "time": "2026-12-22T11:45+07:00",
      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQWHAzWE1lanhuZEtBLVYwQ3NYejg4XzF3UkR3VnI4bU8zRHNDUXU3Ni1xYVdKUklNZUtfMk54Z1ZIUk0xZkprelpHZmJUMFgxZVQ3MndLenowUmVJUENDS085Q2N2M3BUcW9MNG5wODNkNEFkamNfcW1ZdnhOYkI1MEVmY2ZJbE1IcTc0cExnbVRib2ZGTmsyeW9fLXBDVEJKRTRyWlBZampaYWl4MkdxbW5JWmE5aHhxWDBzcnhJNlZLaEhRZi1qZlFpZE1veV9JSldoRzY1Z3JpQkFRN3YwaQ?oc=5",
-     "ctx": "Từ 16-18/12, quỹ Fubon ETF giảm nắm giữ gần 15,56 triệu cổ phiếu MBB và TCB sau khi hai mã rời chỉ số FTSE Vietnam 30 do room ngoại đầy. Điều này có thể tạo áp lực bán kỹ thuật ngắn hạn lên MBB và TCB.",
+     "ctx": "Fubon FTSE Vietnam ETF giảm nắm giữ gần 15,6 triệu cổ phiếu MBB và TCB trước ngày 21/12 do hai mã bị loại khỏi chỉ số FTSE Vietnam 30 khi room ngoại lần lượt đạt 94,69% và 92,91%. Việc này gây áp lực bán ngắn hạn.",
      "tickers": [
       "TCB"
      ],
@@ -167,7 +167,7 @@
      "source": "kinhtemoitruong.vn",
      "time": "2026-12-22T08:00+07:00",
      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNOFlMME5kR1hJSlhrTTVsNElmTXRSbmx5cHNjZVJQS3FFbV9DN05TcWN5czlWbWdxZEpYeW56cFFVWVRtVl80ZnFNMDl2WlNDc2t3UnBzLW5nRlM4dFVNU3NzaVdhbktzYjNmdWtkMmhHbmZqTGRuWHlEOWNZQzhaRFlUR3ROblRfNDRLT19wZTRQWGtYYXFTbE0tRFJiTlZKTVY4aUFrSWdUdE5WZ1hJNlR5eDVWeEk?oc=5",
-     "ctx": "Theo TCBS Research, tổng mức bán lẻ 11 tháng năm 2026 đạt 7.343 nghìn tỷ đồng, tăng 13,9%. MWG ghi nhận doanh thu 11 tháng 185.040 tỷ đồng, tăng 30%, có thể hỗ trợ tích cực cho MWG và FRT.",
+     "ctx": "Báo cáo của TCBS Research cho biết tổng mức bán lẻ 11 tháng tăng 13,9% cùng kỳ, giúp MWG đạt 185.040 tỷ đồng doanh thu (+30%). Trong khi MWG và FRT tăng tốc, PNJ được nhận định đối mặt áp lực lớn.",
      "tickers": [
       "PNJ",
       "MWG",
@@ -182,6 +182,18 @@
    "title": "Vĩ mô Việt Nam & ngành",
    "items": [
     {
+     "id": "6d5cd63605e8",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "Ước tính lợi nhuận 13 ngân hàng tăng 15,3% trong quý 4/2026, nhóm thương mại cổ phần dẫn dắt",
+     "source": "VnEconomy - Chứng khoán",
+     "time": "2026-12-25T09:04+07:00",
+     "url": "https://vneconomy.vn/uoc-tinh-loi-nhuan-13-ngan-hang-tang-153-trong-quy-42026-nhom-thuong-mai-co-phan-dan-dat.htm",
+     "ctx": "MBS dự báo lợi nhuận sau thuế quý 4/2026 của 13 ngân hàng tăng 15,3% cùng kỳ, nhóm TMCP dẫn dắt với mức tăng 29,8% và tín dụng tăng 21,3%. Kết quả này có thể hỗ trợ TCB và MBB.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "ffcc84dcf4eb",
      "stars": 4,
      "section": "vn_vi_mo",
@@ -189,7 +201,7 @@
      "source": "VnEconomy - Tài chính",
      "time": "2026-12-25T08:14+07:00",
      "url": "https://vneconomy.vn/hang-hoa-dich-vu-tro-lai-thue-vat-10-ngay-dau-nam-2027.htm",
-     "ctx": "Bộ Tài chính khẳng định không kéo dài ưu đãi giảm thuế VAT 8% sau ngày 31/12/2026, tức trở lại mức 10% từ đầu năm 2027. Việc tăng thuế suất này có thể tác động đến sức mua của MWG, FRT và PNJ.",
+     "ctx": "Bộ Tài chính khẳng định kết thúc giảm thuế VAT 8% vào cuối năm 2026, quay lại mức 10% từ đầu năm 2027. Chính sách này có thể ảnh hưởng tới sức mua tiêu dùng, tác động đến MWG, FRT và PNJ.",
      "tickers": [],
      "n_sources": 1
     },
@@ -201,19 +213,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-24T15:27+07:00",
      "url": "https://vneconomy.vn/ban-thao-o-at-vn-index-xuong-thap-nhat-17-thang.htm",
-     "ctx": "VN-Index đóng cửa giảm 34,48 điểm (-2,15%) xuống 1.571,11 điểm, thấp nhất 17 tháng khi thanh khoản khớp lệnh tăng 82%. TCB giảm 2,09% và MBB giảm 2,27%, áp lực bán tháo có thể còn ảnh hưởng tâm lý thị trường.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "589def0bc67e",
-     "stars": 4,
-     "section": "vn_vi_mo",
-     "title": "Kỷ lục chưa từng có của xuất nhập khẩu Việt Nam",
-     "source": "CafeF - Vĩ mô",
-     "time": "2026-12-24T15:00+07:00",
-     "url": "https://cafef.vn/ky-luc-chua-tung-co-cua-xuat-nhap-khau-viet-nam-188261224150058788.chn",
-     "ctx": "Trong 11 tháng năm 2026, tổng kim ngạch xuất nhập khẩu hàng hóa của Việt Nam vượt mốc 1.000 tỷ USD, mức cao nhất từ trước đến nay. Kết quả kỷ lục này có thể hỗ trợ tích cực cho triển vọng kinh tế vĩ mô.",
+     "ctx": "VN-Index giảm 2,15% (-34,48 điểm) xuống đáy 17 tháng tại 1.571,11 điểm khi thanh khoản khớp lệnh tăng 82%. Nhóm vốn hóa lớn kéo giảm chỉ số mạnh, trong đó TCB giảm 2,09% và MBB giảm 2,27%.",
      "tickers": [],
      "n_sources": 1
     },
@@ -225,7 +225,7 @@
      "source": "VnEconomy - Tài chính",
      "time": "2026-12-23T11:13+07:00",
      "url": "https://vneconomy.vn/ty-le-tin-dung-so-voi-gdp-du-kien-dat-155-trong-nam-2026.htm",
-     "ctx": "Đến ngày 21/12/2026, dư nợ tín dụng đạt 21,49 triệu tỷ đồng (+15,5%), đẩy tỷ lệ tín dụng/GDP dự kiến lên 155%. Ngân hàng Thế giới cảnh báo về an toàn vĩ mô, có thể ảnh hưởng chính sách tiền tệ với MBB, TCB.",
+     "ctx": "Tính đến 21/12/2026, dư nợ tín dụng đạt 21,49 triệu tỷ đồng (+15,5%), đẩy tỷ lệ tín dụng/GDP dự kiến lên 155% năm 2026. Mức cao này mang lại cảnh báo về an toàn vĩ mô từ Ngân hàng Thế giới.",
      "tickers": [],
      "n_sources": 1
     }
@@ -243,7 +243,7 @@
      "source": "CNBC - Economy",
      "time": "2026-12-23T22:16+07:00",
      "url": "https://www.cnbc.com/2026/12/23/pce-inflation-november.html",
-     "ctx": "PCE lõi tháng 11 của Mỹ tăng 3,4% so với cùng kỳ, cao nhất 3 năm và vượt dự báo, đẩy lợi suất trái phiếu 10 năm lên trên 5,02%. Lạm phát dai dẳng có thể khiến Fed tiếp tục tăng lãi suất năm 2027.",
+     "ctx": "Lạm phát PCE tháng 11 của Mỹ đạt 3,8% và PCE lõi tăng lên mức cao nhất 3 năm là 3,4%, khiến lợi suất trái phiếu 10 năm vượt 5,02%. Điều này tạo áp lực để Fed tiếp tục tăng lãi suất năm 2027.",
      "tickers": [],
      "n_sources": 1
     },
@@ -255,7 +255,7 @@
      "source": "Reuters",
      "time": "2026-12-23T21:23+07:00",
      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxQc0h5ODBlNHNoQWJOcnNlYTU3OUEyek05SHhVQ3JQQkRVcC1ENFVwSU16dGxUdmQwak1FTUVrUHZadVlwbjJIYmpvcWp1ekhLX0tqQm5mbTR0Wk5IYnIxRVptd1IzMHc0cGhlQ2lLdkNhMnJ4SFg4b2hjS2liMURpLXg2V2d3MXhSa3hFSVhB?oc=5",
-     "ctx": "Tăng trưởng GDP quý 3 của Mỹ được giữ nguyên ở mức 4,3%. Số liệu này cho thấy nền kinh tế Mỹ vẫn duy trì đà tăng trưởng mạnh mẽ.",
+     "ctx": "Tăng trưởng GDP quý 3 của Mỹ giữ nguyên ở mức 4,3%, không thay đổi so với ước tính trước đó. Số liệu cho thấy kinh tế Mỹ vẫn duy trì đà tăng trưởng vững chắc.",
      "tickers": [],
      "n_sources": 1
     },
@@ -267,7 +267,7 @@
      "source": "Kitco",
      "time": "2026-12-23T04:01+07:00",
      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPMlI0TjB4N21Zb2ZETDRTQmYtSmhnVmFGREZHUjNzamM5aDBmWkNHMGVzVVJxbXlIR21aTDJSZFVnM3NIT0ZFZjBMSEVEZ2p6U1o3emJvOVliVl9mWWw2R0N0UjlLa3BFaTQwWTNzYjkzeFFMNTNXVVVpcjlkT09jRmNkb09xOG9Fd1d2Yk5wekNBS2JsMXFXNndTNzJKV2c0aDZxekR4bjI0anUyUG55UGFsSXBRSEdvZlE?oc=5",
-     "ctx": "Các tổ chức tài chính dự báo biên độ lãi suất rộng cho Fed trong nửa đầu năm 2027, từ giữ nguyên đến tăng 75 điểm cơ bản. Sự bất định này có thể gây biến động cho thị trường tài chính toàn cầu.",
+     "ctx": "Các tổ chức tài chính đưa ra dự báo trái chiều về lộ trình lãi suất Fed năm 2027, từ giữ nguyên đến tăng ít nhất ba lần (BMO dự báo tăng hai lần trong quý 1) do lạm phát dai dẳng.",
      "tickers": [],
      "n_sources": 1
     }
@@ -285,7 +285,7 @@
      "source": "Nikkei Asia",
      "time": "2026-12-24T05:43+07:00",
      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5",
-     "ctx": "Mỹ và Trung Quốc gia hạn đình chiến thương mại thêm 6 tháng đến ngày 10/7. Thỏa thuận này tạm thời trì hoãn rủi ro leo thang thuế quan giữa hai nền kinh tế lớn.",
+     "ctx": "Mỹ và Trung Quốc gia hạn thỏa thuận đình chiến thương mại thêm 6 tháng, kéo dài đến ngày 10/7. Động thái giúp tạm thời hạ nhiệt căng thẳng thương mại song phương.",
      "tickers": [],
      "n_sources": 2
     },
@@ -297,21 +297,21 @@
      "source": "Kitco",
      "time": "2026-12-24T02:00+07:00",
      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQRTdBMFJLbUxCUEk1amFZX0lsVFkzZ1ZtNnNPUUZoVXc5WEdkM1EwY2RHclNkOTF2R1NCeG9NUEFWQ0p2bmMyMzR1YjFjTGM2dHZ4UGV2ajdXbHJqNGFrRVd3ZU5LcDFSeklNNTVUYlRISUlHeWtEQWdmbGFobGJrTGZOSWlNLTVKWnZTc0dMbUUxN01sMVhzeEU4N3lRTFROS0FNenhZOXNiVC04eFlyOS0wVU5pdzUt?oc=5",
-     "ctx": "Trung Quốc đang cân nhắc mở rộng lệnh hạn chế xuất khẩu đất hiếm, kể cả với thiết bị sản xuất chip nước ngoài chứa đất hiếm Trung Quốc. Động thái trả đũa này có thể làm gián đoạn chuỗi cung ứng bán dẫn toàn cầu.",
+     "ctx": "Trung Quốc cân nhắc hạn chế xuất khẩu đất hiếm diện rộng nhằm trả đũa dự luật chip AI của Mỹ. Nếu thực thi, biện pháp có thể làm gián đoạn chuỗi cung ứng bán dẫn toàn cầu.",
      "tickers": [],
      "n_sources": 2
     },
     {
-     "id": "fa352250be11",
+     "id": "3f3bf11a0335",
      "stars": 4,
      "section": "toan_cau",
-     "title": "S&P downgrades Nvidia by one notch amid governance concerns, export scrutiny",
-     "source": "Reuters",
-     "time": "2026-12-23T04:15+07:00",
-     "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNTHY0MV9sMHRpdVFMSUtKWl92cnpqSjJmc1dLVHVGN1dhLUNNNEpqMEY1eWxKaHowb3IwOW1Ha3lhQXVuUUp2LWpseHRHRVdlNDY2NUotX29YU0UtVlRTaHI1Zm1TR01uNkR0b2RESEF6ZG1hNWJrX1JSc2JNd1JPLTFPdGs?oc=5",
-     "ctx": "S&P hạ một bậc xếp hạng tín nhiệm của Nvidia do các lo ngại về quản trị và việc giám sát xuất khẩu. Tin này có thể tác động đến tâm lý cổ phiếu ngành bán dẫn và công nghệ.",
+     "title": "Iran mở rộng tấn công tàu chở dầu, rủi ro gián đoạn nguồn cung đang gia tăng",
+     "source": "VnEconomy - Chứng khoán",
+     "time": "2026-12-23T20:12+07:00",
+     "url": "https://vneconomy.vn/iran-mo-rong-tan-cong-tau-cho-dau-rui-ro-gian-doan-nguon-cung-dang-gia-tang.htm",
+     "ctx": "Iran mở rộng tấn công tàu chở dầu ra ngoài khơi Oman và UAE, làm lưu lượng dầu qua eo biển Hormuz đầu tháng 12 giảm từ 85% xuống còn khoảng 60%. Rủi ro gián đoạn nguồn cung năng lượng đang gia tăng.",
      "tickers": [],
-     "n_sources": 2
+     "n_sources": 1
     }
    ]
   },
@@ -327,7 +327,7 @@
      "source": "Reuters",
      "time": "2026-12-24T03:20+07:00",
      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOSm03RGZUdlRybC1fcC0tMmJPMzc4eTBkN1o5NFFWMlpXUHZKdncxQXdCcDRXWldyM2NkNmJjMFVPcmVCU0hhV1B5N09FNTFlOFpZZWtDcVFVTElDRGx4WGVaajZwcFFhYld3VG92TEVWblFfM2xNMUw1VURsVVQyYTNBc2p1ZmViMHlFY0ZCbXMzajZuNl9fU0lPWlFwQzNJaVdFMzkwc2xxbEN3d0JYRGE5dw?oc=5",
-     "ctx": "Giá dầu chốt phiên giảm 3% sau khi Tổng thống Trump loại trừ khả năng hành động quân sự ngay lập tức đối với Iran. Điều này giúp hạ nhiệt tạm thời lo ngại đứt gãy nguồn cung năng lượng.",
+     "ctx": "Giá dầu chốt phiên giảm 3% sau khi Tổng thống Trump loại trừ khả năng hành động quân sự ngay lập tức đối với Iran. Thông tin giúp hạ nhiệt phần nào lo ngại địa chính trị trên thị trường năng lượng.",
      "tickers": [],
      "n_sources": 1
     },
@@ -339,7 +339,7 @@
      "source": "Reuters",
      "time": "2026-12-24T01:49+07:00",
      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQb0x0bDNGN3hSY0Z4YlY4TmYxNUc5MUwxbXFDbTNscFF2RURyai1TQjg1WXhYdDdGQnJvenJZcmh6Z3hHUUViMG9Zdm9aTF9zQzNObWRRZjZTYjV2WWZlcllXbnFDX1BGc2ZoMVk3Qk1DLXZqLUVERG4wZGlvOVJHY2hGS0lSd1F0bzh4SHYxV3E3UWtPaE5UclJVdUVPQQ?oc=5",
-     "ctx": "Ba tàu chở dầu bị tấn công ngoài khơi cảng Basra của Iraq. Sự cố này có thể làm gia tăng rủi ro địa chính trị và bất ổn trên tuyến vận tải dầu mỏ Trung Đông.",
+     "ctx": "Ba tàu chở dầu bị tấn công ngoài khơi cảng Basra của Iraq. Sự cố làm gia tăng lo ngại về an ninh hàng hải và rủi ro nguồn cung dầu mỏ tại khu vực Trung Đông.",
      "tickers": [],
      "n_sources": 1
     },
@@ -351,7 +351,7 @@
      "source": "Reuters",
      "time": "2026-12-23T21:43+07:00",
      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQRkFiN0VIdlpNY2JUeXlIRFR2ekllUWhGUmotSzhaaC13QkJNMkpib0IwVkRHU19pSG9CcjFPenJFcGNkT3BMLVU2RVdwbFNBN0JlR2NGbDc2dU5WMkZNMjlOZVVLVWdyTWlXaWxKZ1pyT1BOUHhOeWRyUzE2VkRubWMyNE8xaDh2OUhuNTJIaG0zdHN3YXRla1h1d3BWWXJ5X3czOTZLNU9XcU5IZ1N6aUxJSQ?oc=5",
-     "ctx": "Doanh thu dầu khí năm 2026 của Nga ước tính đạt 7,94 nghìn tỷ rúp (96 tỷ USD), thấp nhất 6 năm do sản lượng giảm và trợ giá nhiên liệu kỷ lục dù giá dầu Brent tăng 50%.",
+     "ctx": "Doanh thu dầu khí năm 2026 của Nga ước giảm 6% xuống 7,94 nghìn tỷ rúp (96 tỷ USD), thấp nhất từ 2020 dù giá dầu Brent tăng 50%. Nguyên nhân do sản lượng giảm và trợ cấp nhiên liệu nội địa đạt kỷ lục.",
      "tickers": [],
      "n_sources": 2
     }
@@ -369,7 +369,7 @@
      "source": "CoinMarketCap",
      "time": "2026-12-25T01:45+07:00",
      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQQ3p4d2hrQ2lSWHpIWjFib2xuek4yWlp4QVRfb09hMTVncVBOVzh6dnVEU1JIdEV0NGZHWWloUDlmNXQ5TWp6bkhZbVEyenlyVzRJVXJPN05RUnNEdFV1TUFSTVoxVmxvTnlNSnNxRE5RSi1CSFctTlJMQlQxRVA2R1JVWGZ0UzZlRU9iaWRHOHRWUjcwUEE?oc=5",
-     "ctx": "21shares và ProShares sẽ đóng cửa 8 ETF tiền mã hóa tại Mỹ với tổng tài sản khoảng 23,8 triệu USD vào đầu tháng 1/2027. Quyết định này phản ánh việc rà soát danh mục sản phẩm của các tổ chức phát hành.",
+     "ctx": "21shares và ProShares sẽ đóng cửa 8 ETF tiền mã hóa tại Mỹ (tổng tài sản khoảng 23,8 triệu USD) vào ngày 4/1 và 6/1/2027 sau đợt rà soát định kỳ danh mục sản phẩm.",
      "tickers": [],
      "n_sources": 1
     },
@@ -381,7 +381,7 @@
      "source": "Cointelegraph",
      "time": "2026-12-24T17:56+07:00",
      "url": "https://cointelegraph.com/news/treasurys-genius-act-rule-stablecoin-issuers-10b-state-oversight?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Bộ Tài chính Mỹ hoàn tất quy định giám sát stablecoin cấp bang theo Đạo luật GENIUS, cho phép thời gian chuyển tiếp tối đa 12 tháng. Luật có hiệu lực từ 18/1/2027, yêu cầu bảo chứng 100% bằng tài sản thanh khoản cao.",
+     "ctx": "Bộ Tài chính Mỹ hoàn tất quy định giám sát stablecoin cấp bang theo Đạo luật GENIUS (hiệu lực từ 18/1/2027), cho phép các tổ chức phát hành đủ điều kiện hưởng giai đoạn chuyển tiếp tối đa 12 tháng.",
      "tickers": [],
      "n_sources": 1
     },
@@ -393,7 +393,7 @@
      "source": "Cointelegraph",
      "time": "2026-12-23T16:00+07:00",
      "url": "https://cointelegraph.com/news/china-hardware-sales-crypto-mining-ban?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Trung Quốc đề xuất mở rộng lệnh cấm khai thác tiền mã hóa sang cả hoạt động sản xuất, sửa chữa máy đào và vận hành nhóm đào. Dự thảo đang lấy ý kiến đến 21/1/2027 nhằm phòng ngừa rủi ro tài chính.",
+     "ctx": "NDRC Trung Quốc đề xuất mở rộng lệnh cấm khai thác tiền mã hóa sang cả việc sản xuất, lưu trữ và sửa chữa máy đào. Dự thảo đang lấy ý kiến công chúng đến ngày 21/1/2027.",
      "tickers": [],
      "n_sources": 1
     }
@@ -401,11 +401,11 @@
   }
  ],
  "stats": {
-  "candidates": 1122,
+  "candidates": 1119,
   "models_used_for_ratings": {
-   "gemini-helium": 1104,
-   "gemini-4-hydrogen": 6,
-   "gemini-3.8-flash": 12
+   "gemini-helium": 1102,
+   "gemini-4-hydrogen": 4,
+   "gemini-3.8-flash": 13
   },
   "enrich_model": "gemini-helium",
   "regex_rated": 0,
