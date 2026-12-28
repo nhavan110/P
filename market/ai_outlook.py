@@ -129,7 +129,7 @@ def load_watchlist(root=ROOT):
         except Exception:  # noqa: BLE001
             pass
     for f in (root / "data" / "stocks").glob("*.json") if (root / "data" / "stocks").exists() else []:
-        if f.stem.lower() not in ("index",) and re.fullmatch(r"[A-Z0-9]{1,10}", f.stem):
+        if f.stem not in ("index", "VNINDEX") and re.fullmatch(r"[A-Z0-9]{1,10}", f.stem):
             tickers.add(f.stem)
     sectors = {}
     smap = _sector_map() if root == ROOT else {}

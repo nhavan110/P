@@ -263,6 +263,9 @@ function mktSetSubTab(sub, ticker = null) {
   renderMarketRoot();
 }
 
+// Chỉ số (không phải cổ phiếu): chỉ có giá + khối lượng, không có BCTC / định giá / sự kiện quyền
+const mktIsIndex = t => t === 'VNINDEX';
+
 function mktSetTicker(t) {
   mktState.ticker = String(t).toUpperCase();
   savePref(PREFS_KEY_MKT_TICKER, mktState.ticker);
@@ -274,6 +277,7 @@ function mktSetStockView(v) {
 }
 
 function mktOpenTicker(ticker, view = 'overview') {
+  if (mktIsIndex(ticker)) view = 'chart';
   mktSetStockView(view);
   if (document.getElementById('page-market')?.classList.contains('active')) { mktSetSubTab('stock', ticker); return; }
   // đang ở tab khác (Danh sách theo dõi): đặt sẵn mã rồi chuyển sang Thị trường, nav.js sẽ vẽ trang
@@ -295,6 +299,18 @@ function mktToggleWatchlist(ticker) {
   const exists = mktState.watchlist.includes(t);
   const next = exists ? mktState.watchlist.filter(x => x !== t) : [...mktState.watchlist, t];
   mktSaveWatchlistLocal(next);
+  mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
+  mktRefreshAfterWatchlist();
+}
+
+function mktReorderWatchlist(nextList) {
+  const seen = new Set();
+  const clean = [];
+  for (const x of (nextList || [])) {
+    const t = String(x || '').trim().toUpperCase();
+    if (/^[A-Z0-9]{1,10}$/.test(t) && !seen.has(t)) { seen.add(t); clean.push(t); }
+  }
+  mktSaveWatchlistLocal(clean);
   mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
   mktRefreshAfterWatchlist();
 }
@@ -695,7 +711,7 @@ function renderMktStock(body) {
   const t = mktState.ticker || 'FPT';
   const view = mktState.stockView;
   const inWl = mktState.watchlist.includes(t);
-  const quick = Array.from(new Set([...mktState.watchlist, ...mktPortfolioTickers()]));
+  const quick = Array.from(new Set(['VNINDEX', ...mktState.watchlist, ...mktPortfolioTickers()]));
   const views = [['overview', 'Hồ sơ'], ['chart', 'Biểu đồ'], ['forecast', 'Dự phóng'], ['combo', 'Mô phỏng']];
 
   body.innerHTML = `
@@ -704,6 +720,7 @@ function renderMktStock(body) {
       <input id="stkTickerInp" class="mkt-input" list="stkTickerList" placeholder="Mã CK (vd FPT)" value="${mktEsc(t)}" maxlength="10" style="text-transform:uppercase; width:120px;" autocomplete="off">
       <datalist id="stkTickerList">${quick.map(q => `<option value="${mktEsc(q)}"></option>`).join('')}</datalist>
       <button type="button" class="mkt-btn" id="stkGoBtn">Xem</button>
+      ${view === 'chart' ? `<button type="button" class="mkt-btn ghost" id="stkVniBtn" title="Xem biểu đồ VNINDEX">VNINDEX</button>` : ''}
       <button type="button" class="mkt-btn ghost" id="stkWlBtn" title="${inWl ? 'Bỏ khỏi danh sách theo dõi' : 'Thêm vào danh sách theo dõi'}">${inWl ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>`}
       <span class="stk-seg">${views.map(([id, lbl]) => `<button type="button" class="mkt-subtab${view === id ? ' active' : ''}" data-sview="${id}">${lbl}</button>`).join('')}</span>
     </div>
@@ -714,6 +731,7 @@ function renderMktStock(body) {
     if (/^[A-Z0-9]{1,10}$/.test(v)) { mktSetTicker(v); renderMktStock(body); }
   };
   document.getElementById('stkGoBtn')?.addEventListener('click', goFn);
+  document.getElementById('stkVniBtn')?.addEventListener('click', () => { mktSetTicker('VNINDEX'); renderMktStock(body); });
   document.getElementById('stkTickerInp')?.addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
   document.getElementById('stkTickerInp')?.addEventListener('change', goFn);   // chọn từ gợi ý
   document.getElementById('stkWlBtn')?.addEventListener('click', () => mktToggleWatchlist(t));
@@ -721,6 +739,10 @@ function renderMktStock(body) {
 
   setUpdatedLabel();
   const content = document.getElementById('stkContent');
+  if (mktIsIndex(t) && (view === 'overview' || view === 'forecast')) {
+    content.innerHTML = `<div class="empty">${mktEsc(t)} là chỉ số, chỉ xem được ở mục <b>Biểu đồ</b>.</div>`;
+    return;
+  }
   if (view === 'forecast') { renderMktForecast(content, t); return; }
   if (view === 'combo') { renderMktCombo(content); return; }
   let box = content;

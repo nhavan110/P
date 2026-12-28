@@ -109,7 +109,7 @@ def make_router():
 
 
 def load_docs(stocks):
-    return {f: json.loads(f.read_text(encoding="utf-8")) for f in sorted(stocks.glob("*.json")) if f.stem != "index"}
+    return {f: json.loads(f.read_text(encoding="utf-8")) for f in sorted(stocks.glob("*.json")) if f.stem not in ("index", "VNINDEX")}
 
 
 def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=None):

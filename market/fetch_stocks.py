@@ -50,6 +50,8 @@ EV_GAP_S = 1.0                   # nhịp giữa các trang sự kiện (dlck-vn
 EV_MAX_ELEMENTS = 9000           # endpoint kiểu Elasticsearch thường cắt ở 10.000 bản ghi (from + size) → cửa sổ báo nhiều hơn thì chia đôi
 EV_MIN_SPAN_DAYS = 7             # không chia nhỏ hơn 7 ngày; hỏng ở cửa sổ này thì ném lỗi
 RESERVED_COLS = {"date", "D", "W"}
+INDEX_CODE = "VNINDEX"             # chỉ số: chỉ lưu giá + khối lượng, không nằm trong danh sách mã cổ phiếu
+VND_INDEX_URL = "https://api-finfo.vndirect.com.vn/v4/vnmarket_prices"
 
 _last_vci = 0.0
 
@@ -128,7 +130,7 @@ def load_tickers() -> list[str]:
     only = os.environ.get("STOCKS_ONLY", "").strip()
     if only:
         s &= {x.strip().upper() for x in only.split(",")}
-    return sorted(t for t in s if t.isalnum() and len(t) <= 10)
+    return sorted(t for t in s if t.isalnum() and len(t) <= 10 and t != INDEX_CODE)
 
 
 def load_overrides() -> dict[str, dict]:
@@ -146,9 +148,11 @@ def load_overrides() -> dict[str, dict]:
 
 # ───────────────────────── giá (VNDirect finfo) ─────────────────────────
 def fetch_prices(ticker: str, start: str) -> list[list]:
+    index = ticker == INDEX_CODE           # chỉ số tính bằng điểm (không nhân 1000, không có giá điều chỉnh)
+    base, scale = (VND_INDEX_URL, 1) if index else (VND_URL, 1000)
     rows, page, total = [], 1, None
     while True:
-        url = f"{VND_URL}?q=code:{ticker}~date:gte:{start}&sort=date:asc&size=2500&page={page}"
+        url = f"{base}?q=code:{ticker}~date:gte:{start}&sort=date:asc&size=2500&page={page}"
         resp = requests.get(url, headers={"User-Agent": "P-stocks-updater/1.0"}, timeout=30)
         resp.raise_for_status()
         payload = resp.json()
@@ -168,10 +172,11 @@ def fetch_prices(ticker: str, start: str) -> list[list]:
             continue
         raw = r.get("close") if r.get("close") is not None else close
 
-        def k(x, fb):  # nghìn đồng → đồng
-            return round(float(x if x is not None else fb) * 1000, 2)
+        def k(x, fb):  # nghìn đồng → đồng (chỉ số: giữ nguyên điểm)
+            return round(float(x if x is not None else fb) * scale, 2)
 
-        out.append([r["date"], k(r.get("adOpen"), close), k(r.get("adHigh"), close), k(r.get("adLow"), close),
+        o, h, l = (r.get(n) for n in (("open", "high", "low") if index else ("adOpen", "adHigh", "adLow")))
+        out.append([r["date"], k(o, close), k(h, close), k(l, close),
                     k(close, close), k(raw, raw), float(r.get("nmVolume") or 0)])
     return out
 
@@ -439,6 +444,30 @@ def fin_unchanged(ticker: str, old_fin: list[dict], section: dict | None = None)
     return True
 
 
+# ───────────────────────── chỉ số VNINDEX ─────────────────────────
+def process_index(today: str) -> int:
+    """Nối giá VNINDEX vào data/stocks/VNINDEX.json (chỉ có px). Trả số phiên."""
+    path = OUT_DIR / f"{INDEX_CODE}.json"
+    px = json.loads(path.read_text(encoding="utf-8"))["px"] if path.exists() else empty_px()
+    intraday = session_not_final()
+    if intraday:
+        px = drop_today(px, today)
+    if px["d"]:
+        start = (datetime.strptime(px["d"][-1], "%Y-%m-%d") - timedelta(days=OVERLAP_DAYS)).date().isoformat()
+    else:
+        start = os.environ.get("STOCKS_FROM", "2010-01-01")
+    rows = fetch_prices(INDEX_CODE, start)
+    if intraday:
+        rows = [r for r in rows if r[0] < today]
+    # Chỉ số không có giá điều chỉnh → ghi đè theo ngày, KHÔNG co giãn lịch sử như merge_prices
+    merged = {**px_to_rows(px), **{r[0]: r[1:] for r in rows}}
+    if not merged:
+        raise RuntimeError("không có dữ liệu giá")
+    px = rows_to_px(merged)
+    write_json_atomic(path, {"ticker": INDEX_CODE, "updated": today, "px": px})
+    return len(px["d"])
+
+
 # ───────────────────────── từng mã ─────────────────────────
 def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | None = None, full_fin: bool = True,
             new_meetings: list[dict] | None = None) -> dict:
@@ -609,6 +638,10 @@ def main() -> int:
             old = OUT_DIR / f"{t}.json"
             if old.exists():
                 index[t] = {"stale": True}
+    try:
+        print(f"[OK] {INDEX_CODE}: {process_index(today)} phiên")
+    except Exception as exc:  # noqa: BLE001 - lỗi chỉ số không làm hỏng phần cổ phiếu
+        print(f"::warning title=Không cập nhật được {INDEX_CODE}::{type(exc).__name__}: {exc}")
     tf = os.environ.get("BCTC_TRIGGER_FILE", "").strip()      # workflow đọc file này (danh sách mã cách nhau dấu phẩy) để kích hoạt repo BCTC
     if tf:
         Path(tf).write_text(",".join(sorted(bctc_trigger)), encoding="utf-8")
