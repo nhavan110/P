@@ -6,7 +6,7 @@ trả nhận định bối cảnh + danh sách biểu đồ nổi bật. Script 
 Đọc  data/market/ai_stats.json, data/market/ai_outlook_history.json, data/stocks/*, data/companies.json
 Ghi  data/market/ai_outlook.json          (nhận định đã lọc — web đọc tĩnh)
      data/market/ai_outlook_history.json  (tối đa 24 bản rút gọn để AI tham khảo bối cảnh + UI xem lại)
-     data/news/gemini_usage.json          (sổ hạn mức DÙNG CHUNG với news_pipeline — qua crawl/gemini_router.py)
+     data/news/gemini_usage.json          (sổ hạn mức DÙNG CHUNG với news_pipeline — qua shared/gemini_router.py)
 
 Prompt = đúng nội dung market/ai_outlook_prompt.md (bản sao của "Prompt 1"): SYSTEM + SCHEMA + USER (code điền {…}).
 
@@ -34,12 +34,14 @@ import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "market"))
-sys.path.insert(0, str(ROOT / "crawl"))
+for _p in (ROOT, ROOT / "market"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 import ai_stats as S  # noqa: E402
+from shared import gemini_router as G  # noqa: E402
+from shared.common import VN_TZ, read_json as _read, write_json_atomic  # noqa: E402
 
 MARKET_DIR = ROOT / "data" / "market"
 STATS_FILE = MARKET_DIR / "ai_stats.json"
@@ -47,7 +49,6 @@ OUTPUT_FILE = MARKET_DIR / "ai_outlook.json"
 HISTORY_FILE = MARKET_DIR / "ai_outlook_history.json"
 USAGE_FILE = ROOT / "data" / "news" / "gemini_usage.json"
 PROMPT_FILE = ROOT / "market" / "ai_outlook_prompt.md"
-VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 PROMPT_VERSION = "ao-v1"          # đổi chuỗi này khi sửa prompt/schema -> tự gọi lại
 HISTORY_MAX = 24
@@ -493,7 +494,6 @@ def _to_dict(d):
 
 
 def make_router():
-    import gemini_router as G
     return G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, USAGE_FILE)
 
 
@@ -506,21 +506,6 @@ def call_gemini(prompt, router):
 
 
 # ───────────────────────── main ─────────────────────────
-
-def _read(path, default=None):
-    try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
-        return default
-
-
-def _write(path, obj):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
-
 
 def main(now=None):
     now = now or datetime.now(VN_TZ)
@@ -580,8 +565,8 @@ def main(now=None):
            "quality_lines": [l[2:] for l in flags_text.split("\n") if l.startswith("- ")],
            "input_snapshot": snapshot_of(stats, ids), **cleaned}
     out["as_of"] = as_of
-    _write(OUTPUT_FILE, out)
-    _write(HISTORY_FILE, update_history(hist, history_entry(out)))
+    write_json_atomic(OUTPUT_FILE, out, indent=1)
+    write_json_atomic(HISTORY_FILE, update_history(hist, history_entry(out)), indent=1)
     print(f"✅ Đã ghi {OUTPUT_FILE.name}: {len(cleaned['regimes'])} regime, {len(cleaned['highlights'])} điểm nổi bật, "
           f"{len(cleaned['charts'])} biểu đồ (loại {report['dropped_items']}/{report['total_items']} mục, "
           f"{report['evidence_dropped']} evidence sai), model {model}")

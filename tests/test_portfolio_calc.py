@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "portfolio"))     # dnse_loader / metrics / excel_export: mã được exec từ thư mục tạm nên phải chỉ đường
 tmp = Path(tempfile.mkdtemp())
 (tmp / "data" / "dnse").mkdir(parents=True)
 

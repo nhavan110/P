@@ -6,9 +6,10 @@ from urllib.request import Request, urlopen
 from datetime import date, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "crawl"))
-import gemini_router as G
-sys.path.insert(0, str(ROOT / "market"))
+for _p in (ROOT, ROOT / "crawl", ROOT / "market"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+from shared import gemini_router as G  # noqa: E402
 import ai_events as E
 import article_text
 import web_search

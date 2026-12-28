@@ -35,17 +35,21 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from shared import gemini_router as G  # noqa: E402
+from shared.common import VN_TZ, read_json, write_json_atomic  # noqa: E402
+
 DATA_FILE = ROOT / "data" / "data.json"
 OUTPUT_FILE = ROOT / "data" / "overview_ai.json"
 
 # Cùng chuỗi model với crawl/news_pipeline.py (mạnh -> yếu)
-MODEL_CHAIN = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
-
-VN_TZ = timezone(timedelta(hours=7))
+MODEL_CHAIN = G.MODEL_CHAIN
 PROMPT_VERSION = "ov-v1"          # đổi chuỗi này khi sửa prompt/schema -> tự đánh giá lại
 TONES = ["Tốt", "Ổn", "Cảnh báo"]
 RECENT_SESSIONS = 20              # số phiên gần nhất đưa vào prompt
@@ -226,12 +230,10 @@ def parse_response(resp):
 # ───────────────────────── Gọi Gemini (1 request) ─────────────────────────
 
 def call_gemini(prompt):
-    """-> (review_đã_chuẩn_hoá, model). Gọi qua GeminiRouter DÙNG CHUNG (crawl/gemini_router.py): mọi request được ghi vào
+    """-> (review_đã_chuẩn_hoá, model). Gọi qua GeminiRouter DÙNG CHUNG (shared/gemini_router.py): mọi request được ghi vào
     sổ data/news/gemini_usage.json cùng news_pipeline và market/ai_outlook.py (free tier tính hạn mức theo project/model)."""
     if not os.environ.get("GEMINI_API_KEY", "").strip():
         raise RuntimeError("Chưa có GEMINI_API_KEY")
-    sys.path.insert(0, str(ROOT / "crawl"))
-    import gemini_router as G
 
     dump = lambda d: d.model_dump() if hasattr(d, "model_dump") else d  # noqa: E731
     router = G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
@@ -269,12 +271,7 @@ def main():
         print(f"\n--- DRY RUN: hash {h}, ~{len(prompt) // 3} token ước tính, không gọi Gemini ---")
         return 0
 
-    old = {}
-    if OUTPUT_FILE.exists():
-        try:
-            old = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
-            old = {}
+    old = read_json(OUTPUT_FILE, {})
     if not os.environ.get("OVERVIEW_AI_FORCE") and old.get("hash") == h:
         print(f"ℹ️  Dữ liệu tab Tổng quan không đổi (đến {as_of}) — giữ nguyên đánh giá cũ, 0 request Gemini.")
         return 0
@@ -288,8 +285,7 @@ def main():
 
     now = datetime.now(VN_TZ).isoformat(timespec="minutes")
     payload = {"generated_at": now, "as_of_date": as_of, "model": model, "hash": h, **review}
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json_atomic(OUTPUT_FILE, payload, indent=1)
     print(f"✅ Đã ghi {OUTPUT_FILE.relative_to(ROOT)} (đến phiên {as_of}, model {model})")
     return 0
 

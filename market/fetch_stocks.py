@@ -21,16 +21,18 @@ import sys
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import requests
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
+for _p in (ROOT, ROOT / "market"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+from shared.common import VN_TZ, write_json_atomic  # noqa: E402
 from stock_store import (FIN_FIELDS, SHARE_STEP_MIN, _cap_by_quarter, check_events_vs_prices, compute_dividend_events, compute_valuation,  # noqa: E402
                          deaccumulate, empty_px, MEETING_CODES, merge_events, merge_fin, merge_prices, parse_event, parse_meeting, pick_fields, share_schedule,\
                          px_to_rows, rows_to_px)
 
-ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "stocks"
 VND_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices"
 VCI_BASE = "https://iq.vietcap.com.vn/api/iq-insight-service/v1/company"
@@ -53,7 +55,7 @@ _last_vci = 0.0
 
 
 def today_vn() -> str:
-    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date().isoformat()
+    return datetime.now(VN_TZ).date().isoformat()
 
 
 MARKET_FINAL_HM = (15, 15)       # sau 15:15 giờ VN mới coi nến của ngày hôm nay là nến CHỐT (ATC xong 14:45)
@@ -64,7 +66,7 @@ def session_not_final() -> bool:
     Ghi đè bằng STOCKS_ALLOW_INTRADAY=1 nếu thật sự muốn lưu giá tạm."""
     if os.environ.get("STOCKS_ALLOW_INTRADAY", "").strip() == "1":
         return False
-    now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+    now = datetime.now(VN_TZ)
     return now.weekday() < 5 and (now.hour, now.minute) < MARKET_FINAL_HM
 
 
@@ -526,9 +528,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
                  **({"ev_check": ev_check} if ev_check is not None else {}),
                  "note": "val: giá trị âm được giữ; null = không tính được (thiếu dữ liệu hoặc mẫu số = 0)"},
     }
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(path)
+    write_json_atomic(path, doc)
     caps = [c for _, c in _cap_by_quarter(fin)]
     big = sum(1 for a, b in zip(caps, caps[1:]) if abs(b / a - 1) >= SHARE_STEP_MIN)         # lần vốn góp đổi ≥ 3%
     hit = sum(1 for x in share_schedule(px, fin, events=events) if x["ex"])                    # trong đó ghép được với đợt chia thưởng thật
@@ -617,12 +617,7 @@ def main() -> int:
     if no_ev:
         print(f"::warning title=Thiếu lịch sự kiện quyền::{len(no_ev)} mã chưa có lịch cổ tức/chia thưởng từ Vietcap ({', '.join(no_ev)}) — "
               "pane cổ tức để trống, số cổ phiếu áp từ cuối quý. Chạy lại workflow Update Stocks.")
-    idx_tmp = (OUT_DIR / "index.json").with_suffix(".json.tmp")
-    idx_tmp.write_text(
-        json.dumps({"updated": today, "tickers": index, "failed": failed}, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
-    idx_tmp.replace(OUT_DIR / "index.json")
+    write_json_atomic(OUT_DIR / "index.json", {"updated": today, "tickers": index, "failed": failed})
     return 1 if tickers and len(failed) == len(tickers) else 0
 
 

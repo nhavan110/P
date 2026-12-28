@@ -1,0 +1,8 @@
+# Loại bỏ các file dữ liệu và nhị phân lớn để công cụ AI search/index không bị nhiễu khi grep
+data/stocks/*.json
+data/market/*.json
+data/news/*.json
+data/companies.json
+data/price_history.csv
+archive/
+worker/.wrangler/

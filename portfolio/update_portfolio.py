@@ -1,7 +1,14 @@
+"""Điều phối pipeline Danh mục: lấy giá -> đọc DNSE -> tính chỉ số -> xuất file.
+
+  dnse_loader.py   đọc & chuẩn hoá data/dnse/*
+  metrics.py       mọi phép tính
+  excel_export.py  data/MyPortfolio.xlsx
+
+Đây là script chạy tuần tự từ trên xuống; tests/test_portfolio_calc.py exec mã nguồn này và thay
+nguyên văn 3 dòng (lấy giá cổ phiếu, lấy VNINDEX, guard giữa phiên)."""
 # ── IMPORTS ──────────────────────────────────────────────────────────────────
 import json
 import sys
-from copy import copy
 from datetime import datetime, date
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -11,10 +18,18 @@ VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 import numpy as np
 import pandas as pd
 import requests
-from openpyxl import load_workbook
-from openpyxl.styles import Alignment, Border, NamedStyle, PatternFill, Side
-from openpyxl.utils import get_column_letter
-from scipy.optimize import brentq, newton
+
+# Một số tên bên dưới chỉ được re-export để giữ giao diện cũ của file này.
+from dnse_loader import (NON_SYMBOL_COLS, check_against_positions, collect_dw, holdings_by_session,
+                         load_fee_by_session, load_holdings_history, load_symbol_cashflows,
+                         next_trading_day, read_dnse_avg_cost, split_fees)
+from excel_export import export_excel, header_map, merge_runs
+from metrics import (MAX_DAILY_MOVE, MIN_OBS_RISK, MIN_XIRR_DAYS, RISK_FREE_RATE, TRADING_DAYS,
+                     add_cashflow_columns, add_period_returns, add_portfolio_value, add_returns,
+                     add_risk_metrics, add_sharpe_drawdown, add_xirr, allocate_custody_fees,
+                     apply_opening_position, build_cashflows, build_transaction_events,
+                     compute_positions, compute_symbol_returns, safe_num, xirr)
+
 try:
     from vnstock import Vnstock
     # ── WORKAROUND: bug trong vnstock.core.utils.env.get_hosting_service() ──────
@@ -51,14 +66,6 @@ JSON_FILE    = BASE_DIR / "data" / "data.json"   # trong thư mục data/, khớ
 SHEET_NAME   = "Sheet1"
 VNI_START    = "2022-06-01"
 API_TEMPLATE = "https://api.simplize.vn/api/historical/quote/prices/{}?page=0&size=600"
-NON_SYMBOL_COLS = {"date", "D", "W"}   # các cột còn lại của holdings_history.csv đều là mã CK
-
-RISK_FREE_RATE = 0.04
-TRADING_DAYS   = 252
-
-# Ngưỡng tối thiểu để các chỉ số thống kê có ý nghĩa. Dưới ngưỡng -> None (dashboard hiện "—").
-MIN_OBS_RISK   = 20    # số phiên CÓ VỐN tối thiểu cho Sharpe / Beta / Alpha / Volatility / Correlation
-MIN_XIRR_DAYS  = 30    # số ngày tối thiểu giữa dòng tiền đầu và cuối để XIRR (quy năm) đáng tin
 
 # Map mã CP → ngành, dùng cho Allocation/Position Contribution (mục 4).
 # Mã chưa có trong map sẽ hiện "Khác" (xem SECTOR_DEFAULT).
@@ -69,66 +76,7 @@ SECTOR_MAP = {
 }
 
 
-# ── HÀM TIỆN ÍCH DÙNG CHUNG ───────────────────────────────────────────────────
-def safe_num(x):
-    """Trả về float hợp lệ, hoặc None nếu là NaN/Infinity (JSON chuẩn không
-    chấp nhận NaN/Infinity — trình duyệt sẽ báo lỗi parse nếu để lọt vào)."""
-    try:
-        v = float(x)
-    except (TypeError, ValueError):
-        return None
-    if not np.isfinite(v):
-        return None
-    return v
-
-
-# ── HÀM XIRR (mục 5) — dùng để tính lãi suất nội bộ trên chuỗi cashflow không
-# đều theo thời gian. Đặt sớm vì không phụ thuộc df_pr, chỉ nhận list (date, amount).
-def xirr(cashflows: list) -> float:
-    """cashflows: list các (ngày, số tiền có dấu). Âm = tiền ra khỏi túi NĐT
-    (D, hoặc E0 giả định mua vào đầu kỳ). Dương = tiền về túi NĐT
-    (W, hoặc E1 giả định bán ra cuối kỳ)."""
-    if len(cashflows) < 2:
-        return None
-    d0 = min(d for d, _ in cashflows)
-    if all(d == d0 for d, _ in cashflows):   # mọi dòng tiền cùng 1 ngày -> XIRR không xác định
-        return None
-
-    def npv(rate):
-        return sum(cf / (1 + rate) ** ((d - d0).days / 365) for d, cf in cashflows)
-
-    try:
-        with np.errstate(all="ignore"):
-            r = newton(npv, 0.1, maxiter=100)
-        if not np.isfinite(r) or r <= -1:      # Newton văng ra vùng vô nghĩa -> dùng Brent
-            raise RuntimeError("newton không hội tụ vào miền hợp lệ")
-        return float(r)
-    except (RuntimeError, OverflowError, ZeroDivisionError):
-        try:
-            with np.errstate(all="ignore"):
-                return brentq(npv, -0.9999, 10)
-        except ValueError:
-            return None
-
-
 # ── 0. ĐỌC holdings_history.csv (DNSE) — danh sách mã + số lượng + D/W ──────
-def load_holdings_history(path: Path):
-    """Đọc data/dnse/holdings_history.csv (ngày dd/mm/yyyy). Trả về (df tăng dần theo
-    ngày, danh sách mã). Mã = mọi cột trừ date, D, W — danh sách động, không giới hạn."""
-    if not path.exists():
-        print(f"❌ Không tìm thấy {path}. DNSE (máy local) phải chạy publish_to_github.py trước.")
-        sys.exit(1)
-    df = pd.read_csv(path, encoding="utf-8-sig")
-    df.columns = [str(c).strip() for c in df.columns]
-    df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format="%d/%m/%Y")
-    codes = [c for c in df.columns if c not in NON_SYMBOL_COLS]
-    for c in codes + ["D", "W"]:
-        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0.0) if c in df.columns else 0.0
-    df = (df.drop_duplicates(subset="date", keep="last")
-            .sort_values("date").reset_index(drop=True))
-    return df, codes
-
-
 holdings_hist, stock_codes = load_holdings_history(HOLDINGS_FILE)
 if not stock_codes or holdings_hist[stock_codes].abs().sum().sum() == 0:
     print("ℹ️  holdings_history.csv chưa có mã nào đang/đã giữ — không có gì để tính. Bỏ qua lần chạy này.")
@@ -338,25 +286,8 @@ df_pr["date_str"] = df_pr["date"].dt.strftime("%d/%m/%Y")
 trading_days = np.sort(df_pr["date"].values)   # datetime64, tăng dần
 
 
-def next_trading_day(d):
-    """Phiên giao dịch đầu tiên >= ngày d (D/W rơi vào ngày nghỉ được dồn sang phiên kế tiếp)."""
-    i = np.searchsorted(trading_days, np.datetime64(d), side="left")
-    return pd.Timestamp(trading_days[i]) if i < len(trading_days) else None
-
-
-# ── 5b. SỐ LƯỢNG TỪNG MÃ THEO NGÀY: lấy dòng gần nhất <= ngày đó (P tự điền các ngày giữa)
-_tmp = df_pr[["date"]].copy()
-_tmp["_i"] = df_pr.index
-# merge_asof bắt buộc 2 khóa cùng độ phân giải: pandas mới có thể cho datetime64[us] ở bên này
-# và datetime64[ns] ở bên kia -> ép cả hai về [ns].
-_tmp["date"] = _tmp["date"].astype("datetime64[ns]")
-_hh = holdings_hist[["date", *stock_codes]].copy()
-_hh["date"] = _hh["date"].astype("datetime64[ns]")
-holdings = (
-    pd.merge_asof(_tmp.sort_values("date"), _hh,
-                  on="date", direction="backward")
-    .set_index("_i").reindex(df_pr.index)[stock_codes].fillna(0.0)
-)
+# ── 5b. SỐ LƯỢNG TỪNG MÃ THEO NGÀY ──────────────────────────────────────────
+holdings = holdings_by_session(df_pr, holdings_hist, stock_codes)
 
 # Cảnh báo / chặn khi đang giữ mã mà thiếu giá (không để E1 sai lặng lẽ).
 _miss = _raw_missing.reindex(df_pr["date"])[stock_codes]
@@ -378,694 +309,42 @@ if _still_na.values.any():
 df_pr[stock_codes] = df_pr[stock_codes].fillna(0.0)   # chỉ còn NaN ở ngày chưa giữ/niêm yết -> không ảnh hưởng E1
 
 # ── 5c. D / W TỪ holdings_history.csv ───────────────────────────────────────
-# Mỗi dòng có D hoặc W được gán vào phiên giao dịch đầu tiên >= ngày dòng đó.
-_dw = {}   # phiên -> [D, W]
-_unmapped = []
-for _, r in holdings_hist.iterrows():
-    if not (r["D"] or r["W"]):
-        continue
-    day = next_trading_day(r["date"])
-    if day is None:
-        _unmapped.append(r["date"].strftime("%d/%m/%Y"))
-        continue
-    slot = _dw.setdefault(day, [0.0, 0.0])
-    slot[0] += float(r["D"])
-    slot[1] += float(r["W"])
-if _unmapped:
-    print(f"⚠️  D/W ở các ngày chưa có phiên giao dịch (chưa có giá): {_unmapped} — chưa được tính.")
-
+dw = collect_dw(holdings_hist, trading_days)
 
 # ── 5d. PHÍ LƯU KÝ / DỊCH VỤ TÀI KHOẢN (object = FEE trong event_manual.csv) ──
 # Phí vẫn nằm trong D (nạp thêm tiền để trả phí) nên XIRR / ProfitYear / profit_total
 # đã tính đúng. Nhưng phí là CHI PHÍ chứ không phải vốn mua cổ phiếu, nên khi tính
 # DR phải tách nó khỏi D: không đưa vào mẫu số vốn, mà trừ thẳng vào lãi/lỗ.
-def load_fee_by_session(path: Path) -> dict:
-    """{phiên giao dịch: tổng phí lưu ký}. Cùng cách gán phiên với D/W (next_trading_day)."""
-    if not path.exists():
-        print("ℹ️  Không có data/dnse/event_manual.csv — không tách được phí lưu ký khỏi D.")
-        return {}
-    ev = pd.read_csv(path, encoding="utf-8-sig")
-    ev.columns = [str(c).strip() for c in ev.columns]
-    if not {"date", "object", "deposit"} <= set(ev.columns):
-        print("⚠️  event_manual.csv thiếu cột date/object/deposit — không tách được phí lưu ký.")
-        return {}
-    ev = ev[ev["object"].astype(str).str.strip().str.upper() == "FEE"]
-    out = {}
-    for _, r in ev.iterrows():
-        amt = pd.to_numeric(r["deposit"], errors="coerce")
-        dt = pd.to_datetime(str(r["date"]).strip()[:10], errors="coerce")
-        if pd.isna(amt) or pd.isna(dt) or not amt:
-            continue
-        day = next_trading_day(dt)
-        if day is not None:
-            out[day] = out.get(day, 0.0) + float(amt)
-    return out
+fee_by_session = load_fee_by_session(DNSE_EVENTS_FILE, trading_days)
+fees_total = float(sum(fee_by_session.values()))
+if fee_by_session:
+    print(f"ℹ️  Phí lưu ký/dịch vụ (đã nằm trong D): {fees_total:,.0f} đ qua {len(fee_by_session)} phiên.")
+dw_trade = split_fees(dw, fee_by_session)     # D/W đã bỏ phí
 
 
-_fee_by_session = load_fee_by_session(DNSE_EVENTS_FILE)
-fees_total = float(sum(_fee_by_session.values()))
-if _fee_by_session:
-    print(f"ℹ️  Phí lưu ký/dịch vụ (đã nằm trong D): {fees_total:,.0f} đ qua {len(_fee_by_session)} phiên.")
-
-# Dòng tiền thuộc về giao dịch (đã bỏ phí): T = D - W - phí; T > 0 mua ròng, T < 0 bán/cổ tức ròng.
-_dw_trade = {}
-for _day, (_d, _w) in _dw.items():
-    _t = round(_d - _w - _fee_by_session.get(_day, 0.0))
-    _dw_trade[_day] = [max(_t, 0.0), max(-_t, 0.0)]
-
-# ── 6. TÍNH E1 (VECTORIZED): E1 = Σ giá × số lượng ──────────────────────────
-df_pr["E1"] = (df_pr[stock_codes] * holdings[stock_codes]).sum(axis=1)
-
-# Ngày đầu có thể đã có sẵn cổ phiếu mua TRƯỚC DNSE_FROM_DATE. Số lượng có sẵn =
-# SL cuối ngày đầu - biến động SL trong chính ngày đó (BUY/SELL/SPLIT… trong event_manual.csv).
-# Giá trị thị trường của phần có sẵn được coi là vốn nạp ban đầu (D) của ngày đầu — kể cả khi
-# ngày đó có thêm lệnh mua khác (trước đây điều kiện "không có lệnh mua" làm lọt trường hợp này).
-_first_idx = df_pr["date"].idxmin()
-_first_day = df_pr.loc[_first_idx, "date"]
-_first_e1  = float(df_pr.loc[_first_idx, "E1"])
-
-
-def _first_day_qty_delta(path: Path, codes: list, first_day):
-    """{mã: biến động SL trong phiên đầu} từ event_manual.csv; None nếu không có/không đọc được."""
-    if not path.exists():
-        return None
-    try:
-        ev = pd.read_csv(path, encoding="utf-8-sig")
-        ev.columns = [str(c).strip() for c in ev.columns]
-        if not {"date", "object", "quantity"}.issubset(ev.columns):
-            return None
-        ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip(), errors="coerce")
-        ev["quantity"] = pd.to_numeric(ev["quantity"], errors="coerce").fillna(0.0)
-    except Exception:
-        return None
-    out = {c: 0.0 for c in codes}
-    if not ev["object"].astype(str).str.strip().isin(codes).any():
-        return None      # file không có sự kiện nào của các mã đang giữ -> không đủ cơ sở để suy ra SL có sẵn
-    for _, r in ev.iterrows():
-        sym = str(r["object"]).strip()
-        if sym not in out or pd.isna(r["date"]) or r["quantity"] == 0:
-            continue
-        if next_trading_day(r["date"]) == first_day:
-            out[sym] += float(r["quantity"])
-    return out
-
-
-_delta = _first_day_qty_delta(DNSE_EVENTS_FILE, stock_codes, _first_day)
-if _delta is not None:
-    _qty_first = holdings.loc[_first_idx, stock_codes].astype(float)
-    _opening_qty = (_qty_first - pd.Series(_delta)).clip(lower=0.0)
-    _opening_value = float((_opening_qty * df_pr.loc[_first_idx, stock_codes]).sum())
-else:   # không có event_manual.csv -> quay về quy tắc cũ
-    _opening_value = _first_e1 if (_first_e1 > 0 and _dw_trade.get(_first_day, [0.0, 0.0])[0] == 0) else 0.0
-if _opening_value > 0:
-    _dw.setdefault(_first_day, [0.0, 0.0])[0] += _opening_value
-    _dw_trade.setdefault(_first_day, [0.0, 0.0])[0] += _opening_value
-    print(f"ℹ️  Ngày đầu {_first_day:%d/%m/%Y} đã có sẵn cổ phiếu từ trước: coi giá trị {_opening_value:,.0f} là vốn nạp ban đầu (D).")
-
-# Bảng D/W theo (ngày, loại) — dùng chung cho cột D/W, XIRR và events
-_cf_rows = []
-for day, (d_val, w_val) in sorted(_dw.items()):
-    if d_val:
-        _cf_rows.append((day.strftime("%d/%m/%Y"), "D", d_val))
-    if w_val:
-        _cf_rows.append((day.strftime("%d/%m/%Y"), "W", w_val))
-cashflows = pd.DataFrame(_cf_rows, columns=["date", "type", "value"])
-
-if not cashflows.empty:
-    wd = (
-        cashflows.groupby(["date", "type"])["value"].sum()
-        .unstack(fill_value=0.0)
-        .reindex(columns=["W", "D"], fill_value=0.0)
-    )
-else:
-    wd = pd.DataFrame(columns=["W", "D"])
-
-df_pr = df_pr.merge(wd, left_on="date_str", right_index=True, how="left")
-df_pr[["W", "D"]] = df_pr[["W", "D"]].fillna(0.0)
-
-# Chuỗi nội bộ (không xuất ra file): phí, và D/W đã tách phí — chỉ dùng cho DR
-_fee_s = df_pr["date"].map(_fee_by_session).fillna(0.0)
-_net_trade = (df_pr["D"] - df_pr["W"] - _fee_s).round()
-_d_trade = _net_trade.clip(lower=0.0)
-_w_trade = (-_net_trade).clip(lower=0.0)
-
-# Đối chiếu dòng mới nhất của holdings_history.csv với positions.csv của DNSE
-def check_against_positions(path: Path, hold_hist: pd.DataFrame, codes: list) -> None:
-    if not path.exists():
-        print("ℹ️  Không có data/dnse/positions.csv để đối chiếu.")
-        return
-    pos = pd.read_csv(path, encoding="utf-8-sig")
-    if pos.empty or "vị thế" not in pos.columns:
-        actual = {}
-    else:
-        actual = dict(zip(pos["vị thế"], pd.to_numeric(pos["Khối lượng cộng dồn"], errors="coerce").fillna(0.0)))
-    latest = hold_hist.iloc[-1]
-    bad = {c: (float(latest[c]), float(actual.get(c, 0.0)))
-           for c in codes if abs(float(latest[c]) - float(actual.get(c, 0.0))) > 1e-9}
-    bad.update({c: (0.0, float(q)) for c, q in actual.items() if c not in codes and q})
-    if bad:
-        print(f"⚠️  holdings_history (dòng mới nhất) lệch positions.csv: {bad}  (mã: holdings, positions)")
-    else:
-        print("✅ holdings_history (dòng mới nhất) khớp positions.csv.")
-
+# ── 6. E1, VỐN CÓ SẴN, CỘT D/W ──────────────────────────────────────────────
+add_portfolio_value(df_pr, holdings, stock_codes)
+opening_qty = apply_opening_position(df_pr, holdings, stock_codes, dw, dw_trade, DNSE_EVENTS_FILE, trading_days)
+cashflows = build_cashflows(dw)
+df_pr = add_cashflow_columns(df_pr, cashflows)
 
 check_against_positions(DNSE_POSITIONS_FILE, holdings_hist, stock_codes)
-
-
-# ── 6b. SỰ KIỆN GIAO DỊCH GỘP THEO NGÀY CHO MARKER + TOOLTIP TRÊN CHART ──────
-# Dựng từ holdings_history.csv: so số lượng mỗi dòng với dòng trước đó (dòng đầu
-# so với 0). Mỗi phiên giao dịch có đổi số lượng -> 1 event:
-#   - stocks / corp_stocks : {symbol: delta_qty}, dấu +/- theo tăng/giảm
-#   - cash_in / cash_out   : D / W của phiên đó
-# Quy tắc: đổi số lượng mà KHÔNG có tiền (D = W = 0) là cổ phiếu thưởng/chia tách
-# (category "corporate_action", đưa vào corp_stocks); còn lại là "trade".
-# Ngày chỉ có D/W mà số lượng không đổi (cổ tức, phí lưu ký) không tạo event.
-def build_transaction_events(hold: pd.DataFrame, codes: list, dw_by_day: dict) -> list:
-    by_day = {}
-    prev = {c: 0.0 for c in codes}
-    for _, row in hold.iterrows():
-        cur = {c: float(row[c]) for c in codes}
-        deltas = {c: cur[c] - prev[c] for c in codes if cur[c] != prev[c]}
-        prev = cur
-        if not deltas:
-            continue
-        day = next_trading_day(row["date"])
-        if day is None:
-            continue
-        slot = by_day.setdefault(day, {})
-        for c, q in deltas.items():
-            slot[c] = slot.get(c, 0.0) + q
-
-    events = []
-    for day, slot in by_day.items():
-        stocks = {c: q for c, q in slot.items() if q != 0}
-        if not stocks:
-            continue
-        d_val, w_val = dw_by_day.get(day, [0.0, 0.0])
-        category = "trade" if (d_val or w_val) else "corporate_action"
-        event = {
-            "date":        day.strftime("%Y-%m-%d"),
-            "category":    category,
-            "stocks":      {},
-            "corp_stocks": {},
-            "cash_in":     safe_num(d_val) if d_val else 0.0,
-            "cash_out":    safe_num(w_val) if w_val else 0.0,
-        }
-        target_key = "corp_stocks" if category == "corporate_action" else "stocks"
-        event[target_key] = {sym: safe_num(qty) for sym, qty in stocks.items()}
-        events.append(event)
-
-    events.sort(key=lambda e: e["date"])
-    return events
-
-
-transaction_events = build_transaction_events(holdings_hist, stock_codes, _dw_trade)
-
-
-# ── 7. TÍNH CÁC CHỈ SỐ HIỆU SUẤT ─────────────────────────────────────────────
-df_pr["E0"] = df_pr["E1"].shift(-1)
-df_pr.loc[df_pr.index[-1], "E0"] = 0
-
-# Phí lưu ký nằm trong D nhưng là chi phí: tách khỏi vốn (mẫu số) và trừ vào lãi/lỗ (tử số).
-#   lãi/lỗ = E1 + W_gd - E0 - D_gd - phí ;  vốn = E0 + D_gd   (D_gd/W_gd = D/W đã bỏ phí)
-# Khi không có phí thì D_gd = D, W_gd = W -> công thức y hệt cũ.
-_dr_base           = df_pr["E0"] + _d_trade
-# Không có vốn đầu tư (E1 = 0, W_gd = 0, E0 = 0 hoặc toàn bộ SL = 0) thì phí không có mẫu số
-# để chia -> DR = 0 (tránh -100% làm sập CR+1 và MaxDrawdown). Khoản phí này vẫn nằm trong
-# ProfitYear / profit_total / XIRR (do D), chỉ không hiện trong lợi suất theo thời gian (CR/Sharpe).
-_no_invested_cap   = (df_pr["E1"] == 0) & (_w_trade == 0) & (
-    (df_pr["E0"] == 0) | (holdings[stock_codes].abs().sum(axis=1) == 0)
-)
-df_pr["_active"]   = (_dr_base > 0) & ~_no_invested_cap   # phiên có vốn đang đầu tư (dùng cho Sharpe/Beta/...)
-df_pr["DR"]        = (((df_pr["E1"] + _w_trade) - _dr_base - _fee_s) / _dr_base.where((_dr_base != 0) & ~_no_invested_cap)).fillna(0.0)   # không có vốn -> DR = 0
-df_pr["DR(VNI)"]   = (df_pr["VNINDEX"].div(df_pr["VNINDEX"].shift(-1)).sub(1)
-                      .replace([np.inf, -np.inf], 0).fillna(0))
-# Mốc 0% = đóng cửa phiên liền trước phiên đầu tiên (vd: 30/11 nếu mua ngày 01/12), để biến động của
-# chính phiên đầu tiên được tính cho cả VNINDEX lẫn danh mục (DR của phiên đầu đã so với vốn bỏ vào).
-BASE_DATE = None
-_first_session = df_pr["date"].min()
-_prev_px = _pw[(_pw["date"] < _first_session) & _pw["VNINDEX"].notna()]
-if not _prev_px.empty:
-    _bi = _prev_px["date"].idxmax()
-    BASE_DATE = _prev_px.loc[_bi, "date"]
-    _base_vni = float(_prev_px.loc[_bi, "VNINDEX"])
-    _oldest = df_pr["date"].idxmin()
-    if _base_vni > 0 and pd.notna(df_pr.loc[_oldest, "VNINDEX"]):
-        df_pr.loc[_oldest, "DR(VNI)"] = df_pr.loc[_oldest, "VNINDEX"] / _base_vni - 1
-    print(f"📍 Mốc 0%: {BASE_DATE:%d/%m/%Y} (VNINDEX {_base_vni:,.2f}) — phiên đầu {_first_session:%d/%m/%Y}")
-else:
-    print("ℹ️  Không có giá VNINDEX trước phiên đầu tiên — mốc 0% là chính phiên đầu tiên.")
-
-df_pr["DR+1"]      = df_pr["DR"] + 1
-df_pr["DR+1(VNI)"] = df_pr["DR(VNI)"] + 1
-
-df_pr["CR+1"]      = df_pr["DR+1"][::-1].cumprod()[::-1]
-df_pr["CR+1(VNI)"] = df_pr["DR+1(VNI)"][::-1].cumprod()[::-1]
-df_pr["CR"]        = df_pr["CR+1"] - 1
-df_pr["CR(VNI)"]   = df_pr["CR+1(VNI)"] - 1
-
-
-# ── 7b. TÍNH SHARPE RATIO & MAX DRAWDOWN DẠNG SỐ (mới, cho JSON dashboard) ──
-df_pr["Sharpe"]      = np.nan
-df_pr["MaxDrawdown"] = np.nan
-
-# Cần tính năm (Year) trước để group
-df_pr["Year_tmp"] = pd.to_datetime(df_pr["date"], format="%d/%m/%Y").dt.year
-df_pr["YR"] = df_pr.groupby("Year_tmp")["DR+1"].transform(lambda s: s.cumprod().iloc[-1] - 1)
-
-def _annualized_sharpe(dr: pd.Series, cr1_end: float) -> float:
-    """Sharpe dùng chung cho bản theo năm và bản Tổng. `dr` CHỈ gồm các phiên có vốn đang
-    đầu tư (ngày danh mục trống DR=0 không được tính, nếu không sẽ kéo thấp độ biến động
-    và làm lệch CAGR). Ít hơn MIN_OBS_RISK phiên -> NaN (chưa đủ mẫu)."""
-    n = len(dr)
-    if n < MIN_OBS_RISK:
-        return np.nan
-    std = dr.std(ddof=0)
-    if not std or not (cr1_end > 0):
-        return np.nan
-    cagr = cr1_end ** (TRADING_DAYS / n) - 1
-    return (cagr - RISK_FREE_RATE) / (std * np.sqrt(TRADING_DAYS))
-
-
-def _max_drawdown(dr_oldest_first: pd.Series) -> float:
-    """Max drawdown tính từ vốn ban đầu: chuỗi giá trị bắt đầu bằng mốc gốc 1.0, nên khoản
-    lỗ ngay phiên đầu tiên cũng được tính (trước đây bị bỏ sót)."""
-    dr = pd.to_numeric(dr_oldest_first, errors="coerce").fillna(0.0).to_numpy(float)
-    curve = np.concatenate([[1.0], np.cumprod(1.0 + dr)])
-    peaks = np.maximum.accumulate(curve)
-    return float(((curve - peaks) / peaks).min())
-
-
-for _, idx in df_pr.groupby("Year_tmp").groups.items():
-    idx = sorted(idx)                         # df_pr giảm dần theo ngày: idx tăng = mới -> cũ
-    sl = df_pr.loc[idx]
-    act = sl[sl["_active"]]
-    df_pr.loc[idx, "Sharpe"] = _annualized_sharpe(act["DR"], (act["DR"] + 1).prod())
-    df_pr.loc[idx, "MaxDrawdown"] = _max_drawdown(sl["DR"].iloc[::-1]) if len(act) else np.nan
-
-
-# ── 7c. SHARPE & MAX DRAWDOWN — BẢN TỔNG LỊCH SỬ (mục 3) ─────────────────────
-# Không group theo năm — chạy trên toàn bộ chuỗi DR/CR+1. Sharpe tổng dùng CAGR
-# (không dùng CR thô) vì CR trải nhiều năm sẽ méo tỷ lệ so với rf (lãi suất/năm).
-_act_all = df_pr[df_pr["_active"]]
-sharpe_total = _annualized_sharpe(_act_all["DR"], (_act_all["DR"] + 1).prod())
-max_dd_total = _max_drawdown(df_pr["DR"].iloc[::-1]) if len(_act_all) else np.nan
-
-df_pr["Sharpe_Total"]      = sharpe_total
-df_pr["MaxDrawdown_Total"] = max_dd_total
-
-
-# ── 7d. RISK/MARKET METRICS: BETA, ALPHA, VOLATILITY, CORRELATION (mục 2) ───
-rf_daily = RISK_FREE_RATE / TRADING_DAYS
-
-
-def _risk_metrics(dr: pd.Series, dr_vni: pd.Series) -> dict:
-    """Beta/Alpha/Volatility/Correlation trên 1 lát cắt DR/DR(VNI). Alpha và
-    Volatility luôn annualize bằng TRADING_DAYS (252) — kể cả khi lát cắt là
-    bản Tổng nhiều năm hay 1 năm có số ngày lẻ (chốt thiết kế: không đổi 252)."""
-    dr     = pd.to_numeric(dr, errors="coerce")
-    dr_vni = pd.to_numeric(dr_vni, errors="coerce")
-    if len(dr) < MIN_OBS_RISK:     # chưa đủ phiên có vốn -> không đưa ra số vô nghĩa
-        return {"beta": np.nan, "alpha": np.nan, "volatility": np.nan, "correlation": np.nan}
-    dr_mean, vni_mean = dr.mean(), dr_vni.mean()
-
-    cov     = ((dr - dr_mean) * (dr_vni - vni_mean)).mean()  # Cov quần thể (ddof=0)
-    var_vni = ((dr_vni - vni_mean) ** 2).mean()               # Var quần thể, đồng bộ STDEVP
-    beta    = cov / var_vni if var_vni else np.nan
-
-    alpha_daily = dr_mean - (rf_daily + beta * (vni_mean - rf_daily)) if pd.notna(beta) else np.nan
-    alpha       = alpha_daily * TRADING_DAYS if pd.notna(alpha_daily) else np.nan
-
-    volatility  = dr.std(ddof=0) * np.sqrt(TRADING_DAYS)
-    correlation = dr.corr(dr_vni)
-
-    return {"beta": beta, "alpha": alpha, "volatility": volatility, "correlation": correlation}
-
-
-df_pr["Beta"]        = np.nan
-df_pr["Alpha"]       = np.nan
-df_pr["Volatility"]  = np.nan
-df_pr["Correlation"] = np.nan
-
-for _, idx in df_pr.groupby("Year_tmp").groups.items():
-    idx = sorted(idx)
-    _sl = df_pr.loc[idx]
-    _sl = _sl[_sl["_active"]]          # chỉ các phiên có vốn đang đầu tư
-    m = _risk_metrics(_sl["DR"], _sl["DR(VNI)"])
-    df_pr.loc[idx, "Beta"]        = m["beta"]
-    df_pr.loc[idx, "Alpha"]       = m["alpha"]
-    df_pr.loc[idx, "Volatility"]  = m["volatility"]
-    df_pr.loc[idx, "Correlation"] = m["correlation"]
-
-risk_total = _risk_metrics(_act_all["DR"], _act_all["DR(VNI)"])
-df_pr["Beta_Total"]        = risk_total["beta"]
-df_pr["Alpha_Total"]       = risk_total["alpha"]
-df_pr["Volatility_Total"]  = risk_total["volatility"]
-df_pr["Correlation_Total"] = risk_total["correlation"]
-
-
-# ── 7e. XIRR (mục 5) — lãi suất nội bộ trên chuỗi cashflow thật (D/W) ────────
-# Quy ước dấu: D = âm (tiền ra mua CP), W = dương (tiền về từ bán CP) — khớp mục 1,
-# vì danh mục không giữ tiền mặt nên D/W trong holdings_history.csv chính là dòng tiền thật.
-def _parsed_cashflows(cashflows_df: pd.DataFrame) -> list:
-    parsed = []
-    for _, row in cashflows_df.iterrows():
-        try:
-            d = datetime.strptime(str(row["date"]).strip(), "%d/%m/%Y").date()
-        except ValueError:
-            continue
-        try:
-            amt = float(row["value"])
-        except (TypeError, ValueError):
-            continue
-        amt = -amt if str(row["type"]).strip().upper() == "D" else amt
-        parsed.append((d, amt))
-    return parsed
-
-
-_cf_parsed = _parsed_cashflows(cashflows)
-
-# XIRR tổng: toàn bộ D/W (holdings_history.csv) + 1 dòng cuối = E1 hiện tại (dương), ngày mới nhất
-_latest_idx  = df_pr.index[0]
-_latest_date = df_pr.loc[_latest_idx, "date"].date()
-_latest_e1   = float(df_pr.loc[_latest_idx, "E1"])
-_cfs_total   = _cf_parsed + [(_latest_date, _latest_e1)]
-
-def _xirr_if_long_enough(cfs: list):
-    """XIRR là lãi suất QUY NĂM: danh mục chỉ tồn tại vài ngày thì kết quả (vd -18%/năm cho
-    3 ngày) không có ý nghĩa -> None khi khoảng cách dòng tiền đầu-cuối < MIN_XIRR_DAYS."""
-    if len(cfs) < 2:
-        return None
-    span = (max(d for d, _ in cfs) - min(d for d, _ in cfs)).days
-    if span < MIN_XIRR_DAYS:
-        return None
-    try:
-        return xirr(cfs)
-    except Exception:
-        return None
-
-
-xirr_total = _xirr_if_long_enough(_cfs_total)
-
-# Lợi nhuận tổng (giá trị tuyệt đối, VNĐ) = E1 hiện tại - vốn ròng đã bỏ vào.
-# Vì amt trong _cf_parsed đã mang dấu chuẩn (D = âm, W = dương, giống góc nhìn
-# NĐT), tổng toàn bộ dòng tiền trong _cfs_total (kể cả E1 cuối) chính là lợi
-# nhuận: E1 + sum(D âm) + sum(W dương) = E1 - (tổng D) + (tổng W).
-profit_total = sum(amt for _, amt in _cfs_total)
-
-# XIRR theo năm: E0 đầu năm (âm, giá trị E1 tại ngày giao dịch đầu tiên của năm) +
-# D/W phát sinh trong năm (nguyên dấu, không double-count với E0/E1 vì đó chỉ là
-# mốc định giá) + E1 cuối năm (dương, giá trị E1 tại ngày giao dịch cuối năm).
-df_pr["XIRR_Year"]   = np.nan
-df_pr["ProfitYear"]  = np.nan
-for year, idx in df_pr.groupby("Year_tmp").groups.items():
-    idx = sorted(idx)
-    start_idx, end_idx = idx[-1], idx[0]  # df_pr giảm dần theo ngày: idx[-1]=sớm nhất, idx[0]=muộn nhất trong năm
-    # Vốn đầu kỳ = E1 của phiên CUỐI năm trước (= E0 của phiên đầu năm), không phải E1 của phiên
-    # đầu năm (E1 đó đã gồm dòng tiền D/W của chính phiên đầu năm -> bị tính 2 lần).
-    _prev_idx = start_idx + 1                  # df_pr giảm dần: dòng kế tiếp = phiên trước đó
-    if _prev_idx in df_pr.index:
-        e0_date  = df_pr.loc[_prev_idx, "date"].date()
-        e0_value = float(df_pr.loc[_prev_idx, "E1"])
-    else:
-        e0_date, e0_value = df_pr.loc[start_idx, "date"].date(), 0.0
-    e1_date  = df_pr.loc[end_idx, "date"].date()
-    e1_value = float(df_pr.loc[end_idx, "E1"])
-
-    year_cfs = [(d, amt) for d, amt in _cf_parsed if d.year == year]
-    # Năm đầu tiên: vốn ban đầu đã nằm trong D của ngày đầu, không cộng thêm E0 (tránh tính 2 lần)
-    start_cf = [] if year == df_pr["Year_tmp"].min() else [(e0_date, -e0_value)]
-    cfs = start_cf + year_cfs + [(e1_date, e1_value)]
-
-    xirr_year = _xirr_if_long_enough(cfs)
-    df_pr.loc[idx, "XIRR_Year"] = xirr_year
-
-    # Lợi nhuận trong năm (giá trị tuyệt đối, VNĐ) = E1 cuối năm - E0 đầu năm -
-    # cộng dồn cashflow phát sinh trong năm. Dùng đúng danh sách cfs ở trên
-    # (chỉ khác dấu E0 đã đảo âm để tính XIRR) nên tổng cfs = lợi nhuận năm.
-    df_pr.loc[idx, "ProfitYear"] = sum(amt for _, amt in cfs)
-
-
-# ── 7d. GIÁ VỐN TRUNG BÌNH DO DNSE TÍNH SẴN (data/dnse/positions.csv) ───────
-# Nguồn duy nhất cho giá vốn: cột "Giá vốn trung bình" của DNSE. Trả về {mã: giá vốn TB}.
-# Mã không có (hoặc ô trống/0) thì giá vốn = None, giao diện hiện "—".
-def read_dnse_avg_cost(path: Path) -> dict:
-    if not path.exists():
-        return {}
-    pos = pd.read_csv(path, encoding="utf-8-sig")
-    if pos.empty or not {"vị thế", "Giá vốn trung bình"}.issubset(pos.columns):
-        return {}
-    avg = pd.to_numeric(pos["Giá vốn trung bình"], errors="coerce")
-    return {str(sym).strip(): float(v) for sym, v in zip(pos["vị thế"], avg) if pd.notna(v) and v > 0}
-
-
-# ── 7e. LỢI SUẤT TỪNG MÃ — CÙNG CÔNG THỨC DR CỦA TOÀN DANH MỤC ───────────────
-# DR_mã = (E1 + W - E0 - D - phí) / (E0 + D), tính riêng cho từng mã rồi nhân dồn:
-#   return_total = Π(1 + DR_mã) - 1 (toàn lịch sử), return_year = cùng cách trong năm mới nhất.
-# Dòng tiền từng mã lấy từ event_manual.csv (BUY -> D, SELL -> W, DIVIDEND -> W ròng sau thuế).
-# Quy ước: cổ phiếu thưởng / cổ tức bằng CP ghi tăng số lượng vào NGÀY KHÔNG HƯỞNG QUYỀN (cùng
-# ngày giá bị hạ), cổ tức tiền coi như rút về ngay ngày đó, đã trừ thuế -> giá hạ được bù đúng
-# phiên, không còn cú lỗ giả. Ngày ghi nhận do phía DNSE (event_manual.py) quyết định.
-# Phí lưu ký: DNSE chỉ báo theo TÀI KHOẢN (depositFeeAmount), không có theo mã -> chia cho từng
-# mã theo (số cổ phiếu × số ngày giữ) trong kỳ tính phí, rồi tính vào phiên cuối mã còn được giữ.
-_EV_BUY, _EV_SELL, _EV_DIV, _EV_SPLIT = "BUY", "SELL", "DIVIDEND", "SPLIT"
-MAX_DAILY_MOVE = 0.10    # HOSE biên độ ±7%: giảm mạnh hơn mức này mà không có SPLIT/DIVIDEND cùng ngày -> cảnh báo
-
-
-def load_symbol_cashflows(path: Path, codes: list):
-    """Trả về (flows, fees, qty_events):
-       flows[mã][phiên] = [D, W];  fees = [(ngày, số tiền)] phí lưu ký toàn tài khoản;
-       qty_events[mã] = {phiên có SPLIT hoặc DIVIDEND}. (None, None, None) nếu không có file."""
-    if not path.exists():
-        return None, None, None
-    ev = pd.read_csv(path, encoding="utf-8-sig")
-    ev.columns = [str(c).strip() for c in ev.columns]
-    need = {"date", "object", "event", "quantity", "deposit", "withdraw"}
-    if not need <= set(ev.columns):
-        print("⚠️  event_manual.csv thiếu cột — bỏ qua tính lợi suất từng mã theo dòng tiền.")
-        return None, None, None
-    ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip().str[:10], errors="coerce")
-    for c in ("quantity", "deposit", "withdraw"):
-        ev[c] = pd.to_numeric(ev[c], errors="coerce").fillna(0.0)
-    flows = {c: {} for c in codes}
-    qty_events = {c: set() for c in codes}
-    fees = []
-    for _, r in ev.iterrows():
-        if pd.isna(r["date"]):
-            continue
-        obj = str(r["object"]).strip()
-        evt = str(r["event"]).strip().upper()
-        if obj.upper() == "FEE":
-            if r["deposit"]:
-                fees.append((r["date"], float(r["deposit"])))
-            continue
-        if obj not in flows:
-            continue
-        day = next_trading_day(r["date"])
-        if day is None:
-            continue
-        slot = flows[obj].setdefault(day, [0.0, 0.0])
-        if evt == _EV_BUY:
-            slot[0] += float(r["deposit"])
-        elif evt == _EV_SELL:
-            slot[1] += -float(r["withdraw"])
-        elif evt == _EV_DIV:
-            slot[1] += float(r["deposit"])
-            qty_events[obj].add(day)
-        elif evt == _EV_SPLIT:
-            qty_events[obj].add(day)
-    return flows, fees, qty_events
-
-
-def allocate_custody_fees(fees: list, hold_hist: pd.DataFrame, codes: list, sessions) -> dict:
-    """Chia phí lưu ký (theo tài khoản) cho từng mã: trọng số = Σ (số cổ phiếu × ngày) trong kỳ
-    tính phí (từ lần trả trước, hoặc đầu lịch sử, đến ngày trả). Phí của mã được tính vào phiên
-    cuối cùng trong kỳ mà mã còn được giữ. Trả về {mã: {phiên: số tiền}}."""
-    out = {c: {} for c in codes}
-    if not fees:
-        return out
-    hh = hold_hist.set_index("date")[codes].sort_index()
-    sessions = pd.DatetimeIndex(sorted(sessions))
-    prev_end = hh.index.min() - pd.Timedelta(days=1)
-    for pay_day, amount in sorted(fees):
-        days = pd.date_range(prev_end + pd.Timedelta(days=1), pay_day, freq="D")
-        if len(days) == 0:
-            continue
-        q = hh.reindex(hh.index.union(days)).ffill().fillna(0.0).reindex(days)
-        w = q.sum()                                   # cổ phiếu-ngày của từng mã
-        if w.sum() <= 0:
-            print(f"ℹ️  Phí lưu ký {amount:,.0f} đ ngày {pay_day:%d/%m/%Y}: không có cổ phiếu nào trong kỳ tính phí, không chia được cho mã nào.")
-            prev_end = pay_day
-            continue
-        for c in codes:
-            if w[c] <= 0:
-                continue
-            held = q.index[q[c] > 0]
-            ses = sessions[(sessions >= held.min()) & (sessions <= max(held.max(), pay_day))]
-            ses = [s for s in ses if q[c].asof(s) > 0] if len(ses) else []
-            if not ses:
-                continue
-            tgt = ses[-1]
-            out[c][tgt] = out[c].get(tgt, 0.0) + amount * float(w[c] / w.sum())
-        prev_end = pay_day
-    return out
-
-
-def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list) -> dict:
-    """{mã: {"year": r | None, "total": r | None}} — Π(1+DR_mã) bằng công thức DR toàn danh mục."""
-    flows, fees, qty_events = load_symbol_cashflows(DNSE_EVENTS_FILE, codes)
-    if flows is None:
-        return {}
-    asc = df_pr.sort_values("date").reset_index()
-    idx = asc["index"]
-    dates = asc["date"]
-    year_last = int(dates.dt.year.max())
-    fee_alloc = allocate_custody_fees(fees, holdings_hist, codes, dates)
-    opening = globals().get("_opening_qty")           # SL có sẵn từ trước ngày đầu (nếu có)
-    out, tot_check = {}, {"D": 0.0, "W": 0.0, "fee": 0.0}
-    net_by_day = pd.Series(0.0, index=dates)           # Σ (D - W) theo ngày của mọi mã — để so với phía danh mục
-    for c in codes:
-        qty = holdings.loc[idx, c].astype(float).to_numpy()
-        px = df_pr.loc[idx, c].astype(float).to_numpy()
-        e1 = pd.Series(px * qty, index=dates)
-        e0 = e1.shift(1).fillna(0.0)
-        d = pd.Series(0.0, index=dates)
-        w = pd.Series(0.0, index=dates)
-        for day, (dv, wv) in flows[c].items():
-            if day in d.index:
-                d[day] += dv
-                w[day] += wv
-        if opening is not None and c in opening.index and opening[c] > 0:
-            d.iloc[0] += float(opening[c]) * float(px[0])      # vốn có sẵn: coi là nạp ở phiên đầu
-        fee = pd.Series(0.0, index=dates)
-        for day, v in fee_alloc[c].items():
-            if day in fee.index:
-                fee[day] += v
-        base = e0 + d
-        dr = ((e1 + w - base - fee) / base.where(base > 0)).fillna(0.0)
-        dr[(base <= 0)] = 0.0
-        # Cảnh báo: giá rơi mạnh khi đang giữ mà không có SPLIT/DIVIDEND cùng phiên -> ngày không hưởng quyền chưa khớp
-        prev_px = pd.Series(px, index=dates).shift(1)
-        prev_qty = pd.Series(qty, index=dates).shift(1)
-        move = (pd.Series(px, index=dates) / prev_px - 1)
-        for day in move.index[(move < -MAX_DAILY_MOVE) & (prev_qty > 0) & prev_px.notna()]:
-            if day not in qty_events[c]:
-                print(f"⚠️  {c}: giá giảm {move[day]:.1%} ngày {day:%d/%m/%Y} (> biên độ) nhưng không có "
-                      f"cổ phiếu thưởng/cổ tức ghi cùng ngày — kiểm tra ngày không hưởng quyền trong event_manual.csv.")
-        tot_check["D"] += float(d.sum()); tot_check["W"] += float(w.sum()); tot_check["fee"] += float(fee.sum())
-        net_by_day += (d - w)
-        cum = (1 + dr).cumprod()
-        total = float(cum.iloc[-1] - 1) if (base > 0).any() else None
-        in_year = (dates.dt.year == year_last).to_numpy()
-        year_r = float((1 + dr[in_year]).prod() - 1) if (base[in_year] > 0).any() else None
-        out[c] = {"year": year_r, "total": total}
-    # Đối chiếu dòng tiền từng mã với D/W toàn danh mục (đã bỏ phí).
-    # Phía danh mục bù trừ (net) D - W theo từng ngày (mua và bán cùng ngày chỉ còn phần chênh), còn
-    # phía từng mã thì D, W giữ riêng. So tổng D và tổng W thô sẽ luôn lệch khi có mua + bán cùng ngày
-    # -> cảnh báo giả. Vì vậy so sánh D - W đã bù trừ theo từng ngày ở cả hai phía.
-    port_net = pd.Series({day: float(dv) - float(wv) for day, (dv, wv) in _dw_trade.items()}, dtype=float)
-    diff = net_by_day.sub(port_net, fill_value=0.0)
-    bad_days = diff[diff.abs() > 1]
-    if not bad_days.empty:
-        _all_d = float(sum(v[0] for v in _dw_trade.values()))
-        _all_w = float(sum(v[1] for v in _dw_trade.values()))
-        _ex = ", ".join(f"{day:%d/%m/%Y}: {v:+,.0f}" for day, v in bad_days.head(3).items())
-        print(f"⚠️  Dòng tiền ròng (D-W) cộng theo mã lệch toàn danh mục ở {len(bad_days)} ngày ({_ex}"
-              f"{', …' if len(bad_days) > 3 else ''}); tổng toàn danh mục đã bỏ phí: D={_all_d:,.0f}, W={_all_w:,.0f}"
-              f" — kiểm tra event_manual.csv vs holdings_history.csv.")
-    return out
-
-
-# ── 7f. ALLOCATION + POSITION CONTRIBUTION (mục 4) — chỉ tính ngày mới nhất ──
-def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list, symbol_returns: dict = None) -> dict:
-    symbol_returns = symbol_returns or {}
-    if df_pr.empty:
-        return {"as_of_date": None, "items": []}
-
-    latest_idx  = df_pr.index[0]  # df_pr sắp xếp giảm dần theo ngày → dòng đầu = mới nhất
-    latest_date = df_pr.loc[latest_idx, "date"]
-    year        = latest_date.year
-
-    year_rows = df_pr[df_pr["Year_tmp"] == year]
-    year_start_idx = year_rows["date"].idxmin() if not year_rows.empty else None
-
-    def price_on(symbol, dt):
-        """Giá đóng cửa của `symbol` đúng ngày `dt` (khớp theo price_history)."""
-        if dt is None or pd.isna(dt):
-            return None
-        rows = df_pr.loc[df_pr["date"] == dt, symbol]
-        if rows.empty:
-            return None
-        v = rows.iloc[0]
-        return float(v) if pd.notna(v) else None
-
-    def first_held_date(sym, only_year=None):
-        """Ngày đầu tiên (trong lịch sử, hoặc trong năm only_year) mà mã được nắm giữ (qty > 0)."""
-        mask = holdings[sym] > 0
-        if only_year is not None:
-            mask &= df_pr["Year_tmp"] == only_year
-        dts = df_pr.loc[mask, "date"]
-        return dts.min() if not dts.empty else None
-
-    # Giá vốn trung bình do DNSE tính sẵn (positions.csv)
-    dnse_avg = read_dnse_avg_cost(DNSE_POSITIONS_FILE)
-
-    # Bước 1: qty/giá/giá trị từng mã đang có qty > 0 tại ngày mới nhất
-    raw_positions = []
-    total_value = 0.0
-    for sym in codes:
-        qty = float(holdings.loc[latest_idx, sym])
-        if qty <= 0:
-            continue
-        price = float(df_pr.loc[latest_idx, sym])
-        value = qty * price
-        total_value += value
-        raw_positions.append({"symbol": sym, "qty": qty, "price": price, "value": value})
-
-    # Bước 2: weight + return_year/return_total + contribution
-    items = []
-    for p in raw_positions:
-        sym, qty, price, value = p["symbol"], p["qty"], p["price"], p["value"]
-        weight = value / total_value if total_value else None
-
-        # return_year / return_total: nhân dồn DR riêng của mã (cùng công thức DR toàn danh mục,
-        # dòng tiền từng mã từ event_manual.csv, đã gồm cổ tức ròng thuế + phí lưu ký chia theo mã).
-        # Không có event_manual.csv thì để trống (hiện "—") thay vì tính sai theo giá thô.
-        sr = symbol_returns.get(sym, {})
-        return_year  = sr.get("year")
-        return_total = sr.get("total")
-
-        # Giá vốn: lấy nguyên từ positions.csv của DNSE; thiếu thì để trống (None).
-        avg_cost = dnse_avg.get(sym)
-        cost = avg_cost * qty if avg_cost is not None else None
-        pnl = value - cost if cost is not None else None
-        pnl_pct = pnl / cost if (cost and pnl is not None) else None
-
-        contribution_year  = weight * return_year  if (weight is not None and return_year  is not None) else None
-        contribution_total = weight * return_total if (weight is not None and return_total is not None) else None
-
-        items.append({
-            "symbol": sym,
-            "sector": SECTOR_MAP.get(sym, SECTOR_DEFAULT),
-            "qty":    safe_num(qty),
-            "price":  safe_num(price),
-            "value":  safe_num(value),
-            "weight": safe_num(weight),
-            "return_year":        safe_num(return_year),
-            "return_total":       safe_num(return_total),
-            "avg_cost":           safe_num(avg_cost),
-            "cost":               safe_num(cost),
-            "pnl":                safe_num(pnl),
-            "pnl_pct":            safe_num(pnl_pct),
-            "contribution_year":  safe_num(contribution_year),
-            "contribution_total": safe_num(contribution_total),
-        })
-
-    return {"as_of_date": latest_date.strftime("%Y-%m-%d"), "items": items}
-
-
-symbol_returns = compute_symbol_returns(df_pr, holdings, stock_codes)
-positions_data = compute_positions(df_pr, holdings, stock_codes, symbol_returns)
+transaction_events = build_transaction_events(holdings_hist, stock_codes, dw_trade, trading_days)
+
+
+# ── 7. CHỈ SỐ HIỆU SUẤT (thứ tự gọi = thứ tự cột trong portfolio_history.csv) ─
+BASE_DATE = add_returns(df_pr, holdings, stock_codes, _pw, fee_by_session)
+add_sharpe_drawdown(df_pr)
+risk_total = add_risk_metrics(df_pr)
+xirr_total, profit_total = add_xirr(df_pr, cashflows)
+
+symbol_returns = compute_symbol_returns(
+    df_pr, holdings, stock_codes,
+    symbol_cashflows=load_symbol_cashflows(DNSE_EVENTS_FILE, stock_codes, trading_days),
+    holdings_hist=holdings_hist, dw_trade=dw_trade, opening_qty=opening_qty)
+positions_data = compute_positions(
+    df_pr, holdings, stock_codes, symbol_returns,
+    dnse_avg=read_dnse_avg_cost(DNSE_POSITIONS_FILE), sector_map=SECTOR_MAP, sector_default=SECTOR_DEFAULT)
 
 
 # ── 8. XUẤT portfolio_history.csv (toàn bộ dữ liệu đã tính) ─────────────────
@@ -1084,156 +363,9 @@ df_save.to_csv(PORTFOLIO_HISTORY_FILE, index=False)
 print(f"✅ Đã lưu: {PORTFOLIO_HISTORY_FILE}")
 
 
-# ── 9. THỐNG KÊ THÁNG / NĂM ──────────────────────────────────────────────────
-df_pr["date"] = pd.to_datetime(df_pr["date"], format="%d/%m/%Y")
-
-df_pr["MonthYear"] = df_pr["date"].dt.to_period("M")
-df_pr["MR"] = df_pr.groupby("MonthYear")["DR+1"].transform(lambda s: s.cumprod().iloc[-1] - 1)
-
-df_pr["Year"] = df_pr["date"].dt.year
-df_pr["YR(VNI)"] = df_pr.groupby("Year")["DR+1(VNI)"].transform(lambda s: s.cumprod().iloc[-1] - 1)
-
-df_pr["date"] = df_pr["date"].dt.strftime("%d/%m/%Y")
-
-
-# ── 10. XUẤT MyPortfolio.xlsx ─────────────────────────────────────────────────
-# Thứ tự cột cố định theo yêu cầu — "Sharpe ratio" và "Max drawdown" (dạng công
-# thức Excel) được chèn thêm ở bước 11a ngay sau khi ghi file này, nên ở đây
-# chỉ cần các cột số liệu gốc, không lấy 2 cột Sharpe/MaxDrawdown dạng số
-# (chỉ dùng riêng cho JSON dashboard).
-EXPORT_COLUMNS = [
-    "date", *stock_codes, "VNINDEX",
-    "E1", "W", "E0", "D", "DR", "DR(VNI)", "CR", "MR", "YR", "YR(VNI)",
-]
-df_export = df_pr[[c for c in EXPORT_COLUMNS if c in df_pr.columns]].copy()
-df_export.to_excel(OUTPUT_FILE, index=False)
-
-
-# ── 11. ĐỊNH DẠNG OPENPYXL ───────────────────────────────────────────────────
-wb = load_workbook(OUTPUT_FILE)
-ws = wb["Sheet1"]
-
-
-def header_map(sheet) -> dict:
-    return {str(c.value).strip(): c.column for c in sheet[1] if c.value}
-
-
-hm = header_map(ws)
-
-
-def merge_runs(sheet, letter: str, keys: pd.Series, values: dict = None):
-    """Gộp ô theo từng CỤM HÀNG LIÊN TIẾP có cùng khóa (không gộp theo giá trị, vì hai nhóm
-    cùng giá trị nhưng không liền kề sẽ bị gộp chồng lên các hàng ở giữa và xoá dữ liệu).
-    values: {khóa: giá trị} ghi vào ô đầu của cụm (None = giữ nguyên giá trị đã ghi từ DataFrame)."""
-    keys = keys.reset_index(drop=True)
-    start = 0
-    for i in range(1, len(keys) + 1):
-        if i == len(keys) or keys.iloc[i] != keys.iloc[start]:
-            r1, r2 = start + 2, i + 1
-            if r2 > r1:
-                sheet.merge_cells(f"{letter}{r1}:{letter}{r2}")
-            if values is not None:
-                v = values.get(keys.iloc[start])
-                sheet[f"{letter}{r1}"] = None if (v is None or pd.isna(v)) else float(v)
-            start = i
-
-
-_month_key = df_pr["MonthYear"].astype(str)
-_year_key  = df_pr["Year"]
-merge_runs(ws, get_column_letter(hm["MR"]),      _month_key)
-merge_runs(ws, get_column_letter(hm["YR"]),      _year_key)
-merge_runs(ws, get_column_letter(hm["YR(VNI)"]), _year_key)
-
-yr_vni_idx = hm.get("YR(VNI)")
-if yr_vni_idx:
-    # Sharpe & Max drawdown: ghi đúng các số đã tính ở bước 7 (cùng số với dashboard/JSON),
-    # thay cho công thức Excel cũ (dùng YR chưa quy năm, gồm cả ngày trống, và lấy dư 1 hàng).
-    _by_year = df_pr.groupby("Year")[["Sharpe", "MaxDrawdown"]].first()
-    sharpe_letter = get_column_letter(yr_vni_idx + 1)
-    dd_letter     = get_column_letter(yr_vni_idx + 2)
-    ws[f"{sharpe_letter}1"] = "Sharpe ratio"
-    ws[f"{dd_letter}1"]     = "Max drawdown"
-    merge_runs(ws, sharpe_letter, _year_key, _by_year["Sharpe"].to_dict())
-    merge_runs(ws, dd_letter,     _year_key, _by_year["MaxDrawdown"].to_dict())
-
-
-hm = header_map(ws)
-
-date_style = NamedStyle(name="date_fmt", number_format="DD-MM-YYYY")
-int_acc    = NamedStyle(name="int_acc",  number_format='_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)')
-pct_style  = NamedStyle(name="pct_2",    number_format="0.00%")
-
-
-def apply_style_to_cols(sheet, col_names, style, hm):
-    for name in col_names:
-        ci = hm.get(name)
-        if ci:
-            for row in sheet.iter_rows(min_row=2, min_col=ci, max_col=ci):
-                for cell in row:
-                    cell.style = style
-
-
-date_col = hm.get("date")
-if date_col:
-    for row in ws.iter_rows(min_row=2, min_col=date_col, max_col=date_col):
-        for cell in row:
-            cell.style = date_style
-
-apply_style_to_cols(ws, [*stock_codes, "VNINDEX", "E1", "W", "E0", "D"], int_acc, hm)
-apply_style_to_cols(ws, ["DR", "DR(VNI)", "CR", "MR", "YR", "YR(VNI)", "Max drawdown"], pct_style, hm)
-
-sharpe_ci = hm.get("Sharpe ratio") or (yr_vni_idx + 1 if yr_vni_idx else None)
-if sharpe_ci:
-    for row in ws.iter_rows(min_row=1, min_col=sharpe_ci, max_col=sharpe_ci):
-        for cell in row:
-            cell.number_format = "0.00"
-
-thin = Border(left=Side(style="thin"), right=Side(style="thin"),
-              top=Side(style="thin"),  bottom=Side(style="thin"))
-for row in ws.iter_rows(min_row=1, max_row=ws.max_row, min_col=1, max_col=ws.max_column):
-    for cell in row:
-        if cell.value is not None:
-            cell.border = thin
-
-COLOR_MAP = {
-    "date": "C0FFC0",
-    **{c: ("C0FFC0" if i % 2 == 0 else "CCFFFF") for i, c in enumerate(stock_codes)},
-    "VNINDEX": "FFA500",
-    "E1": "4F81BD", "W": "4F81BD", "E0": "4F81BD", "D": "4F81BD",
-    "DR": "8E7CC3", "DR(VNI)": "8E7CC3", "CR": "8E7CC3", "MR": "8E7CC3",
-    "YR": "8E7CC3", "YR(VNI)": "8E7CC3", "Sharpe ratio": "8E7CC3", "Max drawdown": "8E7CC3",
-}
-
-hm = header_map(ws)
-for col_name, hex_color in COLOR_MAP.items():
-    ci = hm.get(col_name)
-    if ci:
-        fill = PatternFill(start_color=hex_color, end_color=hex_color, fill_type="solid")
-        for row in ws.iter_rows(min_row=1, min_col=ci, max_col=ci):
-            for cell in row:
-                cell.fill = fill
-
-src = ws["A1"]
-for col in range(2, ws.max_column + 1):
-    tgt = ws.cell(row=1, column=col)
-    tgt.font      = copy(src.font)
-    tgt.alignment = copy(src.alignment)
-
-COLUMN_WIDTHS = {
-    "date": 10.6,
-    **{c: 8.6 for c in stock_codes},
-    "VNINDEX": 8.8, "E1": 11.0, "W": 11.0, "E0": 11.0, "D": 11.0,
-    "DR": 8.1, "DR(VNI)": 8.1, "CR": 8.1, "MR": 8.1,
-    "YR": 8.1, "YR(VNI)": 8.1, "Sharpe ratio": 11.2, "Max drawdown": 14.2,
-}
-hm = header_map(ws)
-for name, width in COLUMN_WIDTHS.items():
-    ci = hm.get(name)
-    if ci:
-        ws.column_dimensions[get_column_letter(ci)].width = width
-
-wb.save(OUTPUT_FILE)
-print(f"✅ Đã lưu: {OUTPUT_FILE}")
+# ── 9. THỐNG KÊ THÁNG / NĂM + XUẤT MyPortfolio.xlsx ─────────────────────────
+add_period_returns(df_pr)
+export_excel(df_pr, stock_codes, OUTPUT_FILE)
 
 
 # ── 12. XUẤT JSON CHO WEB DASHBOARD ──────────────────────────────────────────

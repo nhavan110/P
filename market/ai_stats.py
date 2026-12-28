@@ -25,21 +25,23 @@ import bisect
 import fnmatch
 import json
 import math
-import os
 import statistics
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from shared.common import VN_TZ, write_json_atomic as _write_json  # noqa: E402
+
 MARKET_DIR = ROOT / "data" / "market"
 FRED_FILE = MARKET_DIR / "fred.json"
 WICHART_FILE = MARKET_DIR / "wichart.json"
 WKEYS_FILE = ROOT / "market" / "wichart_keys.json"
 STATS_FILE = MARKET_DIR / "ai_stats.json"
 DERIVED_FILE = MARKET_DIR / "derived.json"
-VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 # ───────────────────────── Hằng số (chỉnh ngưỡng ở đây) ─────────────────────────
 WINDOW_YEARS = 5                    # cửa sổ tính pctile/min/max
@@ -640,13 +642,6 @@ def estimate_tokens(text):
 
 
 # ───────────────────────── I/O ─────────────────────────
-
-def _write_json(path, obj):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    os.replace(tmp, path)
-
 
 def _read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))

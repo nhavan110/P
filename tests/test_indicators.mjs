@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-// Trích trực tiếp 4 hàm chỉ báo từ index.html để kiểm tra đúng mã chạy trên trình duyệt
-const html = fs.readFileSync(new URL('../assets/js/market.js', import.meta.url), 'utf8');
-const match = html.match(/\/\/ ── Công thức chỉ báo kỹ thuật thuần JS ──([\s\S]*?)async function mktSyncWatchlist/);
-assert.ok(match, 'Không tìm thấy khối hàm chỉ báo trong index.html');
+// Nạp trực tiếp assets/js/chart/indicators.js để kiểm tra đúng mã chạy trên trình duyệt
+const src = fs.readFileSync(new URL('../assets/js/chart/indicators.js', import.meta.url), 'utf8');
 
-const fn = new Function(`${match[1]}; return { calcSMA, calcEMA, calcRSIWilder, calcMACD };`);
+const fn = new Function(`${src}; return { calcSMA, calcEMA, calcRSIWilder, calcMACD };`);
 const { calcSMA, calcEMA, calcRSIWilder, calcMACD } = fn();
 
 // 1. Test SMA(3) trên [10, 20, 30, 40, 50]

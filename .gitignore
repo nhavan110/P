@@ -1,0 +1,15 @@
+# Build / runtime artifacts
+_site/
+crawl/_out/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Cloudflare Worker local secrets & state
+worker/.dev.vars
+worker/.wrangler/
+node_modules/
+
+# Lưu ý: KHÔNG ignore data/ vì repo lưu dữ liệu và cache phục vụ GitHub Actions & GitHub Pages.

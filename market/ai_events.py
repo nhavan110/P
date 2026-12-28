@@ -9,8 +9,9 @@ import hashlib, json, sys
 from datetime import date, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "crawl"))
-sys.path.insert(0, str(ROOT / "market"))
+for _p in (ROOT, ROOT / "crawl", ROOT / "market"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 import stock_store as ss
 import article_text
 import web_search
@@ -103,7 +104,7 @@ Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"verdicts": {
 
 
 def make_router():
-    import gemini_router as G
+    from shared import gemini_router as G
     return G.GeminiRouter(G.MODEL_CHAIN, G.MODEL_LIMITS, ROOT / "data" / "news" / "gemini_usage.json")
 
 
@@ -169,7 +170,7 @@ def main():
         apply()
         return
     try:
-        import gemini_router as G
+        from shared import gemini_router as G
         if not G.api_key():
             print("[ai_events] chưa có GEMINI_API_KEY — giữ phán quyết cũ")
             return

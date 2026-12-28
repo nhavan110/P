@@ -8,18 +8,23 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 
-from market_store import (FRED_LOOKBACK_DAYS, fred_window_start, merge_basket_history, merge_fred_points,
-                          merge_wichart_points, wichart_points)
-
 ROOT = Path(__file__).resolve().parent.parent
+for _p in (ROOT, ROOT / "market"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from market_store import (FRED_LOOKBACK_DAYS, fred_window_start, merge_basket_history, merge_fred_points,  # noqa: E402
+                          merge_wichart_points, wichart_points)
+from shared.common import VN_TZ, read_json, write_json_atomic as _write_json  # noqa: E402
+
 OUT_DIR = ROOT / "data" / "market"
-VN_TZ = timezone(timedelta(hours=7))
 
 SSI_HEADERS = {
     "Origin": "https://iboard.ssi.com.vn/",
@@ -109,19 +114,9 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _write_json(path: Path, data: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(path)
-
-
 def _read_json(path: Path) -> dict | None:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else None
-    except Exception:  # noqa: BLE001
-        return None
+    data = read_json(path)
+    return data if isinstance(data, dict) else None
 
 
 def fetch_baskets() -> dict:
