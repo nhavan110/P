@@ -118,8 +118,14 @@ assert valid_pub((2025, 4), "2026-03-01", "2026-02-01") is None            # tư
 assert valid_pub((2025, 1), None, "2026-01-01") is None and valid_pub((2025, 1), "abc", "2026-01-01") is None
 fresh = [dict(y=2025, q=q, pub=p, **base) for q, p in ((1, "2025-04-20T00:00:00"), (2, "2025-07-25"), (3, None), (4, "2026-02-10"))]
 fin, i = merge_fin([], fresh, "2026-03-01")
-assert [(r["seen"], r["src"]) for r in fin] == [("2025-04-20", "source"), ("2025-07-25", "source"), ("2025-11-14", "estimated"), ("2026-02-10", "source")], fin
+assert [(r["seen"], r["src"]) for r in fin] == [("2025-04-20", "source"), ("2025-07-25", "source"), ("2025-11-14", "estimated"), ("2026-01-30", "estimated")], fin
 assert "pub" not in fin[0]
+# dữ liệu đã lưu có src = 'source' nhưng muộn hơn hạn quý (vd Q2 soát xét 22/08) được tự cắt về cuối quý + 30 ngày (30/07) và đánh dấu estimated; nhập tay vẫn thắng
+late_saved = [dict(y=2026, q=2, end="2026-06-30", seen="2026-08-22", src="source", **base)]
+fixed_late, _ = merge_fin(late_saved, [], "2026-12-01")
+assert [(r["seen"], r["src"]) for r in fixed_late] == [("2026-07-30", "estimated")], fixed_late
+manual_late, _ = merge_fin(late_saved, [], "2026-12-01", overrides={(2026, 2): "2026-08-15"})
+assert [(r["seen"], r["src"]) for r in manual_late] == [("2026-08-15", "manual")], manual_late
 # dữ liệu đã lưu ở dạng ước lượng được nâng lên ngày công bố thật; quý 3 vẫn ước lượng; bản sửa đổi sau đó không bị kéo về trước ngày công bố
 old_est, _ = merge_fin([], [dict(y=2025, q=q, **base) for q in (1, 2, 3, 4)], "2026-03-01")
 old_est, _ = merge_fin(old_est, [dict(y=2025, q=1, **{**base, "np": 90})], "2025-12-01")        # bản sửa Q1 thấy ngày 2025-12-01

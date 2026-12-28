@@ -137,7 +137,7 @@ try:
           fs.parse_event(item(2, "FPT", "ISS", eventTitleVi="Cổ phiếu thưởng", exerciseRatio=0.1, exrightDate="2026-09-21T00:00:00", valuePerShare=None))]
     r = fs.process("FPT", "2026-12-15", {}, ev)
     new = json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))
-    assert new["px"] == old["px"] and new["fin"] == old["fin"]
+    assert new["px"] == old["px"] and [{k: v for k, v in x.items() if k not in ("seen", "src")} for x in new["fin"]] == [{k: v for k, v in x.items() if k not in ("seen", "src")} for x in old["fin"]]
     assert [e["id"] for e in new["ev"]] == ["id2", "id1"] and r["ev"] == {"added": 2, "changed": 0} and r["ev_src"] == "nguồn"
     assert new["meta"]["ev_status"] == "source" and new["meta"]["ev_check"]["checked"] >= 1 and r["ev_check"] == new["meta"]["ev_check"]
     i = new["px"]["d"].index("2026-11-27")

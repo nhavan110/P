@@ -34,6 +34,7 @@ from datetime import date, datetime, timedelta
 
 REPORT_LAG_DAYS = 45          # CHỈ dùng khi nguồn không có ngày công bố hợp lệ (publicDate): cuối quý + 45 ngày, ghi src = 'estimated'
 PUB_MAX_LAG_DAYS = 200        # publicDate của Vietcap hợp lệ nếu nằm trong [cuối quý, cuối quý + 200 ngày] và không ở tương lai (nguồn có thể cập nhật lại khi sửa BCTC)
+QUARTER_DEADLINE_DAYS = 30    # hạn công bố BCTC quý hợp nhất (TT 96/2020/TT-BTC); publicDate của Vietcap ở Q2/Q4 thường là ngày bản soát xét/kiểm toán (45–90 ngày)
 FIN_FIELDS = ("np", "npt", "eq", "mi", "cap", "rev", "pbt", "int", "da", "debt", "cash", "div")
 VAL_KEYS = ("pe", "pb", "ps", "eveb", "evs", "dy")
 PAR_VALUE = 10000
@@ -132,6 +133,16 @@ def valid_pub(key: tuple, pub: str | None, today: str) -> str | None:
     return pub if end <= pub <= min(add_days(end, PUB_MAX_LAG_DAYS), today) else None
 
 
+def _cap_pub(key: tuple, pub: str) -> tuple[str, str]:
+    """Giới hạn ngày công bố nguồn ở hạn BCTC quý (cuối quý + QUARTER_DEADLINE_DAYS).
+    Vietcap thường ghi ngày bản soát xét bán niên (Q2) / kiểm toán năm (Q4) vào publicDate thay vì ngày công bố quý đầu tiên;
+    nếu muộn hơn hạn → lấy mốc hạn và đánh dấu src = 'estimated'."""
+    deadline = add_days(quarter_end(*key), QUARTER_DEADLINE_DAYS)
+    if pub > deadline:
+        return deadline, "estimated"
+    return pub, "source"
+
+
 def _repair_zero_cap(fin: list[dict]) -> list[dict]:
     """Sửa dữ liệu đã lưu: phiên bản sau bị ghi vốn góp 0 đè lên số đúng → bù số cũ; nếu khi đó trùng hệt bản trước thì bỏ."""
     out, last = [], {}
@@ -152,10 +163,11 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
 
     Ngày bắt đầu áp dụng (`seen`) của LẦN CÔNG BỐ ĐẦU mỗi quý, theo thứ tự ưu tiên:
       1. overrides {(y,q): 'YYYY-MM-DD'} nhập tay                                      → src = 'manual'
-      2. `pub` trong bản ghi `fresh` (publicDate của Vietcap, qua valid_pub)            → src = 'source'
+      2. `pub` trong bản ghi `fresh` (publicDate của Vietcap, qua valid_pub & _cap_pub) → src = 'source' (hoặc 'estimated' nếu muộn hơn hạn quý)
       3. quý mới xuất hiện khi đã theo dõi: ngày bot thấy lần đầu (hôm nay)              → src = 'observed'
       4. quý có sẵn lúc bắt đầu theo dõi, nguồn không có ngày hợp lệ: cuối quý + 45 ngày → src = 'estimated'
     Quý đã lưu ở mức 3/4 mà nay nguồn có ngày hợp lệ thì được nâng lên mức 2 (không tính lại số liệu).
+    Dữ liệu đã lưu với src = 'source' nhưng muộn hơn hạn quý cũng được cắt về mốc hạn (src = 'estimated').
     Số liệu sửa đổi (khác phiên bản gần nhất) luôn thêm phiên bản mới với seen = hôm nay (src = 'observed').
     """
     overrides = overrides or {}
@@ -190,7 +202,7 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
             continue
         end = quarter_end(*key)
         if prev is None and pubs.get(key):
-            seen, src = pubs[key], "source"
+            seen, src = _cap_pub(key, pubs[key])
         elif bootstrap:
             seen, src = min(add_days(end, bootstrap_lag), today), "estimated"
         else:
@@ -200,18 +212,29 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
         out.append(row)
         latest[key] = row
         (info["revised"] if prev is not None else info["new_quarters"]).append(f"Q{key[1]}/{key[0]}")
-    # Nâng cấp ngày của lần công bố đầu đã lưu bằng ước lượng / ngày bot thấy → ngày công bố thật của nguồn
+    # Nâng cấp ngày của lần công bố đầu đã lưu bằng ước lượng / ngày bot thấy → ngày công bố thật của nguồn (giới hạn ở hạn quý)
     for key, pub in pubs.items():
         vers = sorted((r for r in out if (r["y"], r["q"]) == key), key=lambda r: r["seen"])
         if not pub or not vers or vers[0]["src"] in ("manual", "source"):
             continue
+        capped, src = _cap_pub(key, pub)
         first = vers[0]
-        if first["src"] == "observed" and pub >= first["seen"]:
+        if first["src"] == "estimated" and capped == first["seen"]:
+            continue
+        if first["src"] == "observed" and capped >= first["seen"]:
             continue                                   # ngày bot thấy đã sớm hơn/bằng ngày nguồn → giữ
-        first["seen"], first["src"] = pub, "source"
+        first["seen"], first["src"] = capped, src
         for r in vers[1:]:
-            r["seen"] = max(r["seen"], pub)
+            r["seen"] = max(r["seen"], capped)
         info["dated_from_source"].append(f"Q{key[1]}/{key[0]}")
+    # Sửa dữ liệu đã lưu có src = 'source' nhưng muộn hơn hạn quý (Q2 soát xét bán niên / Q4 kiểm toán năm)
+    for key in {(r["y"], r["q"]) for r in out}:
+        vers = sorted((r for r in out if (r["y"], r["q"]) == key), key=lambda r: r["seen"])
+        if not vers or vers[0]["src"] != "source":
+            continue
+        capped, src = _cap_pub(key, vers[0]["seen"])
+        if src == "estimated":
+            vers[0]["seen"], vers[0]["src"] = capped, src
     # Ngày công bố nhập tay áp cho LẦN CÔNG BỐ ĐẦU của quý (các bản sửa về sau không được sớm hơn ngày đó)
     for key, ds in overrides.items():
         vers = sorted((r for r in out if (r["y"], r["q"]) == key), key=lambda r: r["seen"])

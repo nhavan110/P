@@ -64,7 +64,7 @@ try:
     fs.fetch_fundamentals = bad_fund
     r = run(full=True)
     assert r["fin_mode"] == "fallback"
-    assert json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["fin"] == fin0
+    assert [{k: v for k, v in x.items() if k not in ("seen", "src")} for x in json.loads((tmp / "FPT.json").read_text(encoding="utf-8"))["fin"]] == [{k: v for k, v in x.items() if k not in ("seen", "src")} for x in fin0]
     # chưa có BCTC lưu mà tải lỗi → vẫn ném lỗi như trước
     (tmp / "FPT.json").unlink()
     try:
