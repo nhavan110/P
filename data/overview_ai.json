@@ -1,36 +1,47 @@
 {
- "generated_at": "2026-12-28T18:14+07:00",
+ "generated_at": "2026-12-29T11:00+07:00",
  "as_of_date": "2026-12-28",
  "model": "gemini-helium",
- "hash": "5bdd93d3d4806470",
+ "hash": "0ecafa747f94c02e",
+ "alerts": [
+  {
+   "tab": "macro",
+   "title": "LS liên ngân hàng 2 tuần tăng vọt bất thường",
+   "text": "Ngày 28/12/2026, lãi suất liên ngân hàng kỳ hạn 2 tuần vọt lên 9,20% (+3,73 điểm % trong 3 tháng, gấp 3,0 lần độ lệch chuẩn), cảnh báo thanh khoản hệ thống cần theo dõi ở tab Vĩ mô."
+  },
+  {
+   "tab": "news",
+   "title": "Mỹ tập kích Cuba, vàng lao dốc mạnh",
+   "text": "Bản tin 29/12/2026 ghi nhận Mỹ tiến hành tấn công chính xác vào Cuba khiến USD tăng giá và vàng rơi xuống dưới 3.600 USD/ounce, có thể gây tâm lý thận trọng cho thị trường chung."
+  }
+ ],
  "tone": "Ổn",
- "headline": "Danh mục đang đứng ngoài thị trường, tích lũy -0,16% (-634đ) và vượt VNINDEX 5,63 điểm %.",
- "summary": "Tính đến 28/12/2026, danh mục không nắm giữ cổ phiếu nào (giá trị 0đ) sau khi đã bán hết 100 cổ phiếu DL1 vào ngày 04/12. Nhờ đứng ngoài trong giai đoạn VNINDEX giảm sâu, mức lỗ tích lũy chỉ là -0,16% (-634đ) so với mức giảm -5,79% của thị trường chung. Tuy nhiên, lịch sử dữ liệu mới có 20 phiên nên chưa đủ cơ sở để đánh giá các chỉ số rủi ro dài hạn.",
+ "headline": "Danh mục lỗ nhẹ -0,16% (-634đ), đang toàn tiền mặt và tránh được nhịp giảm -5,79% của VNINDEX.",
+ "summary": "Từ 30/11/2026 đến 28/12/2026, danh mục ghi nhận mức lỗ -0,16% (-634đ), tích cực hơn mức giảm -5,79% của VNINDEX nhờ đứng ngoài thị trường từ sau ngày 04/12/2026. Hiện danh mục không nắm giữ cổ phiếu nào (giá trị 0đ), nên các biến động giảm mạnh của thị trường gần đây không ảnh hưởng đến tài sản. Do mới có 20 phiên dữ liệu, các chỉ số rủi ro và hiệu suất điều chỉnh theo rủi ro đều chưa đủ điều kiện để kết luận.",
  "points": [
   {
    "label": "Hiệu suất vs VNINDEX",
    "tone": "Tốt",
-   "text": "Danh mục lỗ nhẹ -0,16% từ đầu kỳ và trong năm 2026, vượt trội 5,63 điểm % so với VNINDEX (-5,79%). Trong các phiên gần đây, danh mục đi ngang 0,00% do không có cổ phiếu, tránh được nhịp giảm liên tiếp của thị trường từ 1648,63 điểm về 1556,94 điểm."
+   "text": "Từ đầu kỳ và trong năm 2026, danh mục giảm -0,16%, hơn VNINDEX (-5,79%) tới 5,63 điểm %. Trong các phiên gần đây, thị trường giảm sâu (riêng 24/12 giảm -2,15% và 28/12 giảm -1,03%) nhưng danh mục giữ mức 0,00% do không có vị thế."
   },
   {
    "label": "Rủi ro",
    "tone": "Ổn",
-   "text": "Max drawdown ghi nhận ở mức -2,59% vào phiên 01/12. Các chỉ số Sharpe, Beta, Alpha, Volatility, Correlation và XIRR đều là n/a do mới có 20 phiên dữ liệu, CHƯA ĐỦ DỮ LIỆU để kết luận về mức độ rủi ro."
+   "text": "Max drawdown ghi nhận ở mức -2,59% trong phiên 01/12/2026. Các chỉ số Sharpe, Beta, Alpha, Volatility, Correlation và XIRR đều là n/a do lịch sử mới có 20 phiên, chưa đủ dữ liệu để kết luận về mức độ rủi ro dài hạn."
   },
   {
    "label": "Cơ cấu danh mục",
    "tone": "Ổn",
-   "text": "Hiện tại danh mục không nắm giữ cổ phiếu nào (100% tiền mặt/đứng ngoài thị trường). Giao dịch đã đóng duy nhất là 100 cổ phiếu DL1, mua ngày 01/12 và bán hết ngày 04/12."
+   "text": "Tính đến 28/12/2026, danh mục không nắm giữ cổ phiếu nào và đang đứng ngoài thị trường. Không có rủi ro tập trung theo mã hay ngành ở thời điểm hiện tại."
   },
   {
    "label": "Chi phí & giao dịch",
    "tone": "Ổn",
-   "text": "Tổng phí đã trả là 4đ, chiếm tỷ lệ rất nhỏ so với khoản lỗ ròng -634đ. Giao dịch DL1 (mua vào 390.105đ, bán ra 389.475đ) tạo ra mức lỗ gộp 630đ trước phí."
+   "text": "Trong kỳ chỉ có một giao dịch khép kín với mã DL1: mua +100 cổ phiếu ngày 01/12 (tiền vào 390.105đ) và bán -100 cổ phiếu ngày 04/12 (tiền ra 389.475đ), tạo ra khoản lỗ -634đ đã gồm 4đ phí giao dịch."
   }
  ],
  "watch": [
-  "Lịch sử dữ liệu: cần tích lũy thêm số phiên để các chỉ số rủi ro (Sharpe, Volatility, Beta) hết trạng thái n/a.",
-  "Ngưỡng drawdown: nếu quay lại thị trường, cần theo dõi để mức sụt giảm không sâu hơn kỷ lục cũ là -2,59%.",
-  "Hiệu suất so với VNINDEX: theo dõi chênh lệch tích lũy so với mức hiện tại (+5,63 điểm %) khi thị trường đang ở vùng 1556,94 điểm."
+  "Số phiên dữ liệu: cần tích lũy thêm lịch sử giao dịch để các chỉ số rủi ro (Sharpe, Beta, Alpha, Volatility) không còn ở trạng thái n/a.",
+  "Diễn biến VNINDEX: chỉ số đã giảm -5,79% xuống 1.556,94 điểm; theo dõi xem có tiếp tục nới rộng đà giảm khi danh mục đang đứng ngoài thị trường."
  ]
 }
