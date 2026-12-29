@@ -5,7 +5,7 @@
 const PREFS_META_KEY = 'ptv1.__syncMeta';
 const PREFS_NO_SYNC = new Set([
   'ptv1.marketSecret', 'ptv1.workerUrl',          // cấu hình kết nối: mỗi thiết bị tự giữ
-  'ptv1.watchlist',                               // đã có đồng bộ riêng (/api/watchlist)
+  'ptv1.watchlist', 'ptv1.watchlistMeta',          // đã có đồng bộ riêng (/api/watchlist)
   'ptv1.lastPage', 'ptv1.marketSubTab', 'ptv1.marketTicker', 'ptv1.marketStockView',   // vị trí đang xem: mỗi thiết bị khác nhau
   'ptv1.chartPrefs', 'ptv1.allocPrefs', 'ptv1.riskPeriod',   // bố cục tab Danh mục: mỗi thiết bị tự giữ, không để máy khác ghi đè
   'ptv1.newsFilter',

@@ -188,8 +188,39 @@ function mktInk(hex) {   // chữ đen hay trắng trên nền màu hex
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#111' : '#fff';
 }
 
+// Quy đổi giá nét vẽ trên pane chính sau cổ tức/chia tách dựa theo giá đóng cửa tham chiếu tại ngày neo
+function mktCloseAt(closes, tm, t) {
+  if (!Array.isArray(closes) || !closes.length || !tm || t == null) return null;
+  const l = tm.toLogical(t);
+  if (l == null || !isFinite(l)) return null;
+  const idx = Math.max(0, Math.min(closes.length - 1, Math.round(l)));
+  const c = closes[idx];
+  return (c != null && isFinite(c) && c > 0) ? c : null;
+}
+
+function mktDrawScale(d, closes, tm) {
+  if (!d || d.pane !== 'main' || !d.ref || !(d.ref.c > 0)) return 1;
+  const cur = mktCloseAt(closes, tm, d.ref.t);
+  return cur > 0 ? cur / d.ref.c : 1;
+}
+
+function mktAttachRef(d, closes, tm) {
+  if (!d || d.pane !== 'main' || d.ref || !Array.isArray(d.pts) || !d.pts.length) return false;
+  const c = mktCloseAt(closes, tm, d.pts[0].t);
+  if (!(c > 0)) return false;
+  d.ref = { t: d.pts[0].t, c };
+  return true;
+}
+
+function mktScaleDrawing(d, scale) {
+  if (!d || !scale || scale === 1 || !Array.isArray(d.pts)) return d;
+  return { ...d, pts: d.pts.map(pt => ({ ...pt, p: pt.p * scale })) };
+}
+
 function mktSetupDrawing(o) {
   const { chart, box, tm, infos, ticker } = o;
+  const refCloses = Array.isArray(o.rawCloses) && o.rawCloses.length ? o.rawCloses : null;
+  const refTm = o.rawTm || tm;
   const tools = document.getElementById('chTools');
   const styleEl = document.getElementById('chStyle');
   const COLORS = { trend: '#2962ff', hline: '#ff9800', reg: '#089981', chan: '#9c27b0' };
@@ -204,12 +235,15 @@ function mktSetupDrawing(o) {
   const saved = loadPref(mktDrawKey(ticker));
   const sv = loadPref(PREFS_KEY_DRAW_STYLE) || {};
   const st = {
-    tool: 'cursor', magnet: mktState.cp.magnet, draft: null, sel: null,
+    tool: 'cursor', magnet: mktState.cp.magnet, locked: !!mktState.cp.drawLocked, hidden: !!mktState.cp.drawHidden, draft: null, sel: null,
     style: { color: /^#[0-9a-f]{6}$/i.test(sv.color) ? sv.color : null, lw: [1, 2, 3, 4].includes(sv.lw) ? sv.lw : 2 },
     list: (Array.isArray(saved) ? saved : []).filter(d => d && NEED[d.type] && Array.isArray(d.pts) && d.pts.length >= NEED[d.type]),
   };
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);   // ngón tay: vùng chạm rộng hơn con chuột
-  const undoStack = [], redoStack = [];
+  mktState.drawHistory = mktState.drawHistory || {};
+  if (!mktState.drawHistory[ticker]) mktState.drawHistory[ticker] = { undo: [], redo: [] };
+  const undoStack = mktState.drawHistory[ticker].undo;
+  const redoStack = mktState.drawHistory[ticker].redo;
   const cloneList = (arr = st.list) => JSON.parse(JSON.stringify(arr));
   const pushUndo = (snap) => {
     undoStack.push(snap);
@@ -218,9 +252,21 @@ function mktSetupDrawing(o) {
   };
   const colorOf = d => (/^#[0-9a-f]{6}$/i.test(d.color) ? d.color : COLORS[d.type]);
   const ts = () => chart.timeScale();
+  const scaleOf = d => (refCloses ? mktDrawScale(d, refCloses, refTm) : 1);
+  const displayDrawing = d => mktScaleDrawing(d, scaleOf(d));
+  const toCoord = (inf, p) => (inf.toCoord ? inf.toCoord(p) : inf.series.priceToCoordinate(p));
+  const fromCoord = (inf, y) => (inf.fromCoord ? inf.fromCoord(y) : inf.series.coordinateToPrice(y));
+
+  // Gắn giá tham chiếu cho nét cũ chưa có ref trên pane chính (không dịch chuyển nét)
+  let migrated = false;
+  if (refCloses) {
+    for (const d of st.list) {
+      if (d.pane === 'main' && !d.ref && mktAttachRef(d, refCloses, refTm)) migrated = true;
+    }
+  }
 
   const cvFor = i => ({
-    xl: l => ts().logicalToCoordinate(l), yp: p => infos[i].series.priceToCoordinate(p),
+    xl: l => ts().logicalToCoordinate(l), yp: p => toCoord(infos[i], p),
     w: ts().width(), tm, values: infos[i].values, fmt: infos[i].fmt,
   });
   const draftAsDrawing = () => {
@@ -230,7 +276,8 @@ function mktSetupDrawing(o) {
     return { type: d.type, pane: d.pane, pts, color: st.style.color || COLORS[d.type], lw: st.style.lw };
   };
   const itemsFor = key => {
-    const items = st.list.filter(d => d.pane === key).map(d => ({ d, sel: d.id === st.sel }));
+    if (st.hidden) return [];
+    const items = st.list.filter(d => d.pane === key).map(d => ({ d: displayDrawing(d), sel: d.id === st.sel }));
     const dr = draftAsDrawing();
     if (dr && dr.pane === key) items.push({ d: dr, sel: true });
     return items;
@@ -289,29 +336,64 @@ function mktSetupDrawing(o) {
   };
 
   const btn = sel => tools.querySelector(sel);
+  const iconSvg = (k, s = 18) => `<svg viewBox="0 0 20 20" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${MKT_TOOL_ICONS[k]}</svg>`;
   const updateUi = () => {
-    tools.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === st.tool));
+    tools.querySelectorAll('[data-tool]').forEach(b => {
+      b.classList.toggle('active', b.dataset.tool === st.tool);
+      b.disabled = st.locked && b.dataset.tool !== 'cursor';
+    });
     btn('[data-act="magnet"]').classList.toggle('active', st.magnet);
-    btn('[data-act="del"]').disabled = !st.sel;
+    const lockBtn = btn('[data-act="lock"]');
+    if (lockBtn) {
+      lockBtn.classList.toggle('active', st.locked);
+      lockBtn.title = st.locked ? 'Mở khoá nét vẽ' : 'Khoá nét vẽ (không chọn/kéo/xoá)';
+      lockBtn.innerHTML = iconSvg(st.locked ? 'lock' : 'unlock');
+    }
+    const hideBtn = btn('[data-act="hideDraw"]');
+    if (hideBtn) {
+      hideBtn.classList.toggle('active', st.hidden);
+      hideBtn.title = st.hidden ? 'Hiện tất cả nét vẽ' : 'Ẩn tất cả nét vẽ';
+      hideBtn.innerHTML = iconSvg(st.hidden ? 'eyeOff' : 'eye');
+    }
+    btn('[data-act="del"]').disabled = st.locked || !st.sel;
+    const clearBtn = btn('[data-act="clear"]');
+    if (clearBtn) clearBtn.disabled = st.locked || !st.list.length;
     const uBtn = document.querySelector('[data-act="undo"]');
     const rBtn = document.querySelector('[data-act="redo"]');
     if (uBtn) uBtn.disabled = !undoStack.length;
     if (rBtn) rBtn.disabled = !redoStack.length;
-    box.classList.toggle('ch-drawing', st.tool !== 'cursor');
-    const txt = st.draft ? `${HINT[st.draft.type]} (${st.draft.pts.length}/${NEED[st.draft.type]})` : HINT[st.tool] + (st.magnet ? ' · Nam châm: bật' : '');
+    box.classList.toggle('ch-drawing', !st.locked && st.tool !== 'cursor');
+    const flags = [];
+    if (st.magnet) flags.push('Nam châm: bật');
+    if (st.locked) flags.push('Đã khoá nét vẽ');
+    if (st.hidden) flags.push('Đang ẩn nét vẽ');
+    const txt = st.draft ? `${HINT[st.draft.type]} (${st.draft.pts.length}/${NEED[st.draft.type]})` : HINT[st.tool] + (flags.length ? ' · ' + flags.join(' · ') : '');
     const hintEl = document.getElementById('chHint');
     if (hintEl) hintEl.textContent = txt;
     if (mktState.drawCtl) mktState.drawCtl.hint = txt;
     renderStyle();
   };
-  const setTool = t => { st.tool = t; st.draft = null; refresh(); updateUi(); };
+  const setTool = t => {
+    if (st.locked && t !== 'cursor') return;
+    st.tool = t; st.draft = null; refresh(); updateUi();
+  };
   const setMagnet = on => {
     st.magnet = on; mktState.cp.magnet = on; mktSaveChartPrefs();
     chart.applyOptions({ crosshair: { mode: on ? o.LWC.CrosshairMode.MagnetOHLC : o.LWC.CrosshairMode.Normal } });
     updateUi();
   };
+  const setLocked = on => {
+    st.locked = !!on; mktState.cp.drawLocked = st.locked; mktSaveChartPrefs();
+    if (st.locked) { st.tool = 'cursor'; st.draft = null; st.sel = null; drag = null; box.style.cursor = ''; }
+    refresh(); updateUi();
+  };
+  const setHidden = on => {
+    st.hidden = !!on; mktState.cp.drawHidden = st.hidden; mktSaveChartPrefs();
+    if (st.hidden) { st.draft = null; st.sel = null; drag = null; box.style.cursor = ''; }
+    refresh(); updateUi();
+  };
   const removeSel = () => {
-    if (!st.sel) return;
+    if (st.locked || !st.sel) return;
     pushUndo(cloneList());
     st.list = st.list.filter(d => d.id !== st.sel);
     st.sel = null; save(); refresh(); updateUi();
@@ -343,9 +425,11 @@ function mktSetupDrawing(o) {
       if (!b) return;
       if (b.dataset.tool) setTool(st.tool === b.dataset.tool ? 'cursor' : b.dataset.tool);
       else if (b.dataset.act === 'magnet') setMagnet(!st.magnet);
+      else if (b.dataset.act === 'lock') setLocked(!st.locked);
+      else if (b.dataset.act === 'hideDraw') setHidden(!st.hidden);
       else if (b.dataset.act === 'del') removeSel();
       else if (b.dataset.act === 'clear') {
-        if (!st.list.length) return;
+        if (st.locked || !st.list.length) return;
         if (!window.confirm(`Xoá tất cả ${st.list.length} nét vẽ của ${ticker}?`)) return;
         pushUndo(cloneList());
         st.list = []; st.sel = null; st.draft = null; save(); refresh(); updateUi();
@@ -393,14 +477,14 @@ function mktSetupDrawing(o) {
   const pointFrom = loc => {
     const inf = infos[loc.i];
     let l = ts().coordinateToLogical(loc.x);
-    let price = inf.series.coordinateToPrice(loc.y);
+    let price = fromCoord(inf, loc.y);
     if (l == null || price == null) return null;
     if (st.magnet) {            // nam châm: dính vào cột gần nhất, và vào giá (O/H/L/C hoặc giá trị chỉ số) gần con trỏ nhất
       const idx = Math.max(0, Math.min(o.n - 1, Math.round(l)));
       l = idx;
       let best = null, bd = Infinity;
       for (const c of inf.snap(idx)) {
-        const yc = inf.series.priceToCoordinate(c);
+        const yc = toCoord(inf, c);
         if (yc == null) continue;
         const dd = Math.abs(yc - loc.y);
         if (dd < bd) { bd = dd; best = c; }
@@ -413,19 +497,22 @@ function mktSetupDrawing(o) {
     const d = st.draft;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     pushUndo(cloneList());
-    st.list.push({ id, type: d.type, pane: d.pane, pts: d.pts, color: st.style.color || COLORS[d.type], lw: st.style.lw });
+    const item = { id, type: d.type, pane: d.pane, pts: d.pts, color: st.style.color || COLORS[d.type], lw: st.style.lw };
+    if (refCloses && item.pane === 'main') mktAttachRef(item, refCloses, refTm);
+    st.list.push(item);
     st.draft = null; st.sel = id; st.tool = 'cursor';
     save();
   };
   let down = null, drag = null, suppressClick = false;
   const HIT_HANDLE = coarse ? 22 : 10, HIT_LINE = coarse ? 14 : 7, TAP_SLOP = coarse ? 12 : 4;
   const findHit = (loc) => {
+    if (st.locked || st.hidden) return null;
     const key = infos[loc.i].key, cv = cvFor(loc.i);
     // Ưu tiên handle của nét đang chọn
     if (st.sel) {
       const sd = st.list.find(x => x.id === st.sel && x.pane === key);
       if (sd) {
-        const gm = mktDrawGeom(sd, cv);
+        const gm = mktDrawGeom(displayDrawing(sd), cv);
         for (let hi = 0; hi < gm.handles.length; hi++) {
           const h = gm.handles[hi];
           if (Math.hypot(loc.x - h.x, loc.y - h.y) <= HIT_HANDLE) return { d: sd, handleIdx: hi };
@@ -435,7 +522,7 @@ function mktSetupDrawing(o) {
     let bestD = null, bd = HIT_LINE;
     for (const d of st.list) {
       if (d.pane !== key) continue;
-      const dist = mktHitDist(mktDrawGeom(d, cv), loc.x, loc.y);
+      const dist = mktHitDist(mktDrawGeom(displayDrawing(d), cv), loc.x, loc.y);
       if (dist < bd) { bd = dist; bestD = d; }
     }
     return bestD ? { d: bestD, handleIdx: -1 } : null;
@@ -445,6 +532,10 @@ function mktSetupDrawing(o) {
     const p = ev.touches ? ev.touches[0] : ev;
     down = { x: p.clientX, y: p.clientY };
     const loc = locate(p);
+    if (st.locked || st.hidden) {
+      if (st.tool !== 'cursor' && !st.locked && loc) ev.stopPropagation();
+      return;
+    }
     if (st.tool !== 'cursor') {
       if (loc) ev.stopPropagation();   // đang vẽ: không cho biểu đồ kéo/cuộn
       return;
@@ -456,8 +547,9 @@ function mktSetupDrawing(o) {
     st.sel = hit.d.id;
     const inf = infos[loc.i];
     const l0 = ts().coordinateToLogical(loc.x);
-    const p0 = inf.series.coordinateToPrice(loc.y);
+    const p0 = fromCoord(inf, loc.y);
     if (l0 == null || p0 == null) return;
+    const scaled = displayDrawing(hit.d);
     drag = {
       id: hit.d.id,
       paneIdx: loc.i,
@@ -465,7 +557,7 @@ function mktSetupDrawing(o) {
       handleIdx: hit.handleIdx,
       startL: l0,
       startP: p0,
-      origPts: JSON.parse(JSON.stringify(hit.d.pts)),
+      origPts: JSON.parse(JSON.stringify(scaled.pts)),
       snapshot: cloneList(),
       moved: false,
     };
@@ -482,7 +574,7 @@ function mktSetupDrawing(o) {
       refresh(); updateUi();
       return;
     }
-    if (!loc) return;
+    if (!loc || st.locked || st.hidden) return;
     ev.stopPropagation();
     const pf = pointFrom(loc);
     if (!pf) return;
@@ -524,6 +616,8 @@ function mktSetupDrawing(o) {
       if (drag.mode === 'handle') {
         const pf = pointFrom(loc);
         if (!pf) return;
+        const sc = scaleOf(d);
+        if (sc !== 1) d.pts = drag.origPts.map(pt => ({ ...pt }));
         if (d.type === 'hline') d.pts[0].p = pf.pt.p;
         else if (d.type === 'reg') {
           const origOrder = tm.toLogical(drag.origPts[0].t) <= tm.toLogical(drag.origPts[1].t);
@@ -532,9 +626,10 @@ function mktSetupDrawing(o) {
         } else if (d.pts[drag.handleIdx]) {
           d.pts[drag.handleIdx] = pf.pt;
         }
+        if (refCloses && d.pane === 'main') { delete d.ref; mktAttachRef(d, refCloses, refTm); }
       } else {
         const l = ts().coordinateToLogical(loc.x);
-        const price = inf.series.coordinateToPrice(loc.y);
+        const price = fromCoord(inf, loc.y);
         if (l == null || price == null) return;
         const dl = l - drag.startL, dp = price - drag.startP;
         if (d.type === 'hline') {
@@ -545,6 +640,7 @@ function mktSetupDrawing(o) {
             d.pts[k] = { t: tm.toMs(ol + dl), p: drag.origPts[k].p + dp };
           }
         }
+        if (refCloses && d.pane === 'main') { delete d.ref; mktAttachRef(d, refCloses, refTm); }
       }
       drag.moved = true;
       refresh();
@@ -607,6 +703,8 @@ function mktSetupDrawing(o) {
   // ── Bàn phím (gỡ handler cũ mỗi lần vẽ lại biểu đồ) ──
   if (mktState.drawKeyHandler) document.removeEventListener('keydown', mktState.drawKeyHandler);
   mktState.drawKeyHandler = ev => {
+    if (!box.isConnected || !box.getClientRects().length) return;
+    if (mktState.subTab !== 'stock' || mktState.stockView !== 'chart') return;
     const tag = (ev.target && ev.target.tagName) || '';
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
@@ -614,7 +712,7 @@ function mktSetupDrawing(o) {
       if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); return; }
       if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); redo(); return; }
     }
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { if (st.sel) { ev.preventDefault(); removeSel(); } }
+    if (ev.key === 'Delete' || ev.key === 'Backspace') { if (!st.locked && st.sel) { ev.preventDefault(); removeSel(); } }
     else if (ev.key === 'Escape') { if (st.draft || st.tool !== 'cursor') setTool('cursor'); else if (st.sel) { st.sel = null; refresh(); updateUi(); } }
   };
   document.addEventListener('keydown', mktState.drawKeyHandler);
@@ -624,8 +722,10 @@ function mktSetupDrawing(o) {
     window.removeEventListener('touchmove', onTouchMove);
     window.removeEventListener('mouseup', onUp);
     window.removeEventListener('touchend', onUp);
+    if (mktState.drawKeyHandler) { document.removeEventListener('keydown', mktState.drawKeyHandler); mktState.drawKeyHandler = null; }
   };
 
+  if (migrated) save();
   chart.applyOptions({ crosshair: { mode: st.magnet ? o.LWC.CrosshairMode.MagnetOHLC : o.LWC.CrosshairMode.Normal } });
   updateUi();
   refresh();
@@ -648,4 +748,8 @@ const MKT_TOOL_ICONS = {
   candles: '<path d="M6 3v3M6 13v4M4 6h4v7H4z"/><path d="M14 4v2M14 14v3M12 6h4v8h-4z"/>',
   line: '<path d="M2.5 14.5l4.5-5 4 3 6.5-7"/>',
   plus: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v7M6.5 10h7"/>',
+  eye: '<path d="M1.5 10s3-5.5 8.5-5.5S18.5 10 18.5 10s-3 5.5-8.5 5.5S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.3"/>',
+  eyeOff: '<path d="M2.5 2.5l15 15"/><path d="M8.5 4.8A8.5 8.5 0 0 1 10 4.5c5.5 0 8.5 5.5 8.5 5.5a15.2 15.2 0 0 1-3 3.6M13.5 14.5a8 8 0 0 1-3.5 1c-5.5 0-8.5-5.5-8.5-5.5a15.2 15.2 0 0 1 3.7-4.2"/><path d="M8.4 8.4a2.3 2.3 0 0 0 3.2 3.2"/>',
+  lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>',
+  unlock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/>',
 };

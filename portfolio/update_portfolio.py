@@ -22,7 +22,7 @@ import requests
 # Một số tên bên dưới chỉ được re-export để giữ giao diện cũ của file này.
 from dnse_loader import (NON_SYMBOL_COLS, check_against_positions, collect_dw, holdings_by_session,
                          load_fee_by_session, load_holdings_history, load_symbol_cashflows,
-                         next_trading_day, read_dnse_avg_cost, split_fees)
+                         load_trades, next_trading_day, read_dnse_avg_cost, split_fees)
 from excel_export import export_excel, header_map, merge_runs
 from metrics import (MAX_DAILY_MOVE, MIN_OBS_RISK, MIN_XIRR_DAYS, RISK_FREE_RATE, TRADING_DAYS,
                      add_cashflow_columns, add_period_returns, add_portfolio_value, add_returns,
@@ -345,6 +345,7 @@ symbol_returns = compute_symbol_returns(
 positions_data = compute_positions(
     df_pr, holdings, stock_codes, symbol_returns,
     dnse_avg=read_dnse_avg_cost(DNSE_POSITIONS_FILE), sector_map=SECTOR_MAP, sector_default=SECTOR_DEFAULT)
+trades_data = load_trades(DNSE_EVENTS_FILE)
 
 
 # ── 8. XUẤT portfolio_history.csv (toàn bộ dữ liệu đã tính) ─────────────────
@@ -369,7 +370,7 @@ export_excel(df_pr, stock_codes, OUTPUT_FILE)
 
 
 # ── 12. XUẤT JSON CHO WEB DASHBOARD ──────────────────────────────────────────
-def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: dict = None) -> None:
+def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: dict = None, trades: list = None) -> None:
     records = df.copy()
     records["date"] = pd.to_datetime(records["date"], format="%d/%m/%Y")
     records = records.sort_values("date")
@@ -425,6 +426,8 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
         payload["events"] = events
     if positions is not None:
         payload["positions"] = positions
+    if trades is not None:
+        payload["trades"] = trades
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -432,4 +435,4 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
     print(f"✅ Đã xuất: {path}")
 
 
-export_json(df_pr, JSON_FILE, events=transaction_events, positions=positions_data)
+export_json(df_pr, JSON_FILE, events=transaction_events, positions=positions_data, trades=trades_data)

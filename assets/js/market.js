@@ -5,6 +5,7 @@
 const MKT_PALETTE = ['#9181f0', '#2ec4e0', '#35c78f', '#e6ac4d', '#ee6470', '#f08fc0', '#8fd14f', '#4d8be6', '#d98b5f', '#b5b5c8', '#5fd9c2', '#c9a0ff'];
 const MARKET_WORKER_URL = 'https://p-market-worker.nhavan110.workers.dev';
 const PREFS_KEY_WATCHLIST = 'ptv1.watchlist';
+const PREFS_KEY_WATCHLIST_META = 'ptv1.watchlistMeta';
 const PREFS_KEY_MKT_SECRET = 'ptv1.marketSecret';
 const PREFS_KEY_WORKER_URL = 'ptv1.workerUrl';
 const PREFS_KEY_MKT_SUB = 'ptv1.marketSubTab';
@@ -73,9 +74,30 @@ function mktSecret() {
   return (localStorage.getItem(PREFS_KEY_MKT_SECRET) || '').trim();
 }
 
-function mktSaveWatchlistLocal(list) {
+function mktLoadWatchlistMeta() {
+  try {
+    const m = JSON.parse(localStorage.getItem(PREFS_KEY_WATCHLIST_META) || 'null');
+    if (m && typeof m === 'object') {
+      return {
+        updatedAt: Number(m.updatedAt) || 0,
+        dirty: m.dirty === true,
+        synced: m.synced === true,
+      };
+    }
+  } catch {}
+  return { updatedAt: 0, dirty: false, synced: false };
+}
+
+function mktSaveWatchlistMeta(meta) {
+  try { localStorage.setItem(PREFS_KEY_WATCHLIST_META, JSON.stringify(meta)); } catch {}
+}
+
+function mktSaveWatchlistLocal(list, metaPatch = null) {
   mktState.watchlist = list;
   try { localStorage.setItem(PREFS_KEY_WATCHLIST, JSON.stringify(list)); } catch {}
+  if (metaPatch) {
+    mktSaveWatchlistMeta({ ...mktLoadWatchlistMeta(), ...metaPatch });
+  }
 }
 
 function mktPortfolioTickers() {
@@ -131,11 +153,17 @@ function mktDestroyCharts() {
     try { c.remove(); } catch {}
   }
 }
-// Rời khỏi biểu đồ: gỡ các handler gắn ở document để không giữ trạng thái cũ
+// Rời khỏi biểu đồ: gỡ các handler gắn ở document/window để không giữ trạng thái cũ
 function mktReleaseChartHandlers() {
+  if (mktState.buildCleanup) { mktState.buildCleanup(); mktState.buildCleanup = null; }
+  if (mktState.chartVisHandler) { document.removeEventListener('visibilitychange', mktState.chartVisHandler); mktState.chartVisHandler = null; }
   if (mktState.drawKeyHandler) { document.removeEventListener('keydown', mktState.drawKeyHandler); mktState.drawKeyHandler = null; }
   if (mktState.drawCleanup) { mktState.drawCleanup(); mktState.drawCleanup = null; }
-  if (mktState.popOutside) { document.removeEventListener('mousedown', mktState.popOutside); mktState.popOutside = null; }
+  if (mktState.popOutside) {
+    document.removeEventListener('mousedown', mktState.popOutside);
+    document.removeEventListener('touchstart', mktState.popOutside);
+    mktState.popOutside = null;
+  }
   mktState.drawCtl = null;
 }
 
@@ -187,31 +215,80 @@ async function mktSyncWatchlist(mode = 'pull') {
     return;
   }
   try {
+    const meta = mktLoadWatchlistMeta();
     if (mode === 'push') {
+      const sentAt = meta.dirty && meta.updatedAt > 0 ? meta.updatedAt : Math.max(meta.updatedAt || 0, Date.now());
       const res = await mktFetchJson(`${base}/api/watchlist`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': secret },
-        body: JSON.stringify({ tickers: mktState.watchlist, updatedAt: Date.now() }),
+        body: JSON.stringify({ tickers: mktState.watchlist, updatedAt: sentAt }),
       });
-      mktSaveWatchlistLocal(res.tickers || mktState.watchlist);
+      const finalList = Array.isArray(res.tickers) ? res.tickers : mktState.watchlist;
+      const finalAt = Number(res.updatedAt) || sentAt;
+      mktSaveWatchlistLocal(finalList, { updatedAt: finalAt, dirty: false, synced: true });
       mktState.syncStatus = { kind: 'ok', text: 'Đã đồng bộ lên Worker KV' };
-    } else {
-      const res = await mktFetchJson(`${base}/api/watchlist`, {
-        headers: { 'Authorization': secret },
-      });
-      const remote = Array.isArray(res.tickers) ? res.tickers : [];
-      if (remote.length === 0 && mktState.watchlist.length > 0) {
-        await mktSyncWatchlist('push');
+      return;
+    }
+
+    const res = await mktFetchJson(`${base}/api/watchlist`, {
+      headers: { 'Authorization': secret },
+    });
+    const remote = Array.isArray(res.tickers) ? res.tickers : [];
+    const remoteAt = Number(res.updatedAt) || 0;
+    const local = Array.isArray(mktState.watchlist) ? mktState.watchlist : [];
+    const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+    // Lần đồng bộ đầu tiên trên thiết bị này: gộp để không làm mất mã nào
+    if (!meta.synced && !meta.updatedAt) {
+      if (remoteAt === 0) {
+        if (local.length > 0) {
+          mktSaveWatchlistMeta({ updatedAt: Date.now(), dirty: true, synced: false });
+          await mktSyncWatchlist('push');
+          return;
+        }
+        mktSaveWatchlistLocal([], { updatedAt: 0, dirty: false, synced: true });
+        mktState.syncStatus = { kind: 'ok', text: 'Đã đồng bộ từ Worker KV (0 mã)' };
         return;
       }
-      const merged = Array.from(new Set([...remote, ...mktState.watchlist]));
-      mktSaveWatchlistLocal(merged);
+      if (local.length === 0) {
+        mktSaveWatchlistLocal(remote, { updatedAt: remoteAt, dirty: false, synced: true });
+        mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${remote.length} mã)` };
+        return;
+      }
+      const merged = Array.from(new Set([...remote, ...local]));
       if (merged.length !== remote.length) {
+        mktSaveWatchlistLocal(merged, { updatedAt: Math.max(remoteAt, Date.now()), dirty: true, synced: true });
         await mktSyncWatchlist('push');
       } else {
-        mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${merged.length} mã)` };
+        mktSaveWatchlistLocal(remote, { updatedAt: remoteAt, dirty: false, synced: true });
+        mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${remote.length} mã)` };
       }
+      return;
     }
+
+    // Đã từng đồng bộ: ưu tiên theo updatedAt (không gộp lại nên xoá & đổi thứ tự đồng bộ đúng)
+    if (meta.dirty) {
+      if (remoteAt > meta.updatedAt) {
+        mktSaveWatchlistLocal(remote, { updatedAt: remoteAt, dirty: false, synced: true });
+        mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${remote.length} mã)` };
+      } else {
+        await mktSyncWatchlist('push');
+      }
+      return;
+    }
+
+    if (remoteAt === 0 && local.length > 0) {
+      mktSaveWatchlistMeta({ updatedAt: Math.max(meta.updatedAt, Date.now()), dirty: true, synced: true });
+      await mktSyncWatchlist('push');
+      return;
+    }
+
+    if (remoteAt > 0 && (remoteAt !== meta.updatedAt || !sameList(local, remote))) {
+      mktSaveWatchlistLocal(remote, { updatedAt: remoteAt, dirty: false, synced: true });
+    } else if (!meta.synced) {
+      mktSaveWatchlistMeta({ ...meta, synced: true });
+    }
+    mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${mktState.watchlist.length} mã)` };
   } catch (e) {
     mktState.syncStatus = {
       kind: 'err',
@@ -296,7 +373,7 @@ function mktToggleWatchlist(ticker) {
   if (!/^[A-Z0-9]{1,10}$/.test(t)) return;
   const exists = mktState.watchlist.includes(t);
   const next = exists ? mktState.watchlist.filter(x => x !== t) : [...mktState.watchlist, t];
-  mktSaveWatchlistLocal(next);
+  mktSaveWatchlistLocal(next, { updatedAt: Date.now(), dirty: true });
   mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
   mktRefreshAfterWatchlist();
 }
@@ -308,7 +385,7 @@ function mktReorderWatchlist(nextList) {
     const t = String(x || '').trim().toUpperCase();
     if (/^[A-Z0-9]{1,10}$/.test(t) && !seen.has(t)) { seen.add(t); clean.push(t); }
   }
-  mktSaveWatchlistLocal(clean);
+  mktSaveWatchlistLocal(clean, { updatedAt: Date.now(), dirty: true });
   mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
   mktRefreshAfterWatchlist();
 }

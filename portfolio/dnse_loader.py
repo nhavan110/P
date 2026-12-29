@@ -210,3 +210,40 @@ def load_symbol_cashflows(path: Path, codes: list, trading_days):
         elif evt == EV_SPLIT:
             qty_events[obj].add(day)
     return flows, fees, qty_events
+
+
+def load_trades(path: Path) -> list:
+    """Danh sách giao dịch BUY/SELL từ event_manual.csv (date, symbol, side, qty, price gốc)."""
+    if not path.exists():
+        return []
+    ev = pd.read_csv(path, encoding="utf-8-sig")
+    ev.columns = [str(c).strip() for c in ev.columns]
+    need = {"date", "object", "event", "quantity", "price/amount"}
+    if not need <= set(ev.columns):
+        return []
+    ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip().str[:10], errors="coerce")
+    ev["quantity"] = pd.to_numeric(ev["quantity"], errors="coerce")
+    ev["price/amount"] = pd.to_numeric(ev["price/amount"], errors="coerce")
+    out = []
+    for _, r in ev.iterrows():
+        if pd.isna(r["date"]) or pd.isna(r["quantity"]) or pd.isna(r["price/amount"]):
+            continue
+        evt = str(r["event"]).strip().upper()
+        if evt not in (EV_BUY, EV_SELL):
+            continue
+        sym = str(r["object"]).strip().upper()
+        if not sym or sym == "FEE":
+            continue
+        qty = abs(float(r["quantity"]))
+        price = float(r["price/amount"])
+        if qty <= 0 or price <= 0:
+            continue
+        out.append({
+            "date": r["date"].strftime("%Y-%m-%d"),
+            "symbol": sym,
+            "side": "B" if evt == EV_BUY else "S",
+            "qty": int(qty) if qty.is_integer() else qty,
+            "price": int(price) if price.is_integer() else round(price, 2),
+        })
+    out.sort(key=lambda x: (x["date"], x["symbol"], x["side"]))
+    return out

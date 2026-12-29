@@ -44,7 +44,10 @@ Nguồn: `portfolio/update_portfolio.py` · Đọc bởi: `assets/js/core.js`, `
       avg_cost: float, cost: float, pnl: float, pnl_pct: float,
       contribution_year: float, contribution_total: float
     }]
-  }
+  },
+  trades: list[{
+    date: str, symbol: str, side: "B"|"S", qty: float, price: float
+  }]
 }
 ```
 
