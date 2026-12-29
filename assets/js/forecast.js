@@ -660,36 +660,6 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const probHistRaw = nHist > 0 ? kHist / nHist : null;
   const probHistSmooth = nHist > 0 ? (kHist + 1) / (nHist + 2) : null;
 
-  // ── Kiểm định ngược (sai số BV cuối năm) ──
-  const backtest = [];
-  const btYears = Array.from(new Set(Array.from(finMap.values()).map(r => r.y)))
-    .filter(y => y < planYear)
-    .sort((a, b) => a - b)
-    .slice(-5);
-  for (const y of btYears) {
-    const p = fcByY.get(y);
-    const q4 = finMap.get(`${y}-4`);
-    const pQ4 = finMap.get(`${y - 1}-4`);
-    if (!q4 || !pQ4 || q4.eq == null || pQ4.eq == null) continue;
-    const prior = fcCalcRatios(finMap, evList, y, 6);
-    if (prior.eqInc.n < 2 || prior.eqInc.val == null) continue;
-    const basis = fcDetectPlanBasis(p, group, prior);
-    let npPlanY = null;
-    if (basis === 'pbt' && p?.pbt > 0 && prior.npToPbt.val != null) npPlanY = Number(p.pbt) * prior.npToPbt.val;
-    else if (p?.np > 0 && prior.npToNpt.val != null) npPlanY = Number(p.np) * prior.npToNpt.val;
-    if (npPlanY == null) continue;
-    const eq0 = Number(pQ4.eq);
-    const q3 = finMap.get(`${y}-3`);
-    const ytd = [1, 2, 3].reduce((s, q) => s + (Number(finMap.get(`${y}-${q}`)?.np) || 0), 0);
-    const eqEst = q3?.eq != null ? Number(q3.eq) + (npPlanY - ytd) : eq0 + Math.min(1, Math.max(0, prior.eqInc.val)) * npPlanY;
-    const miEst = prior.miRatio.val != null ? eqEst * prior.miRatio.val : (Number(q4.mi) || 0);
-    const bvEst = eqEst - miEst;
-    const bvAct = Number(q4.eq) - (Number(q4.mi) || 0);
-    if (!(bvAct > 0)) continue;
-    backtest.push({ y, basis, bvEst, bvAct, errPct: (bvEst - bvAct) / bvAct * 100 });
-  }
-  const btMedAbsErr = fcMedian(backtest.map(b => Math.abs(b.errPct)));
-
   return {
     planYear, group, groupMeta: fcGroupMeta(group),
     ratios, annual, plan2026, defPlanType, planType, planB, defPlanB,
@@ -699,7 +669,6 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     lastActQ, lastPx, lastPxDate, adjPrice, baseShares, sharesSource,
     ev2026, qCols, yearCol, planWarn,
     dropped: allEv.filter(e => e.dup_of && String(e.pub || '').startsWith(`${planYear}-`)), histPlan, nHist, kHist, probHistRaw, probHistSmooth,
-    backtest, btMedAbsErr,
   };
 }
 
@@ -902,11 +871,6 @@ async function renderMktForecast(content, t) {
           <div class="lbl">Lịch sử đạt ≥ 95% KH</div>
           ${probBadge(a.nHist, a.kHist, a.probHistRaw, a.probHistSmooth)}
         </div>
-        <div class="fc-kpi">
-          <div class="lbl">Sai số kiểm định BV</div>
-          <div class="val">${a.btMedAbsErr != null ? a.btMedAbsErr.toFixed(1) + '%' : '—'}</div>
-          <div class="sub">n = ${a.backtest.length} năm kiểm định</div>
-        </div>
       </div>
 
       <div class="table-panel" style="margin-bottom:14px;">
@@ -1049,7 +1013,7 @@ async function renderMktForecast(content, t) {
         ${a.dropped.length ? `<p class="fc-note">Đã bỏ ${a.dropped.length} dòng trùng / đã huỷ: ${a.dropped.map(e => `${mktEsc(String(e.t).replace('Phát hành cổ phiếu - ', ''))} (công bố ${mktEsc(e.pub)}${e.dup_by === 'ai' ? `, AI: ${mktEsc(e.dup_why)}${/^https?:/.test(e.dup_src || '') ? ` <a href="${mktEsc(e.dup_src)}" target="_blank" rel="noopener">nguồn</a>` : ''}` : ''})`).join('; ')}.</p>` : ''}
       </div>` : ''}
 
-      <div class="mkt-grid two">
+      <div class="mkt-grid">
         <div class="table-panel">
           <div class="table-title"><span>Lịch sử hoàn thành kế hoạch ≥ 95%</span><span class="table-hint">${a.nHist ? `${a.kHist}/${a.nHist} năm` : '—'}</span></div>
           ${a.histPlan.length ? `<div class="table-scroll">
@@ -1065,22 +1029,6 @@ async function renderMktForecast(content, t) {
               </tr>`).join('')}</tbody>
             </table>
           </div>` : '<p class="fc-note">Chưa có đủ dữ liệu kế hoạch và BCTC các năm trước.</p>'}
-        </div>
-
-        <div class="table-panel">
-          <div class="table-title"><span>Kiểm định ngược (sai số BV cuối năm)</span><span class="table-hint">${a.btMedAbsErr != null ? `Trung vị: ${a.btMedAbsErr.toFixed(1)}%` : '—'}</span></div>
-          ${a.backtest.length ? `<div class="table-scroll">
-            <table class="mkt-table fc-table">
-              <thead><tr><th>Năm</th><th>Cơ sở</th><th>BV ước tính</th><th>BV thực tế</th><th>Sai số</th></tr></thead>
-              <tbody>${a.backtest.slice().reverse().map(b => `<tr>
-                <td>${b.y}</td>
-                <td>${b.basis === 'pbt' ? 'LNTT' : 'LNST'}</td>
-                <td class="num">${fcFmtB(b.bvEst, 0)}</td>
-                <td class="num">${fcFmtB(b.bvAct, 0)}</td>
-                <td class="num ${Math.abs(b.errPct) <= 5 ? 'fc-pos' : (Math.abs(b.errPct) <= 10 ? 'fc-amber' : 'fc-neg')}">${b.errPct >= 0 ? '+' : ''}${b.errPct.toFixed(1)}%</td>
-              </tr>`).join('')}</tbody>
-            </table>
-          </div>` : '<p class="fc-note">Chưa đủ dữ liệu lịch sử kế hoạch để kiểm định ngược.</p>'}
         </div>
       </div>
     </div>`;
