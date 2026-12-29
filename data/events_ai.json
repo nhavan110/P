@@ -1,66 +1,62 @@
 {
  "MWG": {
   "fp": "8019c5c6552e",
-  "updated": "2026-12-25",
+  "updated": "2026-12-29",
   "model": "gemini-helium",
   "verdicts": {
    "69e6c30b9a7ad2360023b0c4": {
     "action": "keep",
     "dup_of": null,
     "confidence": "low",
-    "reason": "Không có tin tức nào về đợt phát hành ESOP của MWG trong dữ liệu được cung cấp.",
+    "reason": "Tin tức của MWG không đề cập đến đợt phát hành ESOP tỷ lệ 0,2%.",
     "sources": []
    }
   }
  },
  "PNJ": {
   "fp": "d11f367d2487",
-  "updated": "2026-12-25",
+  "updated": "2026-12-29",
   "model": "gemini-helium",
   "verdicts": {
    "69effda3db487120c6897f23": {
     "action": "keep",
     "dup_of": null,
     "confidence": "low",
-    "reason": "Không có tin tức nào về đợt phát hành ESOP 0.7% của PNJ trong dữ liệu được cung cấp.",
+    "reason": "Tin tức của PNJ không đề cập đến đợt phát hành ESOP tỷ lệ 0,7%.",
     "sources": []
    },
    "6abda762c5919c63307d573c": {
     "action": "keep",
     "dup_of": null,
-    "confidence": "low",
-    "reason": "Không có tin tức nào về đợt phát hành riêng lẻ 107.5% của PNJ trong dữ liệu được cung cấp.",
-    "sources": []
+    "confidence": "high",
+    "reason": "ĐHĐCĐ PNJ tháng 10/2026 đã thông qua phương án phát hành riêng lẻ 550 triệu cổ phiếu và phương án vẫn đang được triển khai dù gặp khó khăn huy động vốn.",
+    "sources": [
+     "https://nguoiquansat.vn/ceo-pnj-lo-kho-thuyet-phuc-nha-dau-tu-rot-von-vao-thuong-vu-chao-ban-550-trieu-co-phieu-329411.html"
+    ]
    }
   }
  },
  "TCB": {
-  "fp": "e19ed35c7160",
-  "updated": "2026-12-25",
+  "fp": "a9c39b1308bf",
+  "updated": "2026-12-29",
   "model": "gemini-helium",
   "verdicts": {
    "69deda748e0e35deadec0884": {
-    "action": "keep",
-    "dup_of": null,
-    "confidence": "low",
-    "reason": "Tin tức không nêu rõ bản ghi tháng 5/2026 là bản trùng hay đã bị hủy/thay thế bởi đợt tháng 11/2026.",
-    "sources": []
+    "action": "duplicate",
+    "dup_of": "6aa49b5303bfaa031b0c563b",
+    "confidence": "high",
+    "reason": "Đây là bản kế hoạch ESOP năm 2026 cũ, đã được thay thế bằng đợt phát hành gần 30 triệu cổ phiếu ESOP (tỷ lệ 0,2820229%) đã hoàn tất phân phối vào tháng 12/2026.",
+    "sources": [
+     "https://mekongasean.vn/techcombank-chao-ban-gan-30-trieu-co-phieu-cho-nhan-vien-gia-10000-dong-62126.html",
+     "https://nhipsongkinhdoanh.vn/techcombank-thu-gan-300-ty-dong-tu-dot-ban-co-phieu-esop-36189.htm"
+    ]
    },
    "69f2a0f6db487120c68d3944": {
     "action": "keep",
     "dup_of": null,
     "confidence": "low",
-    "reason": "Tin tức được cung cấp không đề cập đến đợt cổ phiếu thưởng 60.0% của TCB để xác nhận trạng thái.",
+    "reason": "Tin tức của TCB không đề cập rõ đến việc hủy hay thay thế đợt cổ phiếu thưởng tỷ lệ 60%.",
     "sources": []
-   },
-   "6aa49b5303bfaa031b0c563b": {
-    "action": "keep",
-    "dup_of": null,
-    "confidence": "high",
-    "reason": "Tin tức xác nhận HĐQT Techcombank đã thông qua kết quả phân phối gần 99% lượng cổ phiếu ESOP năm 2026 ngày 15/12/2026.",
-    "sources": [
-     "https://nguoiquansat.vn/411-nguoi-chi-gan-300-ty-dong-mua-co-phieu-techcombank-333701.html"
-    ]
    }
   }
  }
