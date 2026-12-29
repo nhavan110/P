@@ -117,7 +117,7 @@ class GeminiRouter:
     def _generate(self, m, contents, schema, temperature, max_out, thinking):
         from google import genai
         from google.genai import types
-        if self._client is None: self._client = genai.Client(api_key=api_key())
+        if self._client is None: self._client = genai.Client(api_key=api_key(), http_options=types.HttpOptions(timeout=180_000))
         cfg = {"temperature": temperature, "max_output_tokens": max_out}
         if schema is not None: cfg.update(response_mime_type="application/json", response_schema=schema)
         if thinking and not self.st["flags"].get(m, {}).get("no_thinking"):
