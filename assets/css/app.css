@@ -742,6 +742,7 @@
   .tvx-cmp-row:last-child{border-bottom:0;}
   @media (max-width: 900px){
     .tvx-body{flex-wrap:wrap;}
+    .tvx-stage{flex:1 1 60%; min-width:0;}
     .tvx-wl{width:100%; border-left:0; border-top:1px solid var(--tv-line); max-height:280px;}
     #chBox{height:480px; flex:none;}
   }
