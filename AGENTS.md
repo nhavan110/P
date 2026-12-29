@@ -23,7 +23,7 @@ Muốn sửa tab/tính năng nào thì mở đúng file sau:
   - `portfolio/excel_export.py`: xuất và định dạng `data/MyPortfolio.xlsx`.
   - `portfolio/upload_to_drive.py`: tải `data/MyPortfolio.xlsx` lên Google Drive.
   - `portfolio/fetch_company_financials.py`: đọc file `.xlsx` doanh nghiệp trên Drive (tính lại công thức bằng LibreOffice trong CI) → `data/companies.json`.
-  - `portfolio/overview_ai.py`: gọi Gemini (1 request có hash cache; đọc thêm Vĩ mô + Tin tức để ghi `alerts`) → `data/overview_ai.json`. Chạy trong `update.yml` và `overview.yml` (sau `news.yml`/`market.yml`).
+  - `portfolio/overview_ai.py`: gọi Gemini (1 request có hash cache) → `data/overview_ai.json`.
 - **Pipeline Thị trường & Cổ phiếu (`market/`)**:
   - `market/fetch_market.py` + `market/market_store.py`: nối dữ liệu SSI baskets & FRED → `data/market/*.json`.
   - `market/fetch_stocks.py` + `market/stock_store.py`: nối giá, BCTC quý, sự kiện quyền & tính lại định giá → `data/stocks/<MÃ>.json`.
@@ -42,7 +42,7 @@ Muốn sửa tab/tính năng nào thì mở đúng file sau:
   - `crawl/article_text.py`, `crawl/web_search.py`: tải nội dung bài báo & tra tin (Antigravity SDK / Google News RSS).
 - **Cloudflare Worker (`worker/`)**: `worker/src/index.js` & `worker/wrangler.toml` (API KV watchlist/prefs, proxy VNDirect/Vietcap IQ, Cron Trigger kích hoạt `market.yml` + `news.yml`).
 - **Đóng gói GitHub Pages**: `scripts/assemble_site.sh` (tạo thư mục `_site/`).
-- **Workflow CI/CD**: `.github/workflows/{update,stocks,market,news,overview}.yml`.
+- **Workflow CI/CD**: `.github/workflows/{update,stocks,market,news}.yml`.
 - **Tài liệu chi tiết**: `docs/architecture.md`, `docs/data-contracts.md`, `docs/frontend-map.md`.
 
 ## Quy tắc bất biến (Guardrails)

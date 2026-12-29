@@ -50,23 +50,6 @@ function fmtPctPts(v) {         // v đã là đơn vị % (5 → +5,00%), dùng
   return (v >= 0 ? '+' : '') + fmtDec(v, 2) + '%';
 }
 
-// Điểm AI thấy cần chú ý ở tab Vĩ mô / Tin tức; quá 3 ngày thì coi là cũ, không hiện
-const OV_ALERT_MAX_AGE = 3 * 864e5;
-const OV_ALERT_TABS = { macro: 'Vĩ mô & hàng hoá', news: 'Tin tức' };
-function overviewAlertsHtml(ai) {
-  const list = (ai.alerts || []).filter(a => OV_ALERT_TABS[a.tab]);
-  if (!list.length || !(Date.now() - Date.parse(ai.generated_at) < OV_ALERT_MAX_AGE)) return '';
-  return `<div class="ov-alerts">${list.map(a => `
-    <button type="button" class="ov-alert" data-alert-tab="${a.tab}"><b>${escHtml(a.title)}</b><span>${escHtml(a.text)}</span><em>Xem ${OV_ALERT_TABS[a.tab]} →</em></button>`).join('')}
-    <small>AI rà lúc ${escHtml(updatedWhen(ai.generated_at))}</small></div>`;
-}
-function openAlertTab(tab) {
-  if (tab === 'news') { location.hash = 'news'; return; }
-  mktState.subTab = 'macro';
-  savePref(PREFS_KEY_MKT_SUB, 'macro');
-  location.hash = 'market';
-}
-
 function overviewAiHtml(ai) {
   if (!ai || !ai.headline || !ai.summary) return '';
   const cls = { 'Tốt': 'good', 'Ổn': 'warn', 'Cảnh báo': 'bad' };
@@ -87,7 +70,6 @@ function overviewAiHtml(ai) {
         <span class="hd">${escHtml(ai.headline)}</span>
         <span class="caret">Chi tiết ▾</span>
       </button>
-      ${overviewAlertsHtml(ai)}
       <div class="hero-ai-body">
         <p class="ov-ai-sum">${escHtml(ai.summary)}</p>
         ${(points || watch) ? `<div class="ov-ai-detail">${points}${watch}</div>` : ''}
@@ -234,8 +216,6 @@ function render(json) {
     const caret = ovAiBtn.querySelector('.caret');
     if (caret) caret.textContent = on ? 'Thu gọn ▴' : 'Chi tiết ▾';
   });
-
-  document.querySelectorAll('[data-alert-tab]').forEach(b => b.addEventListener('click', () => openAlertTab(b.dataset.alertTab)));
 
   buildTable(hist);
   initPageTabs();

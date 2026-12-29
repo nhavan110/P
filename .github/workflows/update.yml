@@ -58,7 +58,6 @@ jobs:
         run: |
           python tests/test_portfolio_calc.py
           python tests/test_company_financials.py
-          python tests/test_overview_ai.py
 
       - name: Run update script
         run: python portfolio/update_portfolio.py
