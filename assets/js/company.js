@@ -58,7 +58,7 @@ function coCardMetrics(co) {
     for (let j = colIdx.length - 1; j >= 0; j--) {
       const v = row[colIdx[j]];
       if (typeof v === 'number') {
-        items.push({ label: m.label, text: fmtRatioPercent(v), cls: ratioCellColorClass(row[0], v).trim() });
+        items.push({ label: m.label, text: fmtByFormat(classifyRatioRow(row[0], row.slice(1)), v), cls: ratioCellColorClass(row[0], v).trim() });
         usedYear = usedYear ?? header[colIdx[j]];
         break;
       }
@@ -203,14 +203,15 @@ function fmtCoCell(v) {
 // lý mặc định (xem classifyRatioRow) và mất tô màu, cần sửa lại rule bên dưới.
 const RATIO_SHEET_NAME = 'chi_so_tai_chinh';
 
-// Các dòng luôn hiển thị SỐ (không phải %) dù nằm trong sheet tỷ số.
+// Đơn vị hiển thị chốt theo TÊN dòng trước, độ lớn giá trị chỉ là phương án cuối:
+//   'plain'    : số ngày, số tiền (đồng)
+//   'multiple' : "x,xx lần" (đòn bẩy, thanh khoản, vòng quay, khả năng trả lãi)
+//   'percent'  : tỷ suất, tỷ trọng, tăng trưởng (kể cả khi vượt 800%)
 const PLAIN_NUMBER_KEYWORDS = ['DPO', 'DSO', 'DIO', 'vòng quay tiền mặt', 'số ngày'];
-
-// Ngưỡng nhận diện "dòng tỷ số" theo độ lớn giá trị: nếu giá trị tuyệt đối
-// lớn nhất trong dòng < RATIO_MAGNITUDE_THRESHOLD → coi là tỷ số (hiển thị %);
-// ngược lại (số dư tuyệt đối như EBIT, FCF, Capex... hoặc số vòng/ngày lớn)
-// → hiển thị số thường. Cách này tự động đúng cho hầu hết dòng mà không cần
-// liệt kê tên từng dòng, và không bị ảnh hưởng khi đổi thứ tự/tên hàng.
+const MULTIPLE_KEYWORDS = ['d/e', '/vốn chủ sở hữu', 'dt/ts', 'ts ngắn hạn/nợ ngắn hạn', '(ts ngắn hạn', 'ebit/chi phí lãi vay', 'tăng vcsh/ln'];
+const PERCENT_KEYWORDS = ['roe', 'roa', 'roce', 'croic', 'tăng trưởng', 'biên ', 'nim', 'casa', 'npl', 'cof', 'llr', 'car', 'ldr', 'cir', '%', 'tỷ lệ', '/'];
+// Từ ngưỡng này trở lên là số tiền (đồng), không thể là tỷ số
+const MONEY_MAGNITUDE = 1e6;
 const RATIO_MAGNITUDE_THRESHOLD = 8;
 
 function normLabel(label) {
@@ -222,13 +223,23 @@ function rowHasKeyword(label, keywords) {
   return keywords.some(k => l.includes(k.toLowerCase()));
 }
 
-// Trả về 'percent' hoặc 'plain' cho cả dòng (áp dụng đồng nhất cho mọi cột).
+// Trả về 'year' | 'plain' | 'multiple' | 'percent' cho cả dòng (áp dụng đồng nhất cho mọi cột).
 function classifyRatioRow(label, values) {
-  if (rowHasKeyword(label, PLAIN_NUMBER_KEYWORDS)) return 'plain';
   const nums = values.filter(v => typeof v === 'number');
   if (!nums.length) return 'plain';
+  if (nums.every(v => Number.isInteger(v) && v >= 2000 && v <= 2100)) return 'year';   // dòng tiêu đề năm chen giữa bảng
   const maxAbs = Math.max(...nums.map(v => Math.abs(v)));
+  if (maxAbs === 0 || maxAbs >= MONEY_MAGNITUDE || rowHasKeyword(label, PLAIN_NUMBER_KEYWORDS)) return 'plain';
+  if (rowHasKeyword(label, MULTIPLE_KEYWORDS)) return 'multiple';
+  if (rowHasKeyword(label, PERCENT_KEYWORDS)) return 'percent';
   return maxAbs < RATIO_MAGNITUDE_THRESHOLD ? 'percent' : 'plain';
+}
+
+function fmtByFormat(format, v) {
+  if (format === 'percent') return fmtRatioPercent(v);
+  if (format === 'multiple') return v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lần';
+  if (format === 'year') return String(v);
+  return fmtCoCell(v);
 }
 
 // Quy tắc tô màu theo ngưỡng, khớp theo từ khóa tên dòng (không phân biệt hoa/thường).
@@ -276,7 +287,7 @@ function coSheetTableHtml(sheet) {
       if (i === 0) return `<td class="ft-label">${v ?? ''}</td>`;
       if (typeof v !== 'number') return `<td>${fmtCoCell(v)}</td>`;
       const colorClass = isRatioSheet ? ratioCellColorClass(label, v) : (v < 0 ? ' ft-bad' : '');
-      const text = rowFormat === 'percent' ? fmtRatioPercent(v) : fmtCoCell(v);
+      const text = fmtByFormat(rowFormat, v);
       return `<td class="${colorClass}">${text}</td>`;
     }).join('');
     return `<tr>${cells}</tr>`;

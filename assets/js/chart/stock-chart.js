@@ -172,7 +172,7 @@ async function mktLoadStock(t) {
     const res = await mktFetchJson(`${mktWorkerBase()}/api/vnd/prices?code=${t}&from=2018-01-01`, {}, 30000);
     bars = Array.isArray(res.data) ? res.data : [];
   }
-  return (mktState.stockCache[t] = { doc, bars, val });
+  return (mktState.stockCache[t] = { doc, bars, val, at: Date.now() });
 }
 
 // Nền mờ giữa 2 đường (dải Bollinger): primitive gắn vào series đường trên

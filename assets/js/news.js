@@ -95,11 +95,16 @@ function updatedText(page) {
   const latest = (...xs) => xs.filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b)).pop();
   if (mktState.subTab === 'macro') return label('Số liệu vĩ mô cập nhật lúc', latest(mktState.wichart?.updated_at, mktState.fred?.updated_at));
   if (mktState.subTab === 'baskets') return label('Thành phần chỉ số cập nhật lúc', mktState.baskets?.updated_at);
-  if (mktState.subTab !== 'stock') return label('Dữ liệu cổ phiếu cập nhật', mktState.stocksUpdated);
-  if (mktState.stockView === 'overview') return ['Dữ liệu trực tiếp, tải khi mở tab', label('số liệu doanh nghiệp cập nhật lúc', companyState.updatedAt)].filter(Boolean).join(' · ');
-  if (mktState.stockView !== 'forecast') return 'Dữ liệu trực tiếp, tải khi mở tab';
   const t = mktState.ticker;
+  const join = (...xs) => xs.filter(Boolean).join(' · ');
+  if (mktState.stockView === 'overview') return join(
+    label(`Hồ sơ ${t} tải lúc`, mktState.detailCache[t]?.at),
+    label('BCTC doanh nghiệp đổi lần cuối lúc', companyState.updatedAt));
   const doc = mktState.stockCache[t]?.doc || mktState.docCache?.[t];
+  if (mktState.stockView === 'chart') return join(
+    label(`Giá ${t} tải lúc`, mktState.stockCache[t]?.at),
+    label('file định giá có giá đến', doc?.px?.d?.slice(-1)[0]));
+  if (mktState.stockView !== 'forecast') return '';
   return label(`Dữ liệu ${t} cập nhật`, doc?.updated);
 }
 

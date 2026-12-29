@@ -13,7 +13,7 @@ async function renderMktDetail(content, t) {
         mktFetchJson(`${base}/api/vci/shareholder?ticker=${t}`),
         mktFetchJson(`${base}/api/vci/relationship?ticker=${t}`),
       ]);
-      data = { profile, personnel, forecast, details, shareholder, relationship };
+      data = { profile, personnel, forecast, details, shareholder, relationship, at: Date.now() };
       mktState.detailCache[t] = data;
     } catch (e) {
       content.innerHTML = `<div class="empty">Chưa tải được dữ liệu mã <b>${mktEsc(t)}</b>. Kiểm tra kết nối mạng rồi bấm “Xem” để thử lại.<br><small>Chi tiết lỗi: ${mktEsc(e.message)}</small></div>`;
@@ -21,6 +21,7 @@ async function renderMktDetail(content, t) {
     }
   }
   if (mktState.subTab !== 'stock' || mktState.stockView !== 'overview' || mktState.ticker !== t) return;
+  setUpdatedLabel();
 
   const vci = data.details?.data || {};
   const vnd = (data.profile?.data && data.profile.data[0]) || {};

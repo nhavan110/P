@@ -1,6 +1,6 @@
 // ── TAB 04 · THỊ TRƯỜNG ─────────────────────────────────────────────────────
-// Gồm 4 sub-tab: Cổ phiếu (Hồ sơ & phân tích + Biểu đồ kỹ thuật / định giá của 1 mã), Vĩ mô & hàng hoá,
-// So sánh, Thành phần chỉ số (các rổ VN30...). Danh sách theo dõi là tab lớn riêng (hàm vẽ cũng ở file này).
+// Gồm 3 sub-tab: Cổ phiếu (Hồ sơ & phân tích + Biểu đồ kỹ thuật / định giá của 1 mã), Vĩ mô & hàng hoá,
+// Thành phần chỉ số (các rổ VN30...). Danh sách theo dõi là tab lớn riêng (hàm vẽ cũng ở file này).
 // Điền URL Worker Cloudflare của bạn vào MARKET_WORKER_URL (hoặc nhập trực tiếp trong tab Danh sách theo dõi).
 const MKT_PALETTE = ['#9181f0', '#2ec4e0', '#35c78f', '#e6ac4d', '#ee6470', '#f08fc0', '#8fd14f', '#4d8be6', '#d98b5f', '#b5b5c8', '#5fd9c2', '#c9a0ff'];
 const MARKET_WORKER_URL = 'https://p-market-worker.nhavan110.workers.dev';
@@ -18,7 +18,7 @@ const mktState = {
     const v = loadPref(PREFS_KEY_MKT_SUB);
     // Tương thích tên sub-tab cũ: detail/tech/pepb đã gộp vào 'stock'; room đã bỏ
     if (v === 'detail' || v === 'tech' || v === 'pepb') return 'stock';
-    return ['stock', 'macro', 'compare', 'baskets'].includes(v) ? v : 'stock';
+    return ['stock', 'macro', 'baskets'].includes(v) ? v : 'stock';
   })(),
   stockView: (() => {
     const s = loadPref(PREFS_KEY_MKT_SUB);
@@ -231,7 +231,7 @@ async function ensureMarketData() {
       return r.ok ? await r.json() : null;
     } catch { return null; }
   };
-  const [baskets, fred, wichart, status, wkeys, derived, aiOutlook, aiHist, stockIdx] = await Promise.all([
+  const [baskets, fred, wichart, status, wkeys, derived, aiOutlook, aiHist] = await Promise.all([
     loadOpt('data/market/baskets.json'),
     loadOpt('data/market/fred.json'),
     loadOpt('data/market/wichart.json'),
@@ -240,7 +240,6 @@ async function ensureMarketData() {
     loadOpt('data/market/derived.json'),
     loadOpt('data/market/ai_outlook.json'),          // 404 -> null -> ẩn khối AI gợi ý, không báo lỗi
     loadOpt('data/market/ai_outlook_history.json'),
-    loadOpt('data/stocks/index.json'),
   ]);
   mktState.baskets = baskets;
   mktState.fred = fred;
@@ -250,7 +249,6 @@ async function ensureMarketData() {
   mktState.derived = derived;
   mktState.ai = aiOutlook && Array.isArray(aiOutlook.charts) ? aiOutlook : null;
   mktState.aiHist = aiHist;
-  mktState.stocksUpdated = stockIdx?.updated;
   mktState.loaded = true;
   await mktSyncWatchlist('pull');
   renderMarketRoot();
@@ -348,7 +346,6 @@ function renderMarketRoot() {
   const tabs = [
     ['stock', 'Cổ phiếu'],
     ['macro', 'Vĩ mô & hàng hoá'],
-    ['compare', 'So sánh'],
     ['baskets', 'Thành phần chỉ số'],
   ];
   const subHtml = `<div class="mkt-subtabs">${tabs.map(([id, lbl]) =>
@@ -376,7 +373,6 @@ function renderMarketRoot() {
   const body = document.getElementById('mktBody');
   if (mktState.subTab === 'stock') renderMktStock(body);
   else if (mktState.subTab === 'macro') renderMktMacro(body);
-  else if (mktState.subTab === 'compare') renderMktCompare(body);
   else if (mktState.subTab === 'baskets') renderMktBaskets(body);
   setUpdatedLabel();
 }
@@ -547,159 +543,6 @@ function mktCalendarHtml(items, today) {
   const past = sorted.filter(x => x.date < today && x.date >= since).reverse();
   return `<div class="tvx-ph">Sắp tới</div>${group(next) || '<div class="tvx-empty">Chưa có sự kiện nào được công bố.</div>'}
     <div class="tvx-ph">6 tháng qua</div>${group(past) || '<div class="tvx-empty">Không có sự kiện.</div>'}`;
-}
-
-// ── So sánh cổ phiếu ──
-// Chỉ số năm: từ data/stocks (bot cập nhật) hoặc data/companies.json (BCTC trên Drive) — cùng công thức với sheet chi_so_tai_chinh
-function mktAnnualFromSheets(co) {
-  const rowsOf = name => (co?.sheets || []).find(s => s.name === name)?.rows || [];
-  const out = {};
-  const take = (rows, field, ...patterns) => {
-    const head = rows[0] || [];
-    for (const re of patterns) {
-      const row = rows.find(r => re.test(String(r[0] ?? '').trim()));
-      if (!row) continue;
-      head.forEach((y, i) => {
-        if (i && /^20\d\d$/.test(String(y)) && typeof row[i] === 'number') (out[y] = out[y] || {})[field] = row[i];
-      });
-      return true;
-    }
-    return false;
-  };
-  const is = rowsOf('income_statement'), bs = rowsOf('balance_sheet');
-  take(is, 'rev', /^tổng thu nhập hoạt động$/i, /^doanh thu thuần về hoạt động kinh doanh$/i, /^doanh thu thuần$/i);
-  take(is, 'gp', /^(lợi nhuận gộp|lãi gộp)$/i);
-  take(is, 'np', /^(lợi nhuận của )?cổ đông của công ty mẹ$/i, /^lợi nhuận sau thuế phân bổ cho chủ sở hữu$/i);
-  take(bs, 'assets', /^tổng (cộng )?tài sản$/i);
-  take(bs, 'equity', /^vốn chủ sở hữu$/i);
-  const short = {}, long = {};
-  const keep = (re, dst) => {
-    const row = bs.find(r => re.test(String(r[0] ?? '').trim()));
-    if (row) bs[0].forEach((y, i) => { if (i && typeof row[i] === 'number') dst[y] = row[i]; });
-  };
-  keep(/^vay( và nợ thuê tài chính)? ngắn hạn$/i, short);
-  keep(/^vay( và nợ thuê tài chính)? dài hạn$/i, long);
-  for (const y of Object.keys(out)) if (short[y] != null || long[y] != null) out[y].debt = (short[y] || 0) + (long[y] || 0);
-  return out;
-}
-
-function mktCompareMetrics(ann) {
-  const years = Object.keys(ann || {}).filter(y => ann[y].np != null && ann[y].equity != null).sort();
-  const m = { year: null, roe: null, roa: null, cagrRev: null, cagrNp: null, gross: null, net: null, de: null, nRev: 0, nNp: 0 };
-  if (!years.length) return m;
-  const y = Number(years[years.length - 1]), cur = ann[y], prev = ann[y - 1] || {};
-  const avg = k => (cur[k] == null ? null : prev[k] == null ? cur[k] : (cur[k] + prev[k]) / 2);
-  const div = (a, b) => (a == null || b == null || b <= 0 ? null : a / b);
-  m.year = y;
-  m.roe = div(cur.np, avg('equity'));
-  m.roa = div(cur.np, avg('assets'));
-  m.gross = cur.gp ? div(cur.gp, cur.rev) : null;       // ngân hàng không có lãi gộp
-  m.net = div(cur.np, cur.rev);
-  m.de = cur.debt == null || (cur.debt === 0 && !cur.gp) ? null : div(cur.debt, cur.equity);
-  const cagr = k => {                                    // tối đa 5 năm (y-5 → y); ít dữ liệu hơn thì ghi rõ số năm (tối thiểu 3)
-    for (let n = 5; n >= 3; n--) {
-      const a = ann[y - n]?.[k], b = cur[k];
-      if (a == null) continue;
-      return (a > 0 && b > 0) ? { v: Math.pow(b / a, 1 / n) - 1, n } : null;   // gốc hoặc ngọn âm → không tính được
-    }
-    return null;
-  };
-  const r = cagr('rev'), p = cagr('np');
-  if (r) { m.cagrRev = r.v; m.nRev = r.n; }
-  if (p) { m.cagrNp = p.v; m.nNp = p.n; }
-  return m;
-}
-
-const MKT_CMP_COLS = [
-  { k: 'ticker',  label: 'Mã' },
-  { k: 'roe',     label: 'ROE',          pct: true },
-  { k: 'roa',     label: 'ROA',          pct: true },
-  { k: 'cagrRev', label: 'CAGR DT 5N',   pct: true, tip: 'Tăng trưởng doanh thu kép 5 năm' },
-  { k: 'cagrNp',  label: 'CAGR LN 5N',   pct: true, tip: 'Tăng trưởng kép 5 năm của LNST cổ đông công ty mẹ' },
-  { k: 'gross',   label: 'Biên LN gộp',  pct: true },
-  { k: 'net',     label: 'Biên LN ròng', pct: true },
-  { k: 'de',      label: 'D/E',          tip: 'Nợ vay / Vốn chủ sở hữu' },
-  { k: 'pe',      label: 'P/E' },
-  { k: 'pb',      label: 'P/B' },
-];
-const PREFS_KEY_CMP = 'ptv1.marketCompare';
-
-function mktSortRows(rows, k, dir) {          // ô trống luôn nằm cuối, dù tăng hay giảm
-  return [...rows].sort((a, b) => {
-    const x = a[k], y = b[k];
-    if (x == null || y == null) return (x == null) - (y == null) || a.ticker.localeCompare(b.ticker);
-    return (k === 'ticker' ? x.localeCompare(y) : x - y) * dir || a.ticker.localeCompare(b.ticker);
-  });
-}
-
-async function renderMktCompare(body) {
-  const saved = loadPref(PREFS_KEY_CMP) || {};
-  const st = {
-    scope: ['watch', 'held', 'all'].includes(saved.scope) ? saved.scope : 'watch',
-    k: MKT_CMP_COLS.some(c => c.k === saved.k) ? saved.k : 'roe',
-    dir: saved.dir === 1 ? 1 : -1,
-  };
-  body.innerHTML = '<div class="empty">Đang tải số liệu so sánh…</div>';
-  if (!mktState.coData) {
-    try {
-      const r = await fetch('data/companies.json?_=' + Date.now());
-      if (r.ok) mktState.coData = (await r.json()).companies || {};
-    } catch { /* không có companies.json */ }
-  }
-  const cache = {};
-  const rowOf = async t => {
-    const doc = await mktLoadDoc(t);
-    let ann = doc?.ann;
-    if (!ann || !Object.keys(ann).length) ann = mktAnnualFromSheets(mktState.coData?.[t]);
-    const lastOf = k => { const a = doc?.val?.[k]; return a && a.length ? a[a.length - 1] : null; };
-    return { ticker: t, ...mktCompareMetrics(ann), pe: lastOf('pe'), pb: lastOf('pb'), price: doc?.px?.d?.slice(-1)[0] || null };
-  };
-  const tickersOf = scope => {
-    const held = Array.from(mktPortfolioTickers()), watch = mktState.watchlist;
-    return Array.from(new Set(scope === 'held' ? held : scope === 'watch' ? watch : [...watch, ...held]));
-  };
-  const draw = async () => {
-    savePref(PREFS_KEY_CMP, st);
-    const list = tickersOf(st.scope);
-    await Promise.all(list.filter(t => !cache[t]).map(async t => { cache[t] = await rowOf(t); }));
-    if (!body.isConnected || mktState.subTab !== 'compare') return;
-    const rows = mktSortRows(list.map(t => cache[t]), st.k, st.dir);
-    const cell = (r, c) => {
-      const v = r[c.k];
-      if (v == null) return '<td class="na">—</td>';
-      const n = c.k === 'cagrRev' ? r.nRev : c.k === 'cagrNp' ? r.nNp : 5;
-      const txt = c.pct ? mktFmtNum(v * 100, 1) + '%' : mktFmtNum(v, 2);
-      return `<td class="${v < 0 ? 'ft-bad' : ''}">${txt}${n < 5 ? `<sup title="Chỉ đủ dữ liệu ${n} năm">${n}N</sup>` : ''}</td>`;
-    };
-    const head = MKT_CMP_COLS.map(c => {
-      const on = st.k === c.k;
-      return `<th aria-sort="${on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${c.k}" title="${c.tip || c.label} — bấm để sắp xếp">${c.label}<span>${on ? (st.dir > 0 ? '▲' : '▼') : '↕'}</span></button></th>`;
-    }).join('');
-    const years = Array.from(new Set(rows.map(r => r.year).filter(Boolean))).sort();
-    const dates = rows.map(r => r.price).filter(Boolean).sort();
-    const chips = [['watch', 'Theo dõi'], ['held', 'Đang giữ'], ['all', 'Tất cả']]
-      .map(([id, lbl]) => `<button type="button" class="mkt-subtab${st.scope === id ? ' active' : ''}" data-scope="${id}">${lbl}</button>`).join('');
-    const empty = st.scope === 'held' ? 'Hiện không giữ cổ phiếu nào.' : 'Chưa có mã. Thêm mã ở tab “Danh sách theo dõi”.';
-    body.innerHTML = `
-      <div class="table-panel">
-        <div class="table-title"><span>So sánh cổ phiếu (${rows.length} mã)</span></div>
-        <div class="mkt-toolbar">${chips}</div>
-        ${rows.length ? `<div class="cmp-scroll"><table class="cmp-table"><thead><tr>${head}</tr></thead><tbody>${rows.map(r =>
-          `<tr><td><button type="button" class="cmp-tk" data-tk="${mktEsc(r.ticker)}">${mktEsc(r.ticker)}</button></td>${MKT_CMP_COLS.slice(1).map(c => cell(r, c)).join('')}</tr>`).join('')}</tbody></table></div>`
-          : `<div class="empty">${empty}</div>`}
-        <p class="mkt-note">ROE, ROA, biên lợi nhuận, D/E (nợ vay / vốn chủ) và CAGR tính theo BCTC năm${years.length ? ' ' + years.join('/') : ''}; ROE, ROA dùng số bình quân đầu và cuối năm. P/E, P/B theo giá${dates.length ? ' ngày ' + mktDmy(dates[dates.length - 1]) : ''}. Ngân hàng: doanh thu là tổng thu nhập hoạt động, không có biên gộp và D/E. Ô “—” là chưa đủ dữ liệu.</p>
-      </div>`;
-    body.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.sort;
-      if (st.k === k) st.dir = -st.dir; else { st.k = k; st.dir = k === 'ticker' ? 1 : -1; }
-      draw();
-    }));
-    body.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { st.scope = b.dataset.scope; draw(); }));
-    body.querySelectorAll('[data-tk]').forEach(b => b.addEventListener('click', () => mktOpenTicker(b.dataset.tk)));
-  };
-  // chưa có mã theo dõi nào thì mở "Tất cả"
-  if (st.scope === 'watch' && !mktState.watchlist.length) st.scope = 'all';
-  draw();
 }
 
 // ── B. Cổ phiếu: 1 thanh chọn mã dùng chung + 3 mục (Hồ sơ · Kỹ thuật · Định giá) ──
