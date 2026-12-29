@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-29T08:00+07:00",
+ "generated_at": "2026-12-29T11:18+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "Mỹ tập kích Cuba khiến USD tăng giá, vàng lao dốc xuống dưới 3.600 USD/ounce, có thể tác động tâm lý tới PNJ và thị trường chung.",
-  "Việt Nam cấp phép sàn tài sản mã hóa đầu tiên (SCEX) và sắp sửa đổi quy định can thiệp ngoại tệ, tác động tới nhóm tài chính.",
-  "Ông Trump chỉ trích Fed, thâm hụt thương mại Mỹ lập kỷ lục do nhập khẩu AI, có thể tác động tỷ giá và FPT."
+  "Căng thẳng địa chính trị Mỹ - Cuba leo thang sau cuộc tập kích, đẩy USD tăng và khiến vàng lao dốc, có thể tác động tâm lý thị trường.",
+  "PNJ thay đổi Chủ tịch công ty con giám định P-Lab, tiếp tục là tâm điểm chú ý về quản trị sau vụ án buôn lậu kim cương.",
+  "Sàn giao dịch tài sản mã hóa đầu tiên tại Việt Nam (SCEX) được cấp phép với vốn điều lệ 10.000 tỷ đồng."
  ],
  "highlights": [
   {
@@ -12,24 +12,36 @@
    "stars": 5,
    "section": "toan_cau",
    "title": "US Hits Cuba With ‘Precision Strike’ in Dramatic Escalation",
-   "source": "Bloomberg",
+   "source": "Bloomberg.com",
    "time": "2026-12-29T00:44+07:00",
    "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPcGpBdEZKOHNrT3U1NzBBWnRubUZvZkVSakFFQmxLdW1OaENlTGhILXI2TzFlVy03b1loUHl1MExxOExxU2ZTUFMzTUJIWkd0Ri0wQkVyMnBjSzRaMDdqS00zQVJqYndjVkllVXNDT2MwRHpYQkJNRFRTMm04aVd4WHVfZlBHUEtVTm1XbHMwMm1sQnoxeGNTZndEX1FKYWxfdU9iVjkxQk12OXJuUGZ1V3lB?oc=5",
-   "ctx": "Mỹ tiến hành cuộc tấn công chính xác vào Cuba trong động thái leo thang căng thẳng. Sự kiện địa chính trị này có thể gây tâm lý thận trọng trên thị trường tài chính toàn cầu.",
+   "ctx": "Mỹ thực hiện 'cuộc tấn công chính xác' vào Cuba trong một động thái leo thang căng thẳng nghiêm trọng. Diễn biến này có thể làm gia tăng rủi ro địa chính trị toàn cầu.",
    "tickers": [],
    "n_sources": 1
   },
   {
-   "id": "90f1d5329aa1",
+   "id": "c174b0d49a6b",
    "stars": 5,
    "section": "toan_cau",
-   "title": "Trump will not sign China AI chip bill but will let it become law",
-   "source": "Reuters",
-   "time": "2026-12-28T14:56+07:00",
-   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBEZzBYMWp2YkZsdVlwMjZINk1XYm9tMnIwcHVTbkVUTU8xVVBaRmZONm52NW1fdGNmT3JnNkY4MDVTdzJiRlFEX2Q4czZJMmtmMVl3VGtOX2l6RkNBb3Z4U0JtQ3A5NWs?oc=5",
-   "ctx": "Tổng thống Trump sẽ không ký dự luật chip AI Trung Quốc nhưng vẫn để dự luật trở thành luật. Điều này có thể tác động tới chuỗi cung ứng công nghệ và cổ phiếu FPT.",
+   "title": "Cuba Cuts Diplomatic Ties With US After Airstrike on Havana Naval Yard",
+   "source": "Bloomberg.com",
+   "time": "2026-12-29T00:21+07:00",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNbmQ3eWRQX0kwbGh1SWdGYjA4T3hQcTdrMkpoX2VhWVpiN1BmVmwtajRMT05mOUV2ZHdhZ0FVSnRLbDJTLW1LNXlnbkI3R3dVUU1kUjlMMGRLSWVRVXBOZl8taXlnNnRMN2YzS2tEVEtYVV9iRFczNnNFRThqSmNmNDVnSjZLeWp5STdGVGN2UHpZbmpaNW9DNWZtWWFXRVNxdzFkOUEtYmdNUENSd0VNekx3?oc=5",
+   "ctx": "Cuba cắt đứt quan hệ ngoại giao với Mỹ sau cuộc không kích vào xưởng đóng tàu hải quân Havana. Thông tin có thể gây tâm lý thận trọng trên thị trường tài chính.",
    "tickers": [],
-   "n_sources": 2
+   "n_sources": 1
+  },
+  {
+   "id": "127883e958f7",
+   "stars": 5,
+   "section": "toan_cau",
+   "title": "Trump says he'll let export control bill become law without his signature",
+   "source": "Nikkei Asia",
+   "time": "2026-12-28T05:09+07:00",
+   "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNNHpRT3ZBVUsxQ3A4cmRpNXduY1QyUE9BclBuQ0JycXk1T2NTeW44eGZzaHVGR2ZJUGR5cUNxQnJyaXVkWEhKMk1hYUxRUHY2TFFfNFh3eFcxWVdDVFJWZFNvWjROSjdIY1o2NUJGZDBwMTlIN0VaekFxdXpHQ2MwczlycXY4M0pmRHJIMFhiSlZHbDUtUmdfZ3BQM2N1cDBXemdOa1dPWEd2UXFkMmRNUExMLUZzb0M0aDdqa28ydDBUOE9IdXl0N25yVUF3WUVnMzBPOHh1WnlBVlltUElaOWRR?oc=5",
+   "ctx": "Tổng thống Trump cho biết sẽ để dự luật kiểm soát xuất khẩu trở thành luật mà không cần chữ ký. Điều này có thể ảnh hưởng đến chuỗi cung ứng công nghệ toàn cầu.",
+   "tickers": [],
+   "n_sources": 1
   },
   {
    "id": "f187faa0a4bf",
@@ -39,25 +51,25 @@
    "source": "Báo Pháp Luật Việt Nam",
    "time": "2026-12-24T00:08+07:00",
    "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQTWozQWJ0d1NEZXdIU2xqSVkxalJlcE0xT2NySGNhZVJ1cnpnTE55aERNbEVoVTZnV2pYT3dmZHdjU0RxNUhfSlVNdERPZUpCUG1MSkcwTTg3b3Q2MlQ4Q2Z0LXJfZVVNYnZCVEdxMEhLZHhlN0FhMXI3WTFxeF9uSGRCbHRjd3lUekNLdVc1Z0U2U3VvWnpsQlRnTHFiYmE5SWtNRW14dEJfQVlYcE45MVVXYkg0RUtHYUx0LTVMTjVPQ0NXaEprbQ?oc=5",
-   "ctx": "Phiên 23/12, cổ phiếu PNJ giảm sàn xuống 12.750 đồng trong đợt ATC với hơn 2,1 triệu đơn vị khớp lệnh và khối ngoại bán ròng hơn 2,2 triệu cổ phiếu. Áp lực bán mạnh có thể tiếp tục ảnh hưởng tới PNJ.",
+   "ctx": "Phiên 23/12, PNJ giảm sàn về 12.750 đồng/cp với hơn 2,1 triệu cp khớp lệnh ATC, khối ngoại bán ròng hơn 2,2 triệu cp. Áp lực bán mạnh có thể tiếp tục đè nặng lên cổ phiếu PNJ.",
    "tickers": [
     "PNJ"
    ],
    "n_sources": 1
   },
   {
-   "id": "ff870e3d6ff9",
+   "id": "0696dd4bd3b2",
    "stars": 4,
    "section": "ma_theo_doi",
-   "title": "Công ty giám định kim cương PNJ thay lãnh đạo",
-   "source": "VnExpress - Kinh doanh",
-   "time": "2026-12-27T22:26+07:00",
-   "url": "https://vnexpress.net/cong-ty-giam-dinh-kim-cuong-pnj-thay-lanh-dao-5160785.html",
-   "ctx": "PNJ-Lab bổ nhiệm ông Nguyễn Thanh Liêm làm Chủ tịch thay bà Đặng Thị Lài sau vụ án buôn lậu 28.000 viên kim cương. Thay đổi nhân sự giúp củng cố quản trị nhưng có thể còn tạo áp lực tâm lý lên PNJ.",
+   "title": "Bà Đặng Thị Lài bất ngờ thôi chức Chủ tịch Công ty Giám định PNJ (P-Lab)",
+   "source": "Vietstock",
+   "time": "2026-12-28T12:20+07:00",
+   "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNU3o1MEtDUi05NUdVaDdLRVBGNVJmT29GdmE3NDFrdkFHV2lLM1V3TVZoa1Y5REliN3NzRFNrLUtScFhWeVdfZ0FENVVNNE5LT2dFbm8tSGNMRlBlX3o5SDd1UWIyeXFFRGIxMkQ5NnZzRlpYVWwxYWh1Uk9hLXFwZ0FZYlQzNjhHU1RkZ3ZCUUVXM0tYT2JBTWVjamtHdGtpa21CYmd3cmZBbEwwd19CTjZZOVZuUQ?oc=5",
+   "ctx": "Ngày 22/12, ông Nguyễn Thanh Liêm thay bà Đặng Thị Lài làm Chủ tịch P-Lab (công ty con của PNJ). Động thái nhân sự này có thể thu hút sự chú ý về quản trị tại PNJ.",
    "tickers": [
     "PNJ"
    ],
-   "n_sources": 2
+   "n_sources": 3
   },
   {
    "id": "464025eee9f7",
@@ -67,23 +79,9 @@
    "source": "VnExpress - Kinh doanh",
    "time": "2026-12-26T14:25+07:00",
    "url": "https://vnexpress.net/san-tien-so-lon-nhat-nuoc-my-bi-hack-5160514.html",
-   "ctx": "Sàn Coinbase xác nhận bị hacker khai thác lỗi xử lý tiền nạp ngày 25/12, đánh cắp hơn 86 triệu USD tài sản của công ty. Sự cố bảo mật lớn này không ảnh hưởng tài sản khách hàng nhưng gây lo ngại cho thị trường tiền số.",
+   "ctx": "Ngày 25/12, sàn Coinbase bị hacker khai thác lỗi xử lý tiền nạp, gây thiệt hại ước tính 86 triệu USD của công ty. Sự cố không ảnh hưởng tài sản khách hàng nhưng có thể tác động tâm lý crypto.",
    "tickers": [],
    "n_sources": 4
-  },
-  {
-   "id": "21bb33b15a62",
-   "stars": 4,
-   "section": "ma_theo_doi",
-   "title": "Thế Giới Di Động (MWG) dẫn đầu danh mục 25 quỹ cổ phiếu, nhóm ngân hàng chiếm 29,9% tỷ trọng phân bổ",
-   "source": "Báo Pháp Luật Việt Nam",
-   "time": "2026-12-25T10:01+07:00",
-   "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQSzZtbzBQdzdSQUNjV1dnNmx1Y0dVSVRkMmFJNUdDRVVoS1lMbk10emNaUzBSNjlreTRzaWtFXzhaVngzTERjWl9hcG05RFFzQ2hlS1ZadGdNT0JRUlNNM3FkSjcwVGNRQ0w4QmxDZmMxT0NncGYwWVRQcnBPN3UyS2p4c1N1Z291R011OVo5ZkswbjBkN2EtZVNqaTBBRGR5aWJQa2RCeHR3eDh0aW9qSGFTdEJCWmxtREtRZzgzQ2htcWRHbGlzUW5DVXBwZFE?oc=5",
-   "ctx": "Theo báo cáo tháng 11/2026 của TCBS, MWG dẫn đầu danh mục 25 quỹ cổ phiếu với tỷ trọng 5,9%, theo sau là MBB (5,8%) và HPG (5,3%). Tỷ trọng cao cho thấy sức hút của các mã này với dòng tiền tổ chức.",
-   "tickers": [
-    "MWG"
-   ],
-   "n_sources": 2
   }
  ],
  "sections": [
@@ -92,16 +90,30 @@
    "title": "Cổ phiếu theo dõi",
    "items": [
     {
-     "id": "8a285e548246",
+     "id": "ff870e3d6ff9",
      "stars": 4,
      "section": "ma_theo_doi",
-     "title": "VIFC-HCMC trao giấy phép thành lập và hoạt động cho Techcombank International",
-     "source": "VnEconomy - Tài chính",
-     "time": "2026-12-27T12:57+07:00",
-     "url": "https://vneconomy.vn/vifc-hcmc-trao-giay-phep-thanh-lap-va-hoat-dong-cho-techcombank-international.htm",
-     "ctx": "VIFC-HCMC vừa trao giấy phép thành lập và hoạt động cho Techcombank International và MB Global tại TP.HCM. Động thái này có thể giúp TCB và MBB mở rộng dịch vụ tài chính xuyên biên giới.",
+     "title": "Công ty giám định kim cương PNJ thay lãnh đạo",
+     "source": "VnExpress - Kinh doanh",
+     "time": "2026-12-27T22:26+07:00",
+     "url": "https://vnexpress.net/cong-ty-giam-dinh-kim-cuong-pnj-thay-lanh-dao-5160785.html",
+     "ctx": "Ông Nguyễn Thanh Liêm làm Chủ tịch PNJ-Lab thay bà Đặng Thị Lài, chị gái nguyên giám đốc liên quan vụ buôn lậu 28.000 viên kim cương. Việc thay đổi có thể ảnh hưởng đến tâm lý nhà đầu tư PNJ.",
      "tickers": [
-      "TCB"
+      "PNJ"
+     ],
+     "n_sources": 3
+    },
+    {
+     "id": "f7f3c5eaa543",
+     "stars": 4,
+     "section": "ma_theo_doi",
+     "title": "Ngành Tiêu dùng Bán lẻ – Tăng trưởng duy trì tích cực ngoại trừ PNJ",
+     "source": "CafeF",
+     "time": "2026-12-25T14:08+07:00",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQUmJQaEtrNTh5dlFRcVpzVEhYTjVJTFFCakYtQ2t5Zy1fM25GMlVlNF9WX1E5UDV0bEd0YktEMTN1bUNRUzcyNi1BRlM5VVV6bUhqYXo1UjhTdEg4NVIyMU03V0pfOGxaQTlPdkdfYkc4WTljVllkV3RaazRGR294c2RNaEV6YWFjNkNGenVBbWxtbld3Xzg0aHBvWWVLSE9ZcmdzRjV3d1U4bVVaRGplSGlBTzMxbGpWZ3FVX18xQmRjZmZX?oc=5",
+     "ctx": "Báo cáo phân tích của Chứng khoán MB đánh giá ngành Tiêu dùng Bán lẻ duy trì tăng trưởng tích cực ngoại trừ PNJ. Thông tin có thể tạo sự phân hóa với MWG, FRT và PNJ.",
+     "tickers": [
+      "PNJ"
      ],
      "n_sources": 1
     },
@@ -113,7 +125,7 @@
      "source": "Người Quan Sát",
      "time": "2026-12-24T17:43+07:00",
      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNVUhZT0U1NjF4bUV1bXJEOXgzdlFuN0JlblpBc0k2Z1h0UDdnWGJkSUVGZ1JJemUzRE00OXBtY3RBYVlJS3A3eGtoNWZRbTE5S0Q3MHh4NkhJWEhTYjdYbk9Ma0pNT1NfVzZjcmptcnU5c21EbDhaSUhBTS1wVWtVazNJVHpiREJlbkI5LV9JQ19JTnJnTEMwdnlKMzlXQ1V2dE5YQTRuNW1FSU1jaFJxNjdhZUdKcVF2Q2RvSVQ2X0FISmkyR0xJZGJR?oc=5",
-     "ctx": "Theo Mirae Asset, thuế chống bán phá giá thép HRC Trung Quốc giúp lượng nhập khẩu 9 tháng 2026 giảm 26%, đưa thị phần HRC nội địa của Hòa Phát lên 40,4%. Điều này có thể hỗ trợ tích cực cho HPG.",
+     "ctx": "Thuế chống bán phá giá kéo nhập khẩu HRC Trung Quốc 9 tháng năm 2026 giảm 26%, giúp sản lượng Hòa Phát tăng 47,5% và thị phần lên 40,4%. Điều này có thể hỗ trợ tích cực cho HPG.",
      "tickers": [
       "HPG"
      ],
@@ -127,23 +139,9 @@
      "source": "Fili.vn",
      "time": "2026-12-24T11:30+07:00",
      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOSmdUYlcxQVlkTDdXMW9LVFNTQkd0WHFHTzZBOEdQdUhMUEp4SW5MWHRib0NBRmFWenpmSzJCZWF2UTM5LUhjbXRNNDZGR20xYTBRRzZUOHBURU1yTW5LU0V2MWtDM0VPeXJfbXFOdURLbFdqbUhqREdmSmc2amhIVkZaMmNCa1FzSHZxV0FEUURvV3FzVVJmWjdwNldFMlVVMlVMcjkwVzFRQ2pJNDU1SGgzYWxnNGhyaWxN?oc=5",
-     "ctx": "Ngày 22-23/12, lãnh đạo SBI Holdings và FPT làm việc với hai Bộ về hợp tác bán dẫn, AI và tài sản số. Động thái này có thể mở ra cơ hội tăng trưởng mới cho FPT.",
+     "ctx": "Ngày 22-23/12, SBI Holdings (Nhật Bản) và FPT làm việc với hai Bộ về hợp tác bán dẫn, AI, trung tâm dữ liệu và tài sản số. Tin này có thể hỗ trợ triển vọng dài hạn cho FPT.",
      "tickers": [
       "FPT"
-     ],
-     "n_sources": 1
-    },
-    {
-     "id": "f9481ab4e1f9",
-     "stars": 4,
-     "section": "ma_theo_doi",
-     "title": "MBB: Báo cáo tỷ lệ an toàn vốn tại ngày 30/06/2026",
-     "source": "Vietstock",
-     "time": "2026-12-23T17:41+07:00",
-     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQMkFNQmVySFo0LXJuUU03dlpVZUhfUkY0eGFXT2dEbzM3WUxjdzBWazVrMTZmMi1JdVpVR2ttaXhWdG9xRkZqNkJFMFZETUFQNWFjTWRFYTdRTnJDeFBxbFBrMUp0czZUSVoyNVZwVzhlTko4UWFKa1RieUVUc1JzeHp1djR6SzUxdS1Pd0ZyaV96TUNZdklSQzd3?oc=5",
-     "ctx": "Ngân hàng TMCP Quân Đội (MBB) công bố Báo cáo tỷ lệ an toàn vốn tại ngày 30/06/2026. Thông tin này giúp nhà đầu tư theo dõi sức khỏe tài chính và mức độ an toàn vốn của MBB.",
-     "tickers": [
-      "MBB"
      ],
      "n_sources": 1
     },
@@ -155,7 +153,7 @@
      "source": "Người Quan Sát",
      "time": "2026-12-22T14:27+07:00",
      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNNXhzRUxyY3ZRRlJzNVdKUFlMSGdFbi16RHFNYzJROXVuWmtMZUxaX1dDX3BfclJzNmpQdHJKUXpRQV9rcjF3aDc4TUgyd1g3djZVWjZ1MmtyY2lCUEp2b05kblBwbklwM0xRdHlod0E3dEJ3RWxCWkJ3Qml1TWpLd1BQdjhLSWltR0hvUENzRFZsbWVFUjlKa3pfSXZNUzZMSkktbEdMZDdQaDhmZ0dzNDdZNmVmWk82UG5pdEVsejNOWVdfSzBTd2owWnBZNHVkSjIw?oc=5",
-     "ctx": "Ngày 22/12/2026, Bộ trưởng Tài chính Ngô Văn Tuấn tiếp lãnh đạo SBI Holdings và FPT bàn về đầu tư nhà máy kiểm thử bán dẫn, sàn tài sản mã hóa. Hợp tác này có thể mang lại động lực dài hạn cho FPT.",
+     "ctx": "Ngày 22/12, SBI Holdings và FPT làm việc với Bộ trưởng Bộ Tài chính về đề xuất hợp tác đóng gói, kiểm thử chip bán dẫn và xây sàn tài sản mã hóa. Sự kiện có thể tạo động lực cho FPT.",
      "tickers": [
       "FPT"
      ],
@@ -169,7 +167,7 @@
      "source": "VietnamBiz",
      "time": "2026-12-22T11:45+07:00",
      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQWHAzWE1lanhuZEtBLVYwQ3NYejg4XzF3UkR3VnI4bU8zRHNDUXU3Ni1xYVdKUklNZUtfMk54Z1ZIUk0xZkprelpHZmJUMFgxZVQ3MndLenowUmVJUENDS085Q2N2M3BUcW9MNG5wODNkNEFkamNfcW1ZdnhOYkI1MEVmY2ZJbE1IcTc0cExnbVRib2ZGTmsyeW9fLXBDVEJKRTRyWlBZampaYWl4MkdxbW5JWmE5aHhxWDBzcnhJNlZLaEhRZi1qZlFpZE1veV9JSldoRzY1Z3JpQkFRN3YwaQ?oc=5",
-     "ctx": "Từ 16-18/12, quỹ Fubon FTSE Vietnam ETF giảm nắm giữ gần 15,6 triệu cổ phiếu MBB và TCB do bị loại khỏi chỉ số FTSE Vietnam 30 vì room ngoại hẹp. Áp lực bán của ETF có thể tác động ngắn hạn tới MBB và TCB.",
+     "ctx": "Từ 16-18/12, quỹ Fubon FTSE Vietnam ETF giảm nắm giữ gần 15,6 triệu cp MBB và TCB do bị loại khỏi rổ FTSE Vietnam 30. Động thái cơ cấu có thể gây áp lực ngắn hạn lên MBB và TCB.",
      "tickers": [
       "TCB"
      ],
@@ -189,21 +187,9 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-28T18:38+07:00",
      "url": "https://vneconomy.vn/san-giao-dich-tai-san-ma-hoa-viet-nam-dau-tien-duoc-cap-phep.htm",
-     "ctx": "Sàn giao dịch tài sản mã hóa Việt Nam đầu tiên là SCEX vừa được cấp phép với vốn điều lệ 10.000 tỷ đồng và an toàn thông tin cấp độ 4. Sự kiện này đánh dấu bước tiến pháp lý cho thị trường tài sản số trong nước.",
+     "ctx": "SCEX trở thành sàn giao dịch tài sản mã hóa đầu tiên tại Việt Nam được cấp phép, vốn điều lệ 10.000 tỷ đồng, đáp ứng an toàn thông tin cấp độ 4. Đây là bước ngoặt cho thị trường tài sản số trong nước.",
      "tickers": [],
-     "n_sources": 2
-    },
-    {
-     "id": "918122a9db97",
-     "stars": 4,
-     "section": "vn_vi_mo",
-     "title": "Sắp sửa đổi quy định can thiệp thị trường bằng ngoại tệ",
-     "source": "VnEconomy - Tài chính",
-     "time": "2026-12-28T16:38+07:00",
-     "url": "https://vneconomy.vn/sap-sua-doi-quy-dinh-can-thiep-thi-truong-bang-ngoai-te.htm",
-     "ctx": "Cục Quản lý ngoại hối dự thảo sửa đổi quy định về hạn mức Quỹ bình ổn tỷ giá, điều chỉnh khi cần thiết thay vì định kỳ. Chính sách linh hoạt hơn có thể hỗ trợ ổn định tỷ giá và nhóm ngân hàng như TCB, MBB.",
-     "tickers": [],
-     "n_sources": 1
+     "n_sources": 3
     },
     {
      "id": "a77fa9c6698c",
@@ -213,7 +199,7 @@
      "source": "CafeF - Vĩ mô",
      "time": "2026-12-27T18:00+07:00",
      "url": "https://cafef.vn/tu-ngay-01-01-2027-thue-vat-tro-lai-muc-10-188261227153624171.chn",
-     "ctx": "Bộ Tài chính thông báo chính sách giảm 2% VAT hết hiệu lực vào 31/12/2026, nhiều hàng hóa dịch vụ trở lại mức thuế 10% từ 1/1/2027. Thay đổi này có thể ảnh hưởng sức mua bán lẻ của MWG, FRT, PNJ.",
+     "ctx": "Từ 1/1/2027, chính sách giảm 2% VAT hết hiệu lực, nhiều hàng hóa và dịch vụ sẽ trở lại mức thuế 10%. Điều này có thể tác động nhẹ đến chi tiêu tiêu dùng và các doanh nghiệp bán lẻ như MWG, FRT.",
      "tickers": [],
      "n_sources": 1
     },
@@ -225,7 +211,19 @@
      "source": "TradingView",
      "time": "2026-12-24T20:41+07:00",
      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE05WDJ5LXQ4czMtRHpIUElyakNaSWlzX1BFczlTZWc2LV9oblE0TDdhOGdxYU5fYWpJb21wRWxfb3RiRmNHb01ERjBRVzFPblQtZHF0bHQ1SFV3VjlGZmFZZzVwQjk5RlVPVE1MVm80TQ?oc=5",
-     "ctx": "Phiên trước Giáng sinh, VN-Index mất 34,48 điểm xuống 1.571,11 điểm do áp lực bán mạnh ở nhóm tài chính, khiến TCX giảm 6,6%, MBB giảm 2,27%, TCB mất hơn 2%. Rủi ro call margin có thể tiếp tục gây áp lực lên thị trường.",
+     "ctx": "VN-Index mất 34,48 điểm về 1.571,11 điểm khi nhóm ngân hàng và chứng khoán bị bán mạnh (TCX -6,6%, MBB -2,27%, TCB giảm hơn 2%). Áp lực giải chấp có thể tiếp diễn nếu tâm lý yếu.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "c7f967b828ac",
+     "stars": 4,
+     "section": "vn_vi_mo",
+     "title": "Bất động sản, chứng khoán, dầu khí... bị bán tháo, hàng loạt mã rơi sàn",
+     "source": "TradingView",
+     "time": "2026-12-24T14:17+07:00",
+     "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1OY1VDcUlOaDR5dFV4Tmg3dl9BU01zT0FHTGRsUXRRb1ltVHBYOW9wWmZhSG5ESVFZcUhhUkdPS184dEF4Y1hVVzRCNFg2VkZJT3pjNEljc0FBdnF5WU9yMVUwNkw0WnBMNW9hemJn?oc=5",
+     "ctx": "Áp lực bán tháo lan rộng khiến VN-Index mất hơn 27 điểm, TCX giảm sàn, MWG giảm 4,9% và TCB giảm trên 2%. Tâm lý tiêu cực có thể tiếp tục ảnh hưởng đến danh mục ngắn hạn.",
      "tickers": [],
      "n_sources": 1
     }
@@ -243,7 +241,7 @@
      "source": "Nikkei Asia",
      "time": "2026-12-28T22:43+07:00",
      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQeGZPa1BuVVpXazRUbDdtNUR5RGRvUVJ4NHlaSWkyQjNuRllKOTNZMkI3UEdFVmo1WTlGbWtaUUluRVFRME56bVhhMXF5Q3YwTEVGdTVxSjFuQ2xJdGFFX2hPSmRQZWMtYVQ0NlVZajV6VnI2dDRHSnJOV0ttNkhrYnBBbERTNDVQTVlta290bmhvbHRX?oc=5",
-     "ctx": "Thâm hụt thương mại hàng hóa của Mỹ lập kỷ lục mới do nhập khẩu phục vụ AI tăng vọt. Diễn biến này có thể tác động tới chính sách thương mại và nhóm công nghệ như FPT.",
+     "ctx": "Thâm hụt thương mại hàng hóa của Mỹ đạt mức kỷ lục do nhập khẩu liên quan đến AI tăng vọt. Số liệu này phản ánh nhu cầu đầu tư công nghệ lớn nhưng có thể gây áp lực lên cán cân thương mại.",
      "tickers": [],
      "n_sources": 2
     },
@@ -255,7 +253,7 @@
      "source": "VnEconomy - Chứng khoán",
      "time": "2026-12-28T14:29+07:00",
      "url": "https://vneconomy.vn/tong-thong-trump-lai-chi-trich-fed-keu-goi-cat-giam-lai-suat.htm",
-     "ctx": "Tối 27/12, Tổng thống Trump tiếp tục chỉ trích Fed là \"kẻ thù nguy hiểm nhất\" và kêu gọi hạ lãi suất. Phát ngôn này có thể làm gia tăng biến động trên thị trường tài chính và tỷ giá.",
+     "ctx": "Ngày 27/12, Tổng thống Trump tiếp tục chỉ trích Fed và kêu gọi hạ lãi suất xuống mức thấp nhất thế giới. Những phát biểu này có thể gây biến động cho kỳ vọng chính sách tiền tệ và thị trường toàn cầu.",
      "tickers": [],
      "n_sources": 1
     },
@@ -264,10 +262,10 @@
      "stars": 3,
      "section": "us_macro",
      "title": "US Bond Market Focus Turns to Fed Minutes in Last Week of Year",
-     "source": "Bloomberg",
+     "source": "Bloomberg.com",
      "time": "2026-12-28T03:00+07:00",
      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPSExiMGV5dVRzUk54UG05ZnUtOG9GOFFBVktxekdkUGd4Q3dTZUU2Z05oSUdfS3dWQUI0VmNjNXMtWWJFZ2lCSFlXS3VIOVdnTXVkTXdvTEZWZVdIalltMkJkN1pnSDhlUnUyZmpZUHZFekt2Zk4ybzNyM1VXZHlVeHlyUldnbGNNRHBWQkxnYnJMYjg5VVFKbEhGSVpYOEVXQk5WdHBmYm5DbzJYTVM1dmd2SQ?oc=5",
-     "ctx": "Thị trường trái phiếu Mỹ chuyển hướng chú ý sang biên bản cuộc họp của Fed trong tuần cuối năm. Thông tin từ Fed có thể tác động tới kỳ vọng lãi suất và dòng vốn toàn cầu.",
+     "ctx": "Thị trường trái phiếu Mỹ hướng sự chú ý vào biên bản cuộc họp của Fed trong tuần cuối năm. Kết quả có thể định hình kỳ vọng lãi suất và dòng vốn toàn cầu thời gian tới.",
      "tickers": [],
      "n_sources": 1
     }
@@ -278,6 +276,18 @@
    "title": "Toàn cầu",
    "items": [
     {
+     "id": "5f6b6d75c929",
+     "stars": 4,
+     "section": "toan_cau",
+     "title": "US removes CXMT from Pentagon's list of Chinese military companies, notice shows",
+     "source": "Reuters",
+     "time": "2026-12-29T09:10+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOUXFnSzlNNDFHM3p1WWEzd28tNlFRQndXX1ItT0YyRHlvTWk2dzhFWTRLN0RnaGRESk9QX0NQbUxwUU0xem83VE52R2JXQkNieWpiQk1CdEVjY0VibVhtbl9pMURVS1NaYXYzT2tESlNnQm92dDJuSGEyUFI2aWFpSmx4b1NqRkVDMHhTMUk0S3lDTkZYRnMyV1F2ajZpUkVfT2hQazVnMFZrd2E3aHZxVjBlSnJmbUF2?oc=5",
+     "ctx": "Mỹ loại công ty CXMT khỏi danh sách các công ty quân sự Trung Quốc của Lầu Năm Góc. Động thái này có thể làm dịu bớt một phần căng thẳng trong lĩnh vực bán dẫn Mỹ - Trung.",
+     "tickers": [],
+     "n_sources": 2
+    },
+    {
      "id": "956004fac468",
      "stars": 4,
      "section": "toan_cau",
@@ -285,31 +295,19 @@
      "source": "Reuters",
      "time": "2026-12-28T20:03+07:00",
      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOZDVBU2FmeGFhTzlGUjBhMmxkU0lzM1JZZ2d1YlNrRkJ2cEdmM0V3dE9oTnBpTmdJUnNueUZzYk9tam1XUTlMd2tsSlJfNDdsd2U3WTFhdGVzOEJ1WmpUdzYyU0FhQldnTWlxYUxuVlFYMGZPOUJEWC1BampQNVVGT3gwVVpyQURFWkI4Q2JzNWh5b1lIQ1VTakM0R2R2NkFBRVMyVmIzd1lhcDBBYzBtWVpZd1dVMUp2UHBpbVV2MjdjVFdjbzA5Sg?oc=5",
-     "ctx": "Quân đội Israel bác bỏ thông tin thực hiện các cuộc không kích gây ra đám cháy lớn gần Beirut. Tin tức này phản ánh căng thẳng địa chính trị tại Trung Đông vẫn tiếp diễn.",
+     "ctx": "Quân đội Israel phủ nhận các cuộc không kích gây ra vụ cháy lớn gần Beirut. Thông tin cho thấy tình hình Trung Đông vẫn tiềm ẩn nhiều bất ổn và rủi ro leo thang.",
      "tickers": [],
      "n_sources": 1
-    },
-    {
-     "id": "739d8e14833a",
-     "stars": 3,
-     "section": "toan_cau",
-     "title": "US removes CXMT from Pentagon list of Chinese military firms, notice shows",
-     "source": "Nikkei Asia",
-     "time": "2026-12-29T04:50+07:00",
-     "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQVy1jdHVLc0tXNzI3NkNLVnU2cXJMeTBOMmlpYXprWF9HT25JSkdrM3hnTlZWN25ZeWZsLUtMYUsxMXpEZzM2emNhNW1Pc3lmVm5tNWs1UnZ0V0NFS0ZYd2sybkV1YVRmaHVCZkt0b0UxRkNodEZWNlI5V3RWbFgwNEdGZ1R2eG9QNkkydG13WXpNNHFYeEJwWThPSmx0NGYxaWIxcy1Yc0lOcTNXVTlfS2FidjdEVEsza1I4T3pSNnR0NEVoRThsNmhSNHZsbXh3a083Z2ZYeE1hcWxST3kxVWxB?oc=5",
-     "ctx": "Mỹ vừa đưa hãng chip CXMT ra khỏi danh sách các công ty quân sự Trung Quốc của Lầu Năm Góc. Động thái này có thể giúp giảm bớt phần nào căng thẳng trong chuỗi cung ứng bán dẫn.",
-     "tickers": [],
-     "n_sources": 2
     },
     {
      "id": "e14be9655353",
      "stars": 3,
      "section": "toan_cau",
      "title": "SK Hynix Starts Mass Output of HBM4E Early Amid Samsung Rivalry",
-     "source": "Bloomberg",
+     "source": "Bloomberg.com",
      "time": "2026-12-27T09:16+07:00",
      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPZnozbmtRTkRKZ1I4YXE2bTVtNlU4Yi1xal9mV2drSFpqYkhxSVdud1BDb3dFQnFhQjN3ejR6OUo2OTRnNmtKRjZQaEt2WE9rRnN3a2JDNmkzS0RQZVdSbW9BbGFFYk9qSThDSDJ4cjVMSVZLQmg1TTFUSDdtLWRfT1ZpZVpDTXkydlFvd2gxSTdMUDUyckhLS2wzVzdCazVzT0ZPa3lMcXh4aTRxSVR0TDJZU28?oc=5",
-     "ctx": "SK Hynix bắt đầu sản xuất hàng loạt chip nhớ HBM4E sớm hơn dự kiến trong bối cảnh cạnh tranh với Samsung. Tiến độ này cho thấy nhu cầu phần cứng AI toàn cầu vẫn đang rất sôi động.",
+     "ctx": "SK Hynix bắt đầu sản xuất hàng loạt chip nhớ HBM4E sớm giữa sự cạnh tranh gay gắt với Samsung. Bước tiến này khẳng định cuộc đua công nghệ AI vẫn đang tăng tốc mạnh mẽ.",
      "tickers": [],
      "n_sources": 2
     }
@@ -320,6 +318,18 @@
    "title": "Hàng hóa (vàng/dầu)",
    "items": [
     {
+     "id": "7248b072a88c",
+     "stars": 4,
+     "section": "hang_hoa",
+     "title": "Two tankers struck by projectiles near Oman while transiting Hormuz, UKMTO says",
+     "source": "Reuters",
+     "time": "2026-12-29T04:51+07:00",
+     "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNTU45RTZ6ZDlZNnNxX0RiWWxDbUpBSktnT0RsX2hXRWdIcDRyY3hBdXFMR0stdTYzcFJPVHFTTzhaT295SU5teUVlTkJfcUhUX3VIaWNteUFxQWoyQmhzT0V3WFdTZ1gtSExYOVYzY2p1MVU2czJ6aGVSLXl3enNLc3VkdWtvQlE1S01jeGtHWk9LTUZyX0FaRWpwMVRJcDBMSWNIbkJDTTEyVkg5NldEbGd1cWUyb1hNX2FTWjZyYXJ2QXRyRVB5cEx6MVY?oc=5",
+     "ctx": "Hai tàu chở dầu bị trúng đạn gần Oman khi đang đi qua eo biển Hormuz, theo UKMTO. Sự cố an ninh hàng hải này có thể làm gia tăng rủi ro gián đoạn nguồn cung năng lượng.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "8fc58ece927b",
      "stars": 4,
      "section": "hang_hoa",
@@ -327,19 +337,7 @@
      "source": "Reuters",
      "time": "2026-12-28T04:39+07:00",
      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPek92Mkx0aHluQzlVbGlLdEpDQ19OUndzdWdwU1J2dFBPU190am1BT0FMaDFHaFo5YnNQaWcwbEtvcEhqOW9EWWZsM0d6UEJDV3pmbkM2R1NaNkluaElRaHprV0Y2SHR5dFZZMXdyWjh4VThWRUtUa29fa2xuVVBibVZJbXR0LWo1aU54Mlk5Ty13aWxiVGdDb08yNDFVbkxvaE5vbVVwYk9CQUh5Mno0cDQ4ay1FNHRF?oc=5",
-     "ctx": "Một tàu chở dầu bị vật thể lạ bắn trúng ngoài khơi Khasab của Oman theo báo cáo từ UKMTO. Sự cố an ninh hàng hải này có thể gây lo ngại cho tuyến vận tải năng lượng Trung Đông.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "38f64de8fad9",
-     "stars": 3,
-     "section": "hang_hoa",
-     "title": "Gold faces worst year since 2013, Bitcoin braces for back-to-back annual losses",
-     "source": "Cointelegraph",
-     "time": "2026-12-29T02:17+07:00",
-     "url": "https://cointelegraph.com/news/gold-worst-year-since-2013-bitcoin-braces-back-to-back-annual-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Giá vàng rơi xuống dưới 3.600 USD/ounce, giảm 17% từ đầu năm, còn Bitcoin mất hơn 43% do Fed tăng lãi suất chống lạm phát PCE 3,8%. Đà giảm của vàng có thể ảnh hưởng tới tâm lý cổ phiếu PNJ.",
+     "ctx": "Một tàu chở dầu bị trúng vật thể bay không xác định ngoài khơi Khasab của Oman. Diễn biến này tiếp tục làm dấy lên lo ngại về an ninh tại tuyến vận tải dầu mỏ quan trọng.",
      "tickers": [],
      "n_sources": 1
     },
@@ -351,7 +349,7 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-28T23:30+07:00",
      "url": "https://vnexpress.net/gia-vang-the-gioi-lao-doc-sau-tin-my-tap-kich-cuba-5161237.html",
-     "ctx": "Sáng 28/12, giá vàng thế giới giảm hơn 40 USD xuống quanh 3.595 USD/ounce sau tin Mỹ tập kích Cuba khiến USD tăng giá. Biến động giá vàng và tỷ giá có thể tác động tới PNJ.",
+     "ctx": "Ngày 28/12, giá vàng giao ngay giảm gần 43 USD xuống 3.592 USD/ounce do đồng USD mạnh lên (DXY 106,39) sau tin Mỹ tập kích Cuba. Biến động vàng có thể ảnh hưởng tâm lý cổ phiếu PNJ.",
      "tickers": [],
      "n_sources": 1
     }
@@ -362,6 +360,18 @@
    "title": "Crypto",
    "items": [
     {
+     "id": "5529f8add1df",
+     "stars": 4,
+     "section": "crypto",
+     "title": "Bitcoin mất mốc 50.000 USD, giao dịch 1,66 tỷ USD từ ví Mt. Gox gây chú ý",
+     "source": "Tin nhanh chứng khoán",
+     "time": "2026-12-28T20:37+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOSjQxNGhQbTlJY2RWSklBSUhsS2N4aUE4Vi04RkFqdXVYX05jZFIxNTlpMTJqcWxpNERybmRmTEZPWDRrOUZHa2ZHeWh1NUktVTJIYjFDdnJnYlZOSG5SOWR5emNPVFRlX2tpNHlkOEd3RGNMcC1lZU1CZHFpMGpQc2hPQ0lRV2s1Rk9iX2kwTjE0ZHFOd3ZDR2U2S2dwcFJHa0Y5TkZYMG9HZFNNdDRKV1BYTUJDZ3RUVGZr0gG3AUFVX3lxTE84bTUyVW1LWEQ5c2dCNS1tZHV6VDdwMG5vUXl1OElDdHJZNld1YTVra2c5TlZFckRPdHNOcnNXckh4cllTemEtNnNLT0VtbmdPeHhuLVpzRURQS2t3aE5kUDZHUDEyVkFkUzRLdWpTRENuY0RMQWRmYmhFSkZuY0Y5c2FnVllJVmtuQS1ITE1lOEU2ZVp2Ylpqc3p5aW9hcTFHNnVqSG5jOEFFX0JkOTg3dWVMbnJkVQ?oc=5",
+     "ctx": "Phiên 28/12, Bitcoin mất mốc 50.000 USD, giảm 45% từ đầu năm trong khi quỹ ETF bị rút ròng hơn 7 tỷ USD. Tâm lý sợ hãi cực độ có thể tiếp tục gây áp lực lên thị trường crypto.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "4dd00ba06486",
      "stars": 4,
      "section": "crypto",
@@ -369,19 +379,7 @@
      "source": "Tin tức 24h",
      "time": "2026-12-27T12:00+07:00",
      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPZE9lQXVMTW5nZU9qYlhVcU1iUDdUeDZCb2VTeGxLdmxYN1RNdk1WNkNOdS1jb2VYMXlZRGo5Y2ZERDJMaWZJQU9uUnF0b09lS0Z3c1liRmJaOXNPZHZYSUVKRURPMHJTU3pKVFdyT20tbndwT0JWN0hWRDFZSWY3X2k1QzBUdGUwVXgwSDItUF91R3I0RGJrWlFselI4Q1hJam9oZXJUMzFJOGMxUktCcUpTT1Z0QWRY?oc=5",
-     "ctx": "Sau Binance, đến lượt sàn tiền mã hóa Coinbase bị tấn công mạng. Các sự cố liên tiếp có thể làm gia tăng tâm lý thận trọng của nhà đầu tư đối với tài sản số.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "4d9344ef9b8e",
-     "stars": 3,
-     "section": "crypto",
-     "title": "Bitcoin mất 43%, vàng giảm 17% từ đầu năm dưới áp lực lãi suất của Fed",
-     "source": "디지털투데이",
-     "time": "2026-12-29T06:23+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOb0wxcm41c01sVXc2NDBZX21ENlM4ZXFYRnRlS3R5NE5pTDVtMmxOM2JVSDMtRTNmZkIwOS1jMzhjTXhzNERyU00xNzctMDEycjhaemZib3BiaUk4MF9TSzNMOVo1a2xuUVFtOVZwaHhwdEs0OU5jcTZJblNTeGl0SHlyWG16ejlVN043Q0J4c2RKczVKeHlJZGcyN01fQW5jWFdZRGtLbDJiNzVqVVV4VzNCZzY1bzRBWTBtWHJ6cWJyQW5BRXY5NEFn?oc=5",
-     "ctx": "Tính đến 28/12, Bitcoin giảm 43% và vàng giảm 17% từ đầu năm dưới áp lực lãi suất Mỹ cao và xác suất 85% Fed tăng lãi suất tháng 1/2027. Áp lực này có thể ảnh hưởng tới vàng và cổ phiếu PNJ.",
+     "ctx": "Sau Binance, sàn tiền mã hóa Coinbase trở thành nạn nhân tiếp theo bị tấn công. Sự kiện liên tiếp này làm gia tăng lo ngại về vấn đề bảo mật trên các sàn giao dịch tập trung.",
      "tickers": [],
      "n_sources": 1
     },
@@ -393,7 +391,7 @@
      "source": "Cointelegraph",
      "time": "2026-12-28T18:39+07:00",
      "url": "https://cointelegraph.com/news/nomura-sell-crypto-subsidiary-laser-digital-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Tập đoàn Nomura đồng ý bán công ty con tiền số Laser Digital cho Marex, dự kiến hoàn tất nửa đầu 2027 sau khoản lỗ cuối năm 2025. Thương vụ cho thấy sự tái cơ cấu mảng tài sản số của các định chế tài chính.",
+     "ctx": "Tập đoàn Nomura đồng ý bán công ty con tiền số Laser Digital cho nhà môi giới Marex (Anh), dự kiến hoàn tất nửa đầu 2027. Quyết định được đưa ra sau khi mảng này ghi nhận lỗ vào cuối năm 2025.",
      "tickers": [],
      "n_sources": 2
     }
@@ -401,14 +399,14 @@
   }
  ],
  "stats": {
-  "candidates": 893,
+  "candidates": 922,
   "models_used_for_ratings": {
-   "gemini-helium": 892,
+   "gemini-helium": 921,
    "gemini-4-hydrogen": 1
   },
-  "enrich_model": "gemini-4-hydrogen",
+  "enrich_model": "gemini-helium",
   "regex_rated": 0,
   "ai": true,
-  "full_text": "19/28"
+  "full_text": "17/28"
  }
 }
