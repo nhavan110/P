@@ -263,6 +263,20 @@ function fcSaveOv(ticker, ov, year) {
   try { localStorage.setItem(`ptv1.fc.${ticker}.${year}`, JSON.stringify(ov)); } catch {}
 }
 
+function fcSetManual(ov, col, key, raw) {
+  ov.mode = 'manual';
+  ov.cols = ov.cols || {};
+  ov.cols[col] = { ...ov.cols[col], [key]: raw === '' ? null : Number(raw) };
+}
+
+// Đặt lại mặc định nhưng giữ các số đã nhập tay
+function fcResetOv(ov) {
+  const cols = {}, events = {};
+  for (const [k, { mode, ...v }] of Object.entries(ov.cols || {})) cols[k] = v;
+  for (const [k, v] of Object.entries(ov.events || {})) if (v.price != null) events[k] = { price: v.price, mode: 'ai' };
+  return { cols, events };
+}
+
 function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const planYear = fcPlanYear(doc);
   if (ai && (ai.year || 2026) !== planYear) ai = null;   // số AI của năm khác thì bỏ
@@ -513,7 +527,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   const q4 = {};
   const pick = (col, k, isQ4) => {
     const c = ov.cols?.[col];
-    let mode = c?.mode || (isQ4 ? q4Def : 'geo');
+    // Một lựa chọn chung cho mọi bảng (cols[4].mode là dữ liệu lưu kiểu cũ)
+    let mode = ov.mode || ov.cols?.['4']?.mode || q4Def;
     if (mode === 'ai' && aiT[k] == null) mode = isQ4 ? 'plan' : 'geo';
     if (mode === 'plan' && plan[k] == null) mode = 'geo';   // chưa công bố kế hoạch
     const step = col - anchorQ;
@@ -619,7 +634,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   };
   const yPbt = profit('pbt', planPbt), yNpt = profit('npt', planNpt);
   const yearCol = {
-    mode: yMode, rev: last.rev, np: last.ttm, eq: last.eq, mi: last.mi,
+    mode: yMode, cells: q4, rev: last.rev, np: last.ttm, eq: last.eq, mi: last.mi,
     pbt: yPbt.v, pbtDerived: yPbt.derived, npt: yNpt.v, nptDerived: yNpt.derived,
     eqInc: last.eq != null && prevEq != null && last.ttm > 0 ? (last.eq - prevEq) / last.ttm : null,
   };
@@ -832,6 +847,9 @@ async function renderMktForecast(content, t) {
     const yLbl = { geo: 'Theo đà', plan: 'Kế hoạch', ai: 'AI', manual: 'Nhập tay' }[yc.mode];
     const byRatio = (v, derived) => fcFmtB(v, 0) + (v != null && derived ? ' <small>theo tỷ lệ</small>' : '');
     const yBase = a.planType === 'pbt' ? yc.pbt : yc.npt;
+    // Chế độ Nhập tay: gõ ở bảng 1 hay bảng 2 đều ghi vào cùng một chỗ
+    const yInp = (k, v, text) => yc.mode === 'manual' && q4?.cells
+      ? `<input class="fc-ev-inp" type="number" step="any" data-man="4:${k}" value="${v != null ? Math.round(v / 1e9) : ''}">` : text;
     const yRow = (label, histFn, planVal, cls = '') => `<tr class="${cls}">
       <td>${label}</td>
       ${a.annual.map(x => `<td class="num">${histFn(x)}</td>`).join('')}
@@ -844,8 +862,8 @@ async function renderMktForecast(content, t) {
         ? `<input class="fc-ev-inp" type="number" step="any" aria-label="${label} ${c.label}" data-man="${c.q}:${k}" value="${c.cells[k].v != null ? Math.round(c.cells[k].v / 1e9) : ''}">`
         : fn(c)}</td>`).join('')}
     </tr>`;
-    const modeSel = c => `<select class="fc-mode" data-col="${c.q}" aria-label="Cách dự phóng ${c.label}">${
-      [['geo', c.q === 4 ? 'Theo đà' : 'Nội suy'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
+    const modeSel = c => `<select class="fc-mode" data-fc-mode aria-label="Cách dự phóng ${c.label}">${
+      [['geo', 'Theo đà'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
         .map(([m, l]) => `<option value="${m}" data-hint="${modeHint(m, c.q === 4)}"${c.cells.ttm.mode === m ? ' selected' : ''}${(m === 'ai' || m === 'plan') && c.cells.ttm.opts[m] == null ? ' disabled' : ''}>${l}</option>`).join('')}</select>`;
     const fut = a.qCols.filter(c => c.kind !== 'act');
     const pxRow = `<tr><td>Thị giá (đ/cp)</td>${a.qCols.filter(c => c.kind === 'act').map(c => `<td class="num" title="Giá ngày ${mktEsc(c.pxDate)}">${fcFmtVnd(c.px)}</td>`).join('')}${fut.length ? `<td class="num est" colspan="${fut.length}" style="text-align:center;">${fcFmtVnd(a.adjPrice)} <small>(giá ${mktEsc(a.lastPxDate)})</small></td>` : ''}</tr>`;
@@ -949,17 +967,17 @@ async function renderMktForecast(content, t) {
               <tr>
                 <th>Chỉ tiêu</th>
                 ${a.annual.map(x => `<th>${x.y}</th>`).join('')}
-                <th class="est">${a.planYear} (${yLbl})</th>
+                <th class="est">${a.planYear}${q4?.cells ? modeSel(q4) : ` (${yLbl})`}</th>
               </tr>
             </thead>
             <tbody>
-              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), byRatio(yc.rev, yc.mode === 'plan' && a.pubRev == null && yc.rev === a.planRev))}
+              ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), yInp('rev', yc.rev, byRatio(yc.rev, yc.mode === 'plan' && a.pubRev == null && yc.rev === a.planRev)))}
               ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(x.rev > 0 ? (a.planType === 'pbt' ? x.pbt : x.npt) / x.rev : null, 1), fcFmtPct(yc.rev > 0 && yBase != null ? yBase / yc.rev : null, 1))}
               ${yRow('Lợi nhuận trước thuế', x => fcFmtB(x.pbt, 0), byRatio(yc.pbt, yc.pbtDerived))}
               ${yRow('Lợi nhuận sau thuế', x => fcFmtB(x.npt, 0), byRatio(yc.npt, yc.nptDerived))}
-              ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), fcFmtB(yc.np, 0), 'hl')}
+              ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), yInp('ttm', yc.np, fcFmtB(yc.np, 0)), 'hl')}
               ${yRow(ratioLbl, x => fcFmtPct(a.planType === 'pbt' ? (x.pbt > 0 ? x.np / x.pbt : null) : (x.npt > 0 ? x.np / x.npt : null), 1), fcFmtPct(yBase > 0 && yc.np != null ? yc.np / yBase : null, 1))}
-              ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), fcFmtB(yc.eq, 0), 'hl')}
+              ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), yInp('eq', yc.eq, fcFmtB(yc.eq, 0)), 'hl')}
               ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), fcFmtPct(yc.eqInc, 1))}
               ${yRow('LICĐKKS', x => fcFmtB(x.mi, 0), fcFmtB(yc.mi, 0))}
               ${yRow('LICĐKKS / VCSH', x => fcFmtPct(x.eq > 0 ? x.mi / x.eq : null, 1), fcFmtPct(yc.eq > 0 && yc.mi != null ? yc.mi / yc.eq : null, 1))}
@@ -967,7 +985,7 @@ async function renderMktForecast(content, t) {
           </table>
         </div>
         <details class="fc-more"><summary>Công thức tính</summary><p class="fc-note">
-          <b>Cột ${a.planYear}</b> lấy đúng số cột Q4/${a.planYear} của bảng 2; muốn đổi cách tính thì chọn ở bảng 2. Số ghi “theo tỷ lệ” là số suy ra, ví dụ LNTT, LNST = LNST CĐ mẹ / tỷ lệ tương ứng. <b>% tăng VCSH</b> = (VCSH ${a.planYear} − VCSH ${a.planYear - 1}) / LNST CĐ mẹ ${a.planYear}.<br>
+          <b>Cột ${a.planYear}</b> lấy đúng số cột Q4/${a.planYear} của bảng 2. Lựa chọn cách tính dùng chung cho bảng 1, bảng 2 và Bảng số liệu ở Hồ sơ. Số ghi “theo tỷ lệ” là số suy ra, ví dụ LNTT, LNST = LNST CĐ mẹ / tỷ lệ tương ứng. <b>% tăng VCSH</b> = (VCSH ${a.planYear} − VCSH ${a.planYear - 1}) / LNST CĐ mẹ ${a.planYear}.<br>
           <b>Khi chọn Kế hoạch:</b><br>
           <b>LNST CĐ mẹ ${a.planYear} (KH)</b> = ${basisLbl} ${a.planYear} × MEDIAN(${a.planType === 'pbt' ? 'LNST mẹ / LNTT' : 'LNST mẹ / LNST'}).${a.splitPlan ? ` Cơ cấu sở hữu đổi giữa năm: tỷ lệ này chỉ áp cho phần kế hoạch còn lại từ ${mktEsc(a.ratios.shiftLabel)}, các quý trước lấy LNST mẹ thực tế.` : ''}
           <b>VCSH ${a.planYear} (KH)</b> = ${a.anchored ? `VCSH Q${a.lastActQ}/${a.planYear} + (LNST mẹ cả năm − lãi ${a.lastActQ * 3} tháng) × tỷ lệ cộng vào VCSH` : `VCSH ${a.planYear - 1} + tỷ lệ tăng VCSH × LNST mẹ`} + tiền phát hành dự kiến − cổ tức tiền chưa ghi sổ.
@@ -1006,7 +1024,7 @@ async function renderMktForecast(content, t) {
         ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn} Đổi cách tính ở menu trên đầu cột quý cuối.</p>` : ''}
         ${ai ? `<p class="fc-note">AI (${mktEsc(ai.updated)}, ${ai.basis === 'news' ? 'theo tin tức' : 'tự ước lượng'}): ${mktEsc(ai.note)} ${(ai.sources || []).filter(u => /^https?:/.test(u)).map((u, i) => `<a href="${mktEsc(u)}" target="_blank" rel="noopener">nguồn ${i + 1}</a>`).join(' ')}</p>` : '<p class="fc-note">Chưa có dự phóng AI cho mã này (chạy workflow Update Market).</p>'}
         <details class="fc-more"><summary>Cách tính từng lựa chọn và nguồn giá</summary><div class="fc-note">
-          <b>Theo đà / Nội suy</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.
+          <b>Theo đà</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.
           <b>Kế hoạch</b>: theo kế hoạch công ty công bố. <b>AI</b>: tra tin, không có thì ước lượng. <b>Nhập tay</b>: gõ lợi nhuận và VCSH vào ô.
           ${ai?.compare ? `<br><b>AI đánh giá:</b> ${mktEsc(ai.compare)}` : ''}</div>
         <p class="fc-note">Quý đã có BCTC: giá, P/E, P/B lấy tại ngày công bố BCTC, số CP là số tại ngày lấy giá (gồm đợt thưởng/chia tách đã GDKHQ). Quý chưa có: tính theo giá mới nhất và số CP sau các đợt phát hành được chọn.</p></details>
@@ -1110,15 +1128,13 @@ async function renderMktForecast(content, t) {
         fcSaveOv(t, ov, yr); draw();
       });
     });
-    content.querySelectorAll('[data-col]').forEach(el => el.addEventListener('change', () => {
-      ov.cols = ov.cols || {};
-      ov.cols[el.dataset.col] = { ...ov.cols[el.dataset.col], mode: el.value };
+    content.querySelectorAll('[data-fc-mode]').forEach(el => el.addEventListener('change', () => {
+      ov.mode = el.value;
       fcSaveOv(t, ov, yr); draw();
     }));
     content.querySelectorAll('[data-man]').forEach(el => el.addEventListener('change', () => {
       const [q, k] = el.dataset.man.split(':');
-      ov.cols = ov.cols || {};
-      ov.cols[q] = { ...ov.cols[q], mode: 'manual', [k]: el.value === '' ? null : Number(el.value) };
+      fcSetManual(ov, q, k, el.value);
       fcSaveOv(t, ov, yr); draw();
     }));
     content.querySelectorAll('[data-ev-mode]').forEach(el => el.addEventListener('change', () => {
@@ -1128,7 +1144,7 @@ async function renderMktForecast(content, t) {
     }));
 
     const rsBtn = content.querySelector('#fcResetBtn');
-    if (rsBtn) rsBtn.addEventListener('click', () => { ov = {}; fcSaveOv(t, ov, yr); draw(); });
+    if (rsBtn) rsBtn.addEventListener('click', () => { ov = fcResetOv(ov); fcSaveOv(t, ov, yr); draw(); });
   };
 
   draw();
