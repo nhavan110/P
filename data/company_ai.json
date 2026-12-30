@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "generated_at": "2026-12-11T15:25+07:00",
+ "generated_at": "2026-12-30T10:00+07:00",
  "disclaimer": "Chỉ số tài chính ưu tiên từ 3 BCTC và sheet chi_so_tai_chinh (2018–2025, đã đối chiếu); tin 2026 chỉ bổ sung kết quả mới chưa kịp cập nhật vào sheet. Chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.",
  "companies": {
   "FOX": {
@@ -60,6 +60,12 @@
       "evidence": "2025: DT +10,8%, LNST mẹ +21,9%; 9T/2026: DT +16,8%, LNST +13,7%"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Tăng trưởng 2025 đến từ kinh doanh cốt lõi: biên gộp lên 49,8% và CFO cao hơn lãi cổ đông mẹ. Cần theo dõi 2026 vì biên gộp Q3 giảm mạnh, lợi nhuận được doanh thu tài chính đỡ thêm.",
+      "evidence": "2025: lãi gộp +1.394 tỷ, CFO/LNST mẹ 1,08; Q3/2026: biên gộp 43,4% (cùng kỳ 51,1%), DT tài chính +72%"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Tốt",
       "comment": "Trên BCTC 2025, biên gộp đạt 49,8% và biên ròng cải thiện liên tục lên 17,5%; tuy nhiên Q3/2026 biên gộp hạ xuống 43,4%.",
@@ -108,7 +114,7 @@
      "Capex duy trì ở mức cao kéo giảm dòng tiền tự do nếu tăng trưởng thuê bao chậm lại"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "FPT": {
    "name": "Tập đoàn FPT",
@@ -174,6 +180,12 @@
       "evidence": "2024: DT +19,4%, LNST mẹ +21,5%; 2025: DT +11,6%, LNST mẹ +19,3%"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Tăng trưởng chủ yếu từ hoạt động thường xuyên và được dòng tiền hỗ trợ, nhưng thu nhập tài chính và lãi liên kết đóng góp đáng kể hơn trong 2025. Đà ký mới nước ngoài chậm lại là điểm ảnh hưởng tới khả năng duy trì.",
+      "evidence": "2025: lãi gộp +2.191 tỷ, DT tài chính +1.041 tỷ, lãi liên kết +265 tỷ; CFO 10.136 tỷ; 10T/2026 (đã loại FOX): LNTT +16,8%"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "Biên gộp giảm dần từ đỉnh 39,6% (2020) xuống 36,9% (2025) do cơ cấu dịch vụ CNTT tăng tỷ trọng, dù biên ròng vẫn lên 13,4%.",
@@ -225,7 +237,7 @@
      "Capex đầu tư hạ tầng AI tăng nhanh gây áp lực lên dòng tiền tự do nếu hiệu quả khai thác chậm lại"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "FRT": {
    "name": "CTCP Bán lẻ Kỹ thuật số FPT (FPT Retail)",
@@ -286,6 +298,12 @@
       "evidence": "2025: DT +27,4%, LNST mẹ +150,3%; 9T/2026: DT 48.273 tỷ (+33%), LNTT 1.724 tỷ"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Lợi nhuận phục hồi từ lỗ 2023 nhờ mở rộng quy mô (chủ lực là Long Châu) và biên gộp cải thiện, có dòng tiền đi kèm. Mức độ phụ thuộc Long Châu cao; tồn kho tăng nhanh cần theo dõi.",
+      "evidence": "Biên gộp 2023: 16,2% -> 2025: 19,6%; CFO 2025 2.747 tỷ (LNST mẹ 795 tỷ); Long Châu ~69% DT 9T/2026; tồn kho Q3: 15.577 tỷ"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "Biên gộp cải thiện liên tục từ 13,4% (2018) lên 19,6% (2025) nhờ tỷ trọng dược phẩm tăng, nhưng biên ròng vẫn mỏng (1,6%).",
@@ -337,7 +355,7 @@
      "Tồn kho phình to và chi phí thuê mặt bằng/nhân sự ăn mòn biên ròng nếu tăng trưởng doanh thu chững lại"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "HAG": {
    "name": "CTCP Hoàng Anh Gia Lai",
@@ -396,6 +414,12 @@
       "evidence": "2025: DT +28,5%, LNST mẹ +109,5%; 9T/2026: DT 4.948 tỷ (-12%), LNST 2.674 tỷ"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Cảnh báo",
+      "comment": "Lợi nhuận 9T/2026 tăng gấp đôi nhờ khoản miễn giảm lãi trái phiếu chỉ xảy ra một lần, trong khi doanh thu giảm. Loại khoản này, lợi nhuận trước thuế đi ngang hoặc giảm nhẹ.",
+      "evidence": "9T/2026: LNTT 2.778 tỷ, trong đó miễn giảm lãi 1.534 tỷ; phần còn lại ~1.244 tỷ (cùng kỳ 1.291 tỷ); DT -12%"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "Biên gộp 2024–2025 cải thiện lên 36,4–37,6% (từ 20,1% năm 2023), nhưng biên ròng 28,6% (2025) có phần đóng góp lớn từ hoạt động tài chính/khác.",
@@ -447,7 +471,7 @@
      "Tiếp tục cần huy động nợ/vốn mới nếu dòng tiền kinh doanh không bù được Capex phát triển vườn cây"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "HPG": {
    "name": "CTCP Tập đoàn Hòa Phát",
@@ -456,9 +480,9 @@
     "Chu kỳ",
     "Tăng trưởng nhanh"
    ],
-   "tagline": "Nhà sản xuất thép lớn nhất Việt Nam với chuỗi lò cao–BOF khép kín; Dung Quất 2 thúc đẩy lợi nhuận 9T/2026 tăng gấp đôi.",
+   "tagline": "Nhà sản xuất thép lớn nhất Việt Nam với chuỗi lò cao–BOF khép kín; lợi nhuận 9T/2026 tăng gấp đôi nhờ Dung Quất 2 và một khoản lãi chuyển nhượng.",
    "overall": "Ổn",
-   "summary": "Doanh nghiệp đầu ngành với chi phí quản lý rất thấp (BH&QL/LN gộp 16,6%) và quy mô vượt trội, đang phục hồi từ đáy chu kỳ 2023 (ROE 2025 lên 12,6%, 9T/2026 LNST +104% nhờ Dung Quất 2). Tuy vậy, tính chu kỳ cao, FCF âm 7/8 năm gần đây vì Capex lớn (2025: -8.382,5 tỷ) và tồn kho tới 52,8 nghìn tỷ là các yếu tố cần dè chừng.",
+   "summary": "Doanh nghiệp đầu ngành với chi phí quản lý rất thấp (BH&QL/LN gộp 16,6%) và quy mô vượt trội, đang phục hồi từ đáy chu kỳ 2023 (ROE 2025 lên 12,6%, 9T/2026 LNST +104% nhờ Dung Quất 2 và lãi chuyển nhượng dự án ở Q1). Tuy vậy, tính chu kỳ cao, FCF âm 7/8 năm gần đây vì Capex lớn (2025: -8.382,5 tỷ) và tồn kho tới 52,8 nghìn tỷ là các yếu tố cần dè chừng.",
    "overview": {
     "position": "Nhà sản xuất thép lớn nhất Việt Nam và nhóm đầu Đông Nam Á, doanh nghiệp Việt Nam đầu tiên sản xuất thép cuộn cán nóng (HRC) với chuỗi khép kín từ quặng sắt đến thành phẩm.",
     "latest_period": "9T/2026",
@@ -505,8 +529,14 @@
      {
       "group": "Tăng trưởng",
       "rating": "Tốt",
-      "comment": "Năm 2025 doanh thu +12,4% (156.116,1 tỷ), LNST mẹ +28,5% (15.453,2 tỷ); 9T/2026 bứt tốc (+104% LNST) khi Dung Quất 2 vận hành.",
+      "comment": "Năm 2025 doanh thu +12,4% (156.116,1 tỷ), LNST mẹ +28,5% (15.453,2 tỷ); 9T/2026 bứt tốc (+104% LNST) khi Dung Quất 2 vận hành, có thêm lãi chuyển nhượng dự án ở Q1.",
       "evidence": "2025: DT +12,4%, LNST mẹ +28,5%; 9T/2026: LNST 23.746 tỷ (+104%)"
+     },
+     {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Phần cốt lõi tăng nhờ sản lượng Dung Quất 2 và biên cải thiện, nhưng Q1/2026 có lãi đột biến từ chuyển nhượng dự án nên mức +104% cao hơn đà thực. Cần theo dõi khả năng hấp thụ công suất mới, lãi vay sau khi ngừng vốn hóa và dòng tiền.",
+      "evidence": "9T/2026: sản lượng thép thô +35%, DT +55%; Q1 ước ~3.800 tỷ lãi một lần (theo BSC), loại ra thì LNST 9T tăng khoảng 71%"
      },
      {
       "group": "Biên lợi nhuận",
@@ -557,7 +587,7 @@
      "Chi phí khấu hao và lãi vay tăng cao khi Dung Quất 2 đi vào hạch toán đầy đủ"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "MBB": {
    "name": "Ngân hàng TMCP Quân đội (MB)",
@@ -624,6 +654,12 @@
       "evidence": "2025: TOI +22,2%, LNST mẹ +18,3%; 9T/2026: LNTT 30.518 tỷ (+31,9%)"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Ổn",
+      "comment": "Tăng trưởng 2025 chủ yếu từ thu nhập lãi thuần, là nguồn cốt lõi. Tuy vậy chi phí dự phòng tăng nhanh hơn lợi nhuận và nợ xấu tăng trong 2026 làm giảm độ bền.",
+      "evidence": "2025: TOI +12.280 tỷ, trong đó NII +10.458 tỷ; dự phòng +43,5%, LNTT +18,9%; Q3/2026: nợ xấu 1,67%"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "NIM co lại từ 5,70% (2022) xuống 3,87% (2025) và CASA giảm từ 43,5% xuống 38,2%; bù lại thu nhập ngoài lãi giữ 23,8% TOI.",
@@ -675,7 +711,7 @@
      "Áp lực tăng vốn để đáp ứng an toàn vốn sau giai đoạn tăng trưởng tài sản nhanh"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "MWG": {
    "name": "CTCP Đầu tư Thế Giới Di Động",
@@ -736,6 +772,12 @@
       "evidence": "2025: DT +16,1%, LNST mẹ +89,0%; 9T/2026: DT 147.827 tỷ (+30%), LNST 9.634 tỷ"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Lợi nhuận tăng từ bán lẻ cốt lõi: doanh thu tăng, biên gộp mở rộng và Bách Hóa Xanh đã có lãi. Tốc độ rất cao một phần do nền thấp 2023–2024, khó giữ nguyên; thu nhập tài chính cũng góp phần đáng kể.",
+      "evidence": "9T/2026: DT +30%, biên gộp 21,6% (cùng kỳ 19,6%), BHX lãi ~1.470 tỷ; 2025: CFO 6.096 tỷ / LNST mẹ 7.034 tỷ, DT tài chính 3.107 tỷ"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "Biên gộp 2025 ở mức 19,9% (9T/2026 nhích lên 21,6%), biên ròng cải thiện từ 0,1% (2023) lên 4,5% (2025) — đặc trưng biên mỏng của ngành bán lẻ.",
@@ -784,7 +826,7 @@
      "Chi phí vận hành tăng trở lại nếu mở rộng cửa hàng thiếu kiểm soát"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "TCB": {
    "name": "Ngân hàng TMCP Kỹ Thương Việt Nam (Techcombank)",
@@ -846,6 +888,12 @@
       "evidence": "2025: TOI +13,6%, LNST mẹ +17,5%; 9T/2026: LNTT 28.915 tỷ (+23,7%)"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Ổn",
+      "comment": "Tăng trưởng đến từ cả thu nhập lãi, dịch vụ và hoạt động khác; riêng thu nhập khác tăng mạnh năm 2025 chưa chắc lặp lại. CASA giảm và nợ xấu nhích lên là rủi ro cho độ bền.",
+      "evidence": "2025: NII +2.647 tỷ, dịch vụ +730 tỷ, khác +1.541 tỷ; 9T/2026: LNTT +23,7%; CASA 35,5%, nợ xấu 1,36%"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Ổn",
       "comment": "NIM giảm từ 5,74% (2021) và 4,19% (2024) xuống 3,72% (2025), CASA theo sheet giảm từ 47,3% (2021) về 36,6% (2025); thu nhập ngoài lãi bù đắp tốt (28,5% TOI).",
@@ -897,7 +945,7 @@
      "Rủi ro tập trung vào các khách hàng doanh nghiệp và hệ sinh thái lớn"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "TCX": {
    "name": "CTCP Chứng khoán Kỹ Thương (TCBS)",
@@ -959,6 +1007,12 @@
       "evidence": "2025: DT +47,3%, LNST 5.683 tỷ (+47,6%); 9T/2026: LNTT +13% (Q3 +6,3%)"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Ổn",
+      "comment": "Tăng trưởng gắn với mở rộng quy mô cho vay, danh mục tài sản và vốn vay, nên nhạy với thị trường và lãi suất. Lợi nhuận tăng chậm hơn doanh thu và đà Q3 hạ nhiệt.",
+      "evidence": "9T/2026: DT hoạt động +28%, LNTT +13%; Q3 LNTT +6,3%; AFS 30.255 tỷ, nợ vay ~46.900 tỷ"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Tốt",
       "comment": "Biên lợi nhuận gộp (89,2%) và biên ròng (50,7%) năm 2025 thuộc nhóm cao nhất ngành chứng khoán.",
@@ -1010,7 +1064,7 @@
      "Chi phí lãi vay tăng nhanh khi phụ thuộc nguồn vay ngắn hạn"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   },
   "VGI": {
    "name": "Tổng CTCP Đầu tư Quốc tế Viettel (Viettel Global)",
@@ -1069,6 +1123,12 @@
       "evidence": "2025: DT +25,2%, LNST mẹ +65,3%; 6T/2026: DT 26.178 tỷ (+29,2%)"
      },
      {
+      "group": "Chất lượng tăng trưởng",
+      "rating": "Tốt",
+      "comment": "Tăng trưởng 2025 chủ yếu từ doanh thu cốt lõi, dòng tiền kinh doanh lớn hơn nhiều lãi cổ đông mẹ. Tốc độ lãi cổ đông mẹ 2026 được khuếch đại bởi nền thấp Q1/2025; rủi ro tỷ giá và thị trường nước ngoài vẫn cần theo dõi.",
+      "evidence": "2025: lãi gộp +4.806 tỷ, thu nhập khác 845 tỷ, CFO 16.964 tỷ; 9T/2026: LNTT +23%, LNST mẹ +37% (Q1/2025 lỗ 32 tỷ)"
+     },
+     {
       "group": "Biên lợi nhuận",
       "rating": "Tốt",
       "comment": "Biên gộp tăng từ 31,4% (2018) lên 51,3% (2025), biên ròng đạt 21,0% nhờ tối ưu quy mô mạng lưới.",
@@ -1120,7 +1180,7 @@
      "Tỷ lệ cổ phiếu trôi nổi (free-float) thấp và hiệu quả đầu tư của chu kỳ Capex 5G mới"
     ]
    },
-   "updated_at": "2026-12-11T15:25+07:00"
+   "updated_at": "2026-12-30T10:00+07:00"
   }
  }
 }

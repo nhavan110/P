@@ -51,7 +51,7 @@ Muốn sửa tab/tính năng nào thì mở đúng file sau:
    - `data/dnse/*` (dữ liệu gốc từ máy local DNSE; đẩy `manifest.json` sẽ kích hoạt `update.yml` & `stocks.yml`).
    - `data/portfolio_history.csv`, `data/data.json`, `data/MyPortfolio.xlsx` (do pipeline `portfolio/update_portfolio.py` sinh).
    - `data/news/gemini_usage.json` (sổ hạn mức Gemini dùng chung giữa `news.yml`, `market.yml`, `update.yml`).
-   - Lưu ý: `data/company_ai.json` là file tổng hợp/commit tay, không có bước AI nào ghi đè.
+   - Lưu ý: `data/company_ai.json` là file tổng hợp/commit tay, không có bước AI nào ghi đè. Trước khi tạo/sửa file này, đọc và làm theo `docs/company-ai-prompt.md`, rồi chạy `python tests/test_company_ai.py`.
 2. **Mọi script gọi Gemini phải thoát mã 0 khi thiếu `GEMINI_API_KEY` hoặc hết hạn mức**:
    - Áp dụng bắt buộc cho `portfolio/overview_ai.py`, `market/ai_outlook.py`, `crawl/news_pipeline.py` (cũng như `market/ai_events.py`, `market/ai_forecast.py`). Khi lỗi AI phải giữ nguyên dữ liệu cũ.
    - Luôn đi qua `shared/gemini_router.py` để cộng đúng sổ `data/news/gemini_usage.json`.
@@ -69,6 +69,7 @@ Chạy đúng nhóm test liên quan (hoặc toàn bộ) trước khi kết thúc
 # Nhóm danh mục & doanh nghiệp (chạy trong update.yml)
 python tests/test_portfolio_calc.py
 python tests/test_company_financials.py
+python tests/test_company_ai.py
 
 # Nhóm cổ phiếu & sự kiện (chạy trong stocks.yml)
 python tests/test_stock_store.py

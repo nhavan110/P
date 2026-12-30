@@ -517,7 +517,9 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     const ytd = [1, 2, 3].slice(0, lastActQ).reduce((t, q) => t + (Number(finMap.get(`${planYear}-${q}`)?.np) || 0), 0);
     planExceeded = planNp > 0 && ytd >= planNp * 0.95;
     if (planNp > 0 && (planExceeded || ytd < planNp * lastActQ / 4 * 0.5)) {
-      planWarn = `Lãi ${lastActQ * 3} tháng ${fcFmtB(ytd, 0)} tỷ so với kế hoạch cả năm quy đổi ${fcFmtB(planNp, 0)} tỷ, P/E theo kế hoạch không đáng tin.`;
+      const done = `${fcFmtPct(ytd / planNp, 0)} kế hoạch cả năm phần cổ đông mẹ (${fcFmtB(planNp, 0)} tỷ)`;
+      const state = ytd >= planNp ? `đã vượt, đạt ${done}` : planExceeded ? `đã đạt ${done}` : `mới đạt ${done}`;
+      planWarn = `Lãi cổ đông mẹ ${lastActQ * 3} tháng ${fcFmtB(ytd, 0)} tỷ ${state}, nên P/E theo kế hoạch không đáng tin.`;
     }
   }
 
@@ -548,6 +550,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     return { mode, v, opts };
   };
   for (const k of ['ttm', 'eq', 'mi']) q4[k] = pick(4, k, true);
+  // chỉ nhắc đổi cách tính khi quý cuối còn đang theo kế hoạch
+  if (planWarn && q4.ttm.mode === 'plan') planWarn += ' Đổi cách tính ở menu trên đầu cột quý cuối.';
 
   // Trailing revenue: có kế hoạch công bố thì lấy luôn, không có thì theo đà 3 quý gần nhất
   const revAnchor = anchorQ === 0 ? (y2025?.rev ?? null) : getTrailingRev(planYear, anchorQ);
@@ -985,7 +989,7 @@ async function renderMktForecast(content, t) {
             </tbody>
           </table>
         </div>
-        ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn} Đổi cách tính ở menu trên đầu cột quý cuối.</p>` : ''}
+        ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn}</p>` : ''}
         ${ai ? `<p class="fc-note">AI (${mktEsc(ai.updated)}, ${ai.basis === 'news' ? 'theo tin tức' : 'tự ước lượng'}): ${mktEsc(ai.note)} ${(ai.sources || []).filter(u => /^https?:/.test(u)).map((u, i) => `<a href="${mktEsc(u)}" target="_blank" rel="noopener">nguồn ${i + 1}</a>`).join(' ')}</p>` : '<p class="fc-note">Chưa có dự phóng AI cho mã này (chạy workflow Update Market).</p>'}
         <details class="fc-more"><summary>Cách tính từng lựa chọn và nguồn giá</summary><div class="fc-note">
           <b>Theo đà</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.

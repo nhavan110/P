@@ -320,8 +320,8 @@ Phần này (trước đây là tab **Phân tích**) đọc tĩnh `data/companie
 `company_ai.json` **không còn được workflow tạo/ghi đè**: file này do bạn tự tổng hợp (AI ngoài) rồi commit lên repository.
 Workflow chỉ copy nó lên Pages. Đã xoá `company_ai.py` và bước Gemini của tab này khỏi `update.yml`.
 
-Giao diện: chọn mã bằng các nút mã hoặc ô nhập mã; bên dưới phân tích là bảng số liệu theo sheet, rồi tới hồ sơ trực tiếp. Thẻ tóm tắt gồm (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 6 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
-mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 6 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
+Giao diện: chọn mã bằng các nút mã hoặc ô nhập mã; bên dưới phân tích là bảng số liệu theo sheet, rồi tới hồ sơ trực tiếp. Thẻ tóm tắt gồm (tên, ngành, xếp loại, thẻ loại/sao chất lượng, `tagline`, `summary`, 7 chip nhóm chấm); bấm vào hàng (hoặc "Xem chi tiết") để mở chi tiết:
+mô hình kinh doanh (`business`), cập nhật mới nhất (`latest`), 7 nhóm chấm (`scores`), điểm mạnh/yếu/rủi ro/theo dõi, câu chuyện doanh nghiệp + 3 kịch bản (`outlook`), ghi chú định giá/dữ liệu và nguồn (`sources`).
 Khối nào thiếu trong JSON thì tự ẩn. Khối nhận định AI của tab Danh mục (`overview_ai.json`) nằm trên cùng, phía trên thẻ "Tổng giá trị danh mục"; chưa có file thì khối này không hiện.
 
 ## Dùng trên điện thoại (đồng bộ nét vẽ & cảm ứng)

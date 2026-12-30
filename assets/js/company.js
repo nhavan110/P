@@ -205,7 +205,7 @@ const RATIO_SHEET_NAME = 'chi_so_tai_chinh';
 
 // Đơn vị hiển thị chốt theo TÊN dòng trước, độ lớn giá trị chỉ là phương án cuối:
 //   'plain'    : số ngày, số tiền (đồng)
-//   'multiple' : "x,xx lần" (đòn bẩy, thanh khoản, vòng quay, khả năng trả lãi)
+//   'multiple' : "x,xx" không kèm đơn vị (đòn bẩy, thanh khoản, vòng quay, khả năng trả lãi)
 //   'percent'  : tỷ suất, tỷ trọng, tăng trưởng (kể cả khi vượt 800%)
 const PLAIN_NUMBER_KEYWORDS = ['DPO', 'DSO', 'DIO', 'vòng quay tiền mặt', 'số ngày'];
 const MULTIPLE_KEYWORDS = ['d/e', '/vốn chủ sở hữu', 'dt/ts', 'ts ngắn hạn/nợ ngắn hạn', '(ts ngắn hạn', 'ebit/chi phí lãi vay', 'tăng vcsh/ln'];
@@ -237,7 +237,7 @@ function classifyRatioRow(label, values) {
 
 function fmtByFormat(format, v) {
   if (format === 'percent') return fmtRatioPercent(v);
-  if (format === 'multiple') return v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lần';
+  if (format === 'multiple') return v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (format === 'year') return String(v);
   return fmtCoCell(v);
 }

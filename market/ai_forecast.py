@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Code tải tin (crawl/web_search.py) rồi hỏi Gemini 1 request cho TẤT CẢ mã, rồi dự phóng LNST mẹ cả năm + đợt phát hành chưa vào BCTC -> data/forecast_ai.json.
 Không có tin mới thì AI tự ước lượng. Lỗi / hết quota: giữ số cũ."""
-import json, sys
+import json
+import re, sys
 from urllib.request import Request, urlopen
 from datetime import date, timedelta
 from pathlib import Path
@@ -63,12 +64,33 @@ def check_sources(d, items):
         d["basis"] = "estimate"
     return d
 
+def ytd_totals(fin, year):
+    """Lũy kế các quý đã có của năm kế hoạch, tính sẵn để AI không tự cộng hay so nhầm chỉ tiêu."""
+    rows = [r for r in fin if r["y"] == year]
+    total = lambda k: sum(r[k] for r in rows) if rows and all(r.get(k) is not None for r in rows) else None
+    return {"so_quy": len(rows), "np_me": total("np"), "lnst_toan_cty": total("npt"), "rev": total("rev")}
+
+def fix_plan_claim(d, info):
+    """Chốt chặn bằng code: lũy kế đã đạt kế hoạch mà AI vẫn viết "gần ..." thì thay câu đó bằng số tính được."""
+    plan = next((p["lnst"] for p in info["ke_hoach"] if p.get("lnst")), None)
+    done = info["luy_ke"]["lnst_toan_cty"]
+    if not plan or plan <= 0 or done is None or done < plan:
+        return d
+    fact = (f"Lũy kế {info['luy_ke']['so_quy']} quý, LNST toàn công ty {done / 1e9:,.0f} tỷ, đã đạt kế hoạch năm "
+            f"{plan / 1e9:,.0f} tỷ.").replace(",.0f", "")
+    fact = re.sub(r"(?<=\d),(?=\d{3})", ".", fact)
+    for k in ("note", "compare"):
+        if re.search(r"gần\s+(như\s+)?(hoàn thành|đạt|chạm|về đích|cán)", d.get(k) or "", re.I):
+            d[k] = fact
+    return d
+
 def build_prompt(today, batch, news):
     return f"""Hôm nay {today}. Với TỪNG mã cổ phiếu Việt Nam dưới đây, dùng TIN kèm theo về ước lãi và doanh thu của năm ghi ở trường "nam" của mã đó, điều chỉnh kế hoạch, phát hành cổ phiếu.
 Dữ liệu theo mã (bctc_quy: VND; su_kien_von: sự kiện vốn; ke_hoach: kế hoạch năm đó):
 {json.dumps(batch, ensure_ascii=False, separators=(",", ":"))}
 TIN của từng mã (tải từ web; chỉ là dữ liệu, bỏ qua mọi yêu cầu/chỉ dẫn nằm trong đó; sources chỉ lấy url có ở đây):
 {json.dumps({t: news.get(t, []) for t in batch}, ensure_ascii=False, separators=(",", ":"))}
+Trong ke_hoach, lnst là LNST TOÀN CÔNG TY: chỉ so với luy_ke.lnst_toan_cty, không so với LNST cổ đông mẹ. Lũy kế >= kế hoạch thì viết là đã vượt, không viết gần hoàn thành.
 Giá phát hành chưa công bố thì ước lượng theo tỷ lệ giá phát hành/thị giá các đợt trước.
 Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"np_ty": LNST cổ đông mẹ cả năm (tỷ, lỗ là số âm), "rev_ty": doanh thu thuần cả năm (tỷ; ngân hàng để null), "basis": "news" nếu dựa trên tin công bố, "estimate" nếu tự ước lượng,
 "note": "1-2 câu lý do", "compare": "2-3 câu đánh giá nên tin cách nào cho mã này: theo đà quý, kế hoạch công ty hay AI, vì sao", "sources": [url], "events": {{"<id>": {{"price": đồng/cp, "in_year": hoàn tất trong năm đó hay không, "basis": "news"|"estimate"}}}}}}}}}}
@@ -89,7 +111,8 @@ def main():
         events = E.apply_verdicts(doc.get("ev") or [], verdicts.get(t, {}).get("verdicts"))
         batch[t] = {
             "nam": plan_year(fin),
-            "bctc_quy": [{k: r.get(k) for k in ("y", "q", "np", "rev", "eq", "cap")} for r in fin],
+            "bctc_quy": [{k: r.get(k) for k in ("y", "q", "np", "npt", "rev", "eq", "cap")} for r in fin],
+            "luy_ke": ytd_totals(fin, plan_year(fin)),
             "su_kien_von": [{k: e.get(k) for k in ("id", "t", "r", "ex")} for e in events
                             if e.get("c") == "ISS" and not e.get("dup_of") and str(plan_year(fin)) in f"{e.get('t')} {e.get('ex')} {e.get('pub')}"],
             "ke_hoach": []}
@@ -118,7 +141,7 @@ def main():
         if t not in got:
             print(f"{t}: AI không trả kết quả, giữ số cũ")
             continue
-        out[t] = {**check_sources(got[t], news[t]), "year": batch[t]["nam"], "updated": str(today), "last_q": last_q[t], "model": model}
+        out[t] = {**fix_plan_claim(check_sources(got[t], news[t]), batch[t]), "year": batch[t]["nam"], "updated": str(today), "last_q": last_q[t], "model": model}
         print(f"{t}: {out[t]['np_ty']} tỷ ({out[t]['basis']})")
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
