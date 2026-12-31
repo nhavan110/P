@@ -1,9 +1,9 @@
 {
   "summary": {
-    "last_updated": "2026-12-30 18:11:20",
+    "last_updated": "2026-12-31 20:40:56",
     "portfolio_value": 0.0,
     "cumulative_return": -0.0016149498212019164,
-    "cumulative_return_vni": -0.04730612837641579,
+    "cumulative_return_vni": -0.04398417078129524,
     "sharpe_ratio": null,
     "max_drawdown": -0.025903282449596943,
     "sharpe_total": null,
@@ -12,7 +12,7 @@
     "alpha_total": null,
     "volatility_total": null,
     "correlation_total": null,
-    "xirr_total": null,
+    "xirr_total": -0.17954536086960912,
     "profit_total": -634.0,
     "fees_total": 4.0,
     "base_date": "2026-11-30"
@@ -35,7 +35,7 @@
       "CR(VNI)": 0.014177316293929598,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -44,7 +44,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -61,7 +61,7 @@
       "CR(VNI)": 0.010347081033982075,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -70,7 +70,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -87,7 +87,7 @@
       "CR(VNI)": -0.0017547681285700056,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -96,7 +96,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -113,7 +113,7 @@
       "CR(VNI)": 0.0041811888856617685,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -122,7 +122,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -139,7 +139,7 @@
       "CR(VNI)": 0.0031222770839385294,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -148,7 +148,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -165,7 +165,7 @@
       "CR(VNI)": -0.005857294994675022,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -174,7 +174,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -191,7 +191,7 @@
       "CR(VNI)": 0.011702488140187928,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -200,7 +200,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -217,7 +217,7 @@
       "CR(VNI)": 0.008701229547875,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -226,7 +226,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -243,7 +243,7 @@
       "CR(VNI)": 0.004992012779552857,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -252,7 +252,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -269,7 +269,7 @@
       "CR(VNI)": 0.005675767257236952,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -278,7 +278,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -295,7 +295,7 @@
       "CR(VNI)": 0.003957304676154516,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -304,7 +304,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -321,7 +321,7 @@
       "CR(VNI)": 0.0030012585923129276,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -330,7 +330,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -347,7 +347,7 @@
       "CR(VNI)": -0.002426420757091541,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -356,7 +356,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -373,7 +373,7 @@
       "CR(VNI)": -0.0056334107851679915,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -382,7 +382,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -399,7 +399,7 @@
       "CR(VNI)": -0.020561041727175877,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -408,7 +408,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -425,7 +425,7 @@
       "CR(VNI)": -0.019998305741117273,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -434,7 +434,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -451,7 +451,7 @@
       "CR(VNI)": -0.02846960015490363,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -460,7 +460,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -477,7 +477,7 @@
       "CR(VNI)": -0.04933318811114329,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -486,7 +486,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -503,7 +503,7 @@
       "CR(VNI)": -0.048104850421144096,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -512,7 +512,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -529,7 +529,7 @@
       "CR(VNI)": -0.057907348242811296,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -538,7 +538,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -555,7 +555,7 @@
       "CR(VNI)": -0.049000387259172995,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -564,7 +564,7 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     },
     {
@@ -581,7 +581,7 @@
       "CR(VNI)": -0.04730612837641579,
       "MR": -0.0016149498212021385,
       "YR": -0.0016149498212021385,
-      "YR(VNI)": -0.0473061283764159,
+      "YR(VNI)": -0.04398417078129502,
       "Sharpe": null,
       "MaxDrawdown": -0.025903282449596943,
       "Sharpe_Total": null,
@@ -590,7 +590,33 @@
       "Alpha": null,
       "Volatility": null,
       "Correlation": null,
-      "XIRR_Year": null,
+      "XIRR_Year": -0.17954536086960912,
+      "ProfitYear": -634.0
+    },
+    {
+      "date": "2026-12-31",
+      "DL1": 4080.0,
+      "VNINDEX": 1579.95,
+      "E1": 0.0,
+      "W": 0.0,
+      "E0": 0.0,
+      "D": 0.0,
+      "DR": 0.0,
+      "DR(VNI)": 0.003486909797644877,
+      "CR": -0.0016149498212019164,
+      "CR(VNI)": -0.04398417078129524,
+      "MR": -0.0016149498212021385,
+      "YR": -0.0016149498212021385,
+      "YR(VNI)": -0.04398417078129502,
+      "Sharpe": null,
+      "MaxDrawdown": -0.025903282449596943,
+      "Sharpe_Total": null,
+      "MaxDrawdown_Total": -0.025903282449596943,
+      "Beta": null,
+      "Alpha": null,
+      "Volatility": null,
+      "Correlation": null,
+      "XIRR_Year": -0.17954536086960912,
       "ProfitYear": -634.0
     }
   ],
@@ -682,6 +708,10 @@
     {
       "date": "2026-12-30",
       "DL1": 0.0
+    },
+    {
+      "date": "2026-12-31",
+      "DL1": 0.0
     }
   ],
   "events": [
@@ -707,7 +737,7 @@
     }
   ],
   "positions": {
-    "as_of_date": "2026-12-30",
+    "as_of_date": "2026-12-31",
     "items": []
   },
   "trades": [
