@@ -1,87 +1,85 @@
 {
- "generated_at": "2026-12-30T08:00+07:00",
+ "generated_at": "2026-12-31T08:00+07:00",
  "timezone": "Asia/Ho_Chi_Minh",
  "takeaways": [
-  "Thu ngân sách 2026 lần đầu vượt 3 triệu tỷ đồng, tạo nền tảng vĩ mô tích cực cho thị trường chứng khoán.",
-  "MBB công bố giấy phép thành lập MB GLOBAL, còn MWG có báo cáo cập nhật KQKD quý III/2026.",
-  "Căng thẳng tại Trung Đông và trái phiếu toàn cầu bị bán tháo có thể gây áp lực tâm lý lên thị trường."
+  "Từ 1/1/2027, thuế VAT nhiều hàng hóa dịch vụ quay về 10% khi chính sách giảm 2% hết hiệu lực, có thể tác động tới MWG, FRT, PNJ.",
+  "Thu ngân sách năm 2026 lần đầu vượt 3 triệu tỷ đồng, đầu tư công giải ngân đạt 93,9% kế hoạch, hỗ trợ vĩ mô cho HPG và nhóm ngân hàng.",
+  "Căng thẳng eo biển Hormuz leo thang cùng biên bản Fed thiên về tăng lãi suất gây áp lực tỷ giá, lạm phát và thị trường tài chính toàn cầu."
  ],
  "highlights": [
+  {
+   "id": "bdfc6f5e807e",
+   "stars": 5,
+   "section": "toan_cau",
+   "title": "Iran war live: More tankers catch fire after hitting Strait of Hormuz mines",
+   "source": "Al Jazeera",
+   "time": "2026-12-31T07:00+07:00",
+   "url": "https://www.aljazeera.com/news/liveblog/2026/12/31/iran-war-live-more-tankers-catch-fire-after-hitting-strait-of-hormuz-mines?traffic_source=rss",
+   "ctx": "Thêm nhiều tàu chở dầu bốc cháy sau khi trúng thủy lôi tại eo biển Hormuz khi ông Trump chuẩn bị họp về Iran. Xung đột leo thang có thể đẩy giá năng lượng và rủi ro lạm phát tăng cao.",
+   "tickers": [],
+   "n_sources": 1
+  },
+  {
+   "id": "57911f0aff9b",
+   "stars": 5,
+   "section": "us_macro",
+   "title": "Fed December meeting minutes show strong lean to more rate hikes, heightened inflation concern",
+   "source": "Reuters",
+   "time": "2026-12-31T03:50+07:00",
+   "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNOEVIUWxKaG53UXROWGlEUllCOU5lZWZiX1JVbGFTZHVxN21rNGRUR0gxd0g3c3hHWEUtcmU3SWFEQi16VUNJNmJQSWFCSllxRFdrTmRRekhsd0xwRWM0THo2RUgwaTJzSVJwa2FyTWc0WC1kSTB5LTJpZEZQS19iR0I0TFE2Q1E1TTNUNTVCMlg0OE5VbV9iSkplY3dlczVqdVdOaGMwbUtYVjdhNHB4NHZGMlk?oc=5",
+   "ctx": "Biên bản cuộc họp tháng 12 của Fed cho thấy xu hướng nghiêng mạnh về việc tiếp tục tăng lãi suất do lo ngại lạm phát gia tăng. Điều này có thể gây áp lực lên tỷ giá và dòng vốn ngoại.",
+   "tickers": [],
+   "n_sources": 1
+  },
   {
    "id": "a12d45a888c8",
    "stars": 5,
    "section": "toan_cau",
    "title": "US Hits Cuba With ‘Precision Strike’ in Dramatic Escalation",
-   "source": "Bloomberg",
+   "source": "Bloomberg.com",
    "time": "2026-12-29T00:44+07:00",
    "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPcGpBdEZKOHNrT3U1NzBBWnRubUZvZkVSakFFQmxLdW1OaENlTGhILXI2TzFlVy03b1loUHl1MExxOExxU2ZTUFMzTUJIWkd0Ri0wQkVyMnBjSzRaMDdqS00zQVJqYndjVkllVXNDT2MwRHpYQkJNRFRTMm04aVd4WHVfZlBHUEtVTm1XbHMwMm1sQnoxeGNTZndEX1FKYWxfdU9iVjkxQk12OXJuUGZ1V3lB?oc=5",
-   "ctx": "Mỹ tiến hành cuộc tấn công chính xác vào Cuba, làm leo thang căng thẳng địa chính trị. Diễn biến này có thể gây áp lực tâm lý lên thị trường chứng khoán toàn cầu và Việt Nam.",
+   "ctx": "Bloomberg đưa tin Mỹ thực hiện đòn tấn công chính xác vào Cuba trong bước leo thang kịch tính. Diễn biến địa chính trị này có thể làm tăng tâm lý thận trọng trên thị trường tài chính.",
    "tickers": [],
    "n_sources": 1
   },
   {
-   "id": "127883e958f7",
+   "id": "4921465846bf",
    "stars": 5,
    "section": "toan_cau",
-   "title": "Trump says he'll let export control bill become law without his signature",
-   "source": "Nikkei Asia",
-   "time": "2026-12-28T05:09+07:00",
-   "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNNHpRT3ZBVUsxQ3A4cmRpNXduY1QyUE9BclBuQ0JycXk1T2NTeW44eGZzaHVGR2ZJUGR5cUNxQnJyaXVkWEhKMk1hYUxRUHY2TFFfNFh3eFcxWVdDVFJWZFNvWjROSjdIY1o2NUJGZDBwMTlIN0VaekFxdXpHQ2MwczlycXY4M0pmRHJIMFhiSlZHbDUtUmdfZ3BQM2N1cDBXemdOa1dPWEd2UXFkMmRNUExMLUZzb0M0aDdqa28ydDBUOE9IdXl0N25yVUF3WUVnMzBPOHh1WnlBVlltUElaOWRR?oc=5",
-   "ctx": "Tổng thống Trump cho biết sẽ để dự luật kiểm soát xuất khẩu trở thành luật mà không cần chữ ký. Động thái này có thể làm gia tăng căng thẳng thương mại công nghệ toàn cầu.",
+   "title": "US launches strikes on Cuba days after warship spotted off island",
+   "source": "Reuters",
+   "time": "2026-12-28T16:35+07:00",
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1kN2JZSzhCZ2xMRXM1a0toMTRGZWFLZW9oMGNZYWJNSnp4MXBZWVFXNk1pd1UtYjJfWkhOTVVBeXBlUFJLVUVlYWpLTVg4MVV6Ti1LY0drSU84MlhyMnVtcDQ0TUtpWHM?oc=5",
+   "ctx": "Reuters đưa tin Mỹ mở đợt không kích vào Cuba chỉ vài ngày sau khi tàu chiến xuất hiện gần hòn đảo. Căng thẳng leo thang có thể tác động tiêu cực tới tâm lý nhà đầu tư toàn cầu.",
    "tickers": [],
    "n_sources": 1
   },
   {
-   "id": "f187faa0a4bf",
-   "stars": 5,
-   "section": "ma_theo_doi",
-   "title": "Cổ phiếu PNJ giảm sàn trong phiên ATC ngày 23/12, TCBS dự báo quý IV có thể lỗ 6.564 tỷ đồng",
-   "source": "Báo Pháp Luật Việt Nam",
-   "time": "2026-12-24T00:08+07:00",
-   "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQTWozQWJ0d1NEZXdIU2xqSVkxalJlcE0xT2NySGNhZVJ1cnpnTE55aERNbEVoVTZnV2pYT3dmZHdjU0RxNUhfSlVNdERPZUpCUG1MSkcwTTg3b3Q2MlQ4Q2Z0LXJfZVVNYnZCVEdxMEhLZHhlN0FhMXI3WTFxeF9uSGRCbHRjd3lUekNLdVc1Z0U2U3VvWnpsQlRnTHFiYmE5SWtNRW14dEJfQVlYcE45MVVXYkg0RUtHYUx0LTVMTjVPQ0NXaEprbQ?oc=5",
-   "ctx": "Ngày 23/12/2026, PNJ giảm sàn phiên ATC xuống 12.750 đồng, khối ngoại bán ròng hơn 2,2 triệu cổ phiếu. Áp lực bán mạnh và dự báo lỗ quý IV của TCBS có thể tác động tiêu cực tới PNJ.",
-   "tickers": [
-    "PNJ"
-   ],
-   "n_sources": 1
-  },
-  {
-   "id": "a6835d3dcded",
+   "id": "cd3cddc821cf",
    "stars": 4,
    "section": "crypto",
-   "title": "SCEX - Sàn giao dịch tài sản mã hóa hợp pháp đầu tiên chính thức được cấp phép tại Việt Nam",
+   "title": "NÓNG: Sàn tiền số đầu tiên của Việt Nam chốt ngày “mở cửa”",
    "source": "CafeF - Chứng khoán",
-   "time": "2026-12-29T13:30+07:00",
-   "url": "https://cafef.vn/scex-san-giao-dich-tai-san-ma-hoa-hop-phap-dau-tien-chinh-thuc-duoc-cap-phep-tai-viet-nam-188261229121713596.chn",
-   "ctx": "Ngày 24/12/2026, SCEX nhận giấy phép số 01/GP-BTC, trở thành sàn giao dịch tài sản mã hóa hợp pháp đầu tiên tại Việt Nam. Sự kiện này mở ra giai đoạn mới cho thị trường tài sản số trong nước.",
+   "time": "2026-12-30T00:03+07:00",
+   "url": "https://cafef.vn/nong-san-tien-so-dau-tien-cua-viet-nam-chot-ngay-mo-cua-188261230000329272.chn",
+   "ctx": "SCEX (vốn điều lệ 10.000 tỷ đồng) sẽ chính thức vận hành sàn tài sản mã hóa đầu tiên của Việt Nam vào ngày 5/1/2027, sau 12 ngày nhận phép. Đây là bước ngoặt thí điểm thị trường tài sản số trong nước.",
    "tickers": [],
    "n_sources": 3
   },
   {
-   "id": "14a26e274c1d",
-   "stars": 4,
-   "section": "us_macro",
-   "title": "US goods trade deficit hits record on AI-led imports surge",
-   "source": "Nikkei Asia",
-   "time": "2026-12-28T22:43+07:00",
-   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQeGZPa1BuVVpXazRUbDdtNUR5RGRvUVJ4NHlaSWkyQjNuRllKOTNZMkI3UEdFVmo1WTlGbWtaUUluRVFRME56bVhhMXF5Q3YwTEVGdTVxSjFuQ2xJdGFFX2hPSmRQZWMtYVQ0NlVZajV6VnI2dDRHSnJOV0ttNkhrYnBBbERTNDVQTVlta290bmhvbHRX?oc=5",
-   "ctx": "Thâm hụt thương mại hàng hóa của Mỹ lập kỷ lục do nhập khẩu liên quan đến AI tăng vọt. Số liệu này phản ánh nhu cầu công nghệ lớn nhưng có thể gây áp lực lên đồng USD.",
-   "tickers": [],
-   "n_sources": 2
-  },
-  {
-   "id": "ff870e3d6ff9",
+   "id": "be013f11b033",
    "stars": 4,
    "section": "ma_theo_doi",
-   "title": "Công ty giám định kim cương PNJ thay lãnh đạo",
-   "source": "VnExpress - Kinh doanh",
-   "time": "2026-12-27T22:26+07:00",
-   "url": "https://vnexpress.net/cong-ty-giam-dinh-kim-cuong-pnj-thay-lanh-dao-5160785.html",
-   "ctx": "PNJ bổ nhiệm ông Nguyễn Thanh Liêm làm Chủ tịch PNJ-Lab thay bà Đặng Thị Lài sau vụ án buôn lậu 28.000 viên kim cương. Việc thay đổi nhân sự có thể giúp PNJ ổn định quản trị.",
+   "title": "PNJ giảm sàn",
+   "source": "CafeF",
+   "time": "2026-12-28T15:45+07:00",
+   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1WSFpVc3psYlpNekJtcXZQcFJUZk9GZ0NHRGdhQWtfNWpab3hGOEhkTHJDdE1QbFdpT1l5SnVOZk1tZlFpbjc4V1ZpUEo2QmNGRkNxUWE3eEhaLV9naUFQN2VB?oc=5",
+   "ctx": "Cổ phiếu PNJ giảm sàn phiên 28/12 về 11.250 đồng/cp, mất gần 87% từ đỉnh tháng 1/2026 giữa biến động lãnh đạo tại công ty con P-Lab. Tin tức này phản ánh rủi ro rất cao đối với mã PNJ.",
    "tickers": [
     "PNJ"
    ],
-   "n_sources": 3
+   "n_sources": 2
   }
  ],
  "sections": [
@@ -97,7 +95,7 @@
      "source": "VietstockFinance",
      "time": "2026-12-29T19:34+07:00",
      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPdVJrQ2Etdll1MGY2cHRNYzdoNC1WZWg5dG9TbGNZenRlWjc1WTQxVEF5Q0VvZlVzQ1V6T0g4Z2tnYzFIOEFpVVNaLS1rR1J3Q2lUYzN1OEExeTFVelI4b3lfZDJsMG8yVmx6b2pWcHpPVVNvRjhkdFZrRTE0bWthY2FXcEk2MU5JLS11N3V0bEtrbkk?oc=5",
-     "ctx": "VietstockFinance đăng tải báo cáo cập nhật kết quả kinh doanh quý III/2026 của MWG. Thông tin này có thể giúp nhà đầu tư đánh giá lại triển vọng của cổ phiếu MWG.",
+     "ctx": "VietstockFinance đăng báo cáo cập nhật kết quả kinh doanh quý III/2026 của MWG. Đoạn trích không chứa số liệu chi tiết, nhưng nhà đầu tư có thể tham khảo để đánh giá triển vọng của MWG.",
      "tickers": [
       "MWG"
      ],
@@ -111,7 +109,7 @@
      "source": "Vietstock",
      "time": "2026-12-29T17:45+07:00",
      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPQ0tsUEc1YnpKbDVhV3k1ZjFraHdQUmFVNFp3YzcwQmY4M3Awa2Z1bkoySjlsTlMtUWRROUh6cjdrbXBZczhkUVhxTkl0cWtlM1VWNnQ1djA1OUpONUd6MkNWRjZLdkdiQkhJUnpmNUZBbFdZWUo1WDNtQTc2SDJmUVpQSWJUbXpTWGpxMkNVN3VSQjRJZFpQSnJabUhzakNMODFTenZqQzM?oc=5",
-     "ctx": "MBB công bố thông báo về Giấy phép thành lập và hoạt động của MB GLOBAL. Thông tin này có thể tác động tích cực đến triển vọng mở rộng hoạt động của MBB.",
+     "ctx": "MBB thông báo về Giấy phép thành lập và hoạt động của MB GLOBAL. Tiêu đề không nêu thêm chi tiết, nhưng có thể là bước mở rộng hoạt động mới liên quan tới MBB.",
      "tickers": [
       "MBB"
      ],
@@ -125,7 +123,7 @@
      "source": "Tạp chí Kinh tế chứng khoán Việt Nam",
      "time": "2026-12-28T17:16+07:00",
      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPZTRVaTZnd1V6a19JV2c5MVRNUm5lVnNUZDUwZTFNTU9IQjViQ19ZU3QyWjJXY3lCSFJoNDdoMUJjdldTTGpzNHF1YkV4bk1aVUhqaHcxdXJjUHB3ZEZBOWMxVDhZRVMxeDhnRG1iY1JpUUh0Mnhpb0lKWDE1Q1pjSU0zLWg2VHVZY203ZWRwd1djUXNQekNxVHlCMHpGUHBLaFVTdTA0Z1FSa1BCWUtJNFRpX1otODA?oc=5",
-     "ctx": "Ngành tiêu dùng - bán lẻ quý IV/2026 được dự báo có gam màu sáng, ngoại trừ trường hợp của PNJ. Điều này có thể hỗ trợ tâm lý cho MWG, FRT nhưng gây áp lực lên PNJ.",
+     "ctx": "MBS dự báo lợi nhuận quý IV/2026 ngành tiêu dùng - bán lẻ (trừ PNJ) tăng 30,8% nhờ bán lẻ điện máy, bách hóa và dược phẩm. Điều này có thể hỗ trợ tích cực cho MWG và FRT.",
      "tickers": [
       "PNJ"
      ],
@@ -139,7 +137,7 @@
      "source": "Vietstock",
      "time": "2026-12-27T11:02+07:00",
      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQWmJ3SmFBNWxoRTM1dlVyNEM5RVJhbk15eFZnV2JSbVlCcmJmTUhQRC1CeEtCRmtiRnRsUXRiVEpjSTl6UnFXeEx4MFZJeGNVXzhVS1NfYVRYNTY5SXFuOGRPRFZrQ0RUODJ4YjQydkRraHZHSTkxVFdfRFFTaW51dkhTTVlvZmxhRmpHNl9MSDF4VXRrMjRRdUQxUDdIZFF0M0JzMGlqWU5xUlE1SHVRX3pqMWFvcm80c2w1SThmb0hHYzQtZUh2R0o3M2NOc2l6QVE4?oc=5",
-     "ctx": "Tập đoàn Nhật SBI Holdings đang xem xét cùng FPT đầu tư 49% vào sàn tài sản mã hóa VIXEX. Nếu thành công, thương vụ này có thể mở rộng hệ sinh thái công nghệ tài chính của FPT.",
+     "ctx": "SBI Holdings, FPT, GELEX và VIXEX ký biên bản ghi nhớ xem xét đầu tư tổng cộng 49% vào sàn tài sản mã hóa VIXEX ngày 25/12. Thỏa thuận này có thể mở rộng mảng công nghệ tài chính của FPT.",
      "tickers": [
       "FPT"
      ],
@@ -153,21 +151,21 @@
      "source": "CafeF",
      "time": "2026-12-25T14:08+07:00",
      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQUmJQaEtrNTh5dlFRcVpzVEhYTjVJTFFCakYtQ2t5Zy1fM25GMlVlNF9WX1E5UDV0bEd0YktEMTN1bUNRUzcyNi1BRlM5VVV6bUhqYXo1UjhTdEg4NVIyMU03V0pfOGxaQTlPdkdfYkc4WTljVllkV3RaazRGR294c2RNaEV6YWFjNkNGenVBbWxtbld3Xzg0aHBvWWVLSE9ZcmdzRjV3d1U4bVVaRGplSGlBTzMxbGpWZ3FVX18xQmRjZmZX?oc=5",
-     "ctx": "Báo cáo của Chứng khoán MB nhận định ngành Tiêu dùng Bán lẻ duy trì tăng trưởng tích cực, ngoại trừ PNJ. Đánh giá này có thể tạo phân hóa giữa MWG, FRT với PNJ.",
+     "ctx": "Báo cáo của Chứng khoán MB nhận định ngành tiêu dùng bán lẻ duy trì tăng trưởng tích cực ngoại trừ PNJ. Đánh giá này cho thấy sự phân hóa rõ rệt giữa PNJ và các mã bán lẻ như MWG, FRT.",
      "tickers": [
       "PNJ"
      ],
      "n_sources": 1
     },
     {
-     "id": "03f1a6516d0c",
+     "id": "cc29a32f3202",
      "stars": 4,
      "section": "ma_theo_doi",
-     "title": "SBI Holdings và FPT thúc đẩy hợp tác về tài sản số, bán dẫn và AI tại Việt Nam",
-     "source": "Fili.vn",
-     "time": "2026-12-24T11:30+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOSmdUYlcxQVlkTDdXMW9LVFNTQkd0WHFHTzZBOEdQdUhMUEp4SW5MWHRib0NBRmFWenpmSzJCZWF2UTM5LUhjbXRNNDZGR20xYTBRRzZUOHBURU1yTW5LU0V2MWtDM0VPeXJfbXFOdURLbFdqbUhqREdmSmc2amhIVkZaMmNCa1FzSHZxV0FEUURvV3FzVVJmWjdwNldFMlVVMlVMcjkwVzFRQ2pJNDU1SGgzYWxnNGhyaWxN?oc=5",
-     "ctx": "Ngày 22-23/12, lãnh đạo SBI Holdings và FPT làm việc với Bộ Tài chính và Bộ KH&CN về hợp tác bán dẫn, AI và tài sản số. Động thái này có thể tạo động lực tăng trưởng dài hạn cho FPT.",
+     "title": "Doanh thu AI tăng 62%, FPT bắt tay Pasqal mở thêm dư địa tăng trưởng dài hạn",
+     "source": "Báo Tiền Phong",
+     "time": "2026-12-25T08:30+07:00",
+     "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPczZwMUs1T0FnQ1VkV0R2SWJvLVM2VzFiSnRzVzF0UkY4RTdjdEdKV1NsUUxqVnNhU25aY2JrblU2UHNpMXFxNG9kbVpBbUhsRzNLQU55RnBkdkxjTWFiWm13d1NUaG9wQUlfOGFPR0pJdENDQTRTclZyeUhrV0tZXzNwT0h5QXhtSHhlanNqLUZ2QTFSQi0yRkpnQVNhTjNqRTh5dktUZS1QVU0tZHh5Ug?oc=5",
+     "ctx": "FPT hợp tác 7 năm với Pasqal triển khai máy tính lượng tử 140 qubit tại AI Factory ở Việt Nam từ năm 2027. Bước đi này có thể mở rộng dư địa tăng trưởng công nghệ dài hạn cho FPT.",
      "tickers": [
       "FPT"
      ],
@@ -180,50 +178,50 @@
    "title": "Vĩ mô Việt Nam & ngành",
    "items": [
     {
-     "id": "3e49bb709213",
+     "id": "2f977912a7a8",
      "stars": 4,
      "section": "vn_vi_mo",
-     "title": "Việt Nam ghi nhận một chỉ tiêu kinh tế lập kỷ lục chưa từng có trong lịch sử, lần đầu vượt mốc 3 triệu tỷ đồng",
+     "title": "Từ 1/1/2027, thay đổi quan trọng về thuế VAT tại Việt Nam, người dân cần biết",
      "source": "CafeF - Vĩ mô",
-     "time": "2026-12-30T00:01+07:00",
-     "url": "https://cafef.vn/viet-nam-ghi-nhan-mot-chi-tieu-kinh-te-lap-ky-luc-chua-tung-co-trong-lich-su-lan-dau-vuot-moc-3-trieu-ty-dong-188261229224141528.chn",
-     "ctx": "Bộ Tài chính cho biết thu ngân sách năm 2026 ước đạt 3.134 nghìn tỷ đồng, lần đầu vượt mốc 3 triệu tỷ, cùng GDP quý III tăng 9,95%. Nền tảng vĩ mô tích cực có thể hỗ trợ chung cho thị trường chứng khoán.",
+     "time": "2026-12-31T07:13+07:00",
+     "url": "https://cafef.vn/tu-1-1-2027-thay-doi-quan-trong-ve-thue-vat-tai-viet-nam-nguoi-dan-can-biet-188261231071350258.chn",
+     "ctx": "Từ 1/1/2027, chính sách giảm 2% VAT hết hiệu lực, đưa thuế suất nhiều hàng hóa dịch vụ từ 8% về lại 10%. Thay đổi này có thể ảnh hưởng sức mua và biên lợi nhuận của MWG, FRT, PNJ.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "a77fa9c6698c",
+     "id": "d31ae61f3cc3",
      "stars": 4,
      "section": "vn_vi_mo",
-     "title": "Từ 1/1/2027, nhiều hàng hóa, dịch vụ trở lại thuế VAT 10%",
+     "title": "Ngoài xuất khẩu, Việt Nam ghi nhận thêm một chỉ tiêu kinh tế lập kỷ lục chưa từng có trong lịch sử, lần đầu vượt mốc 3 triệu tỷ đồng",
      "source": "CafeF - Vĩ mô",
-     "time": "2026-12-27T18:00+07:00",
-     "url": "https://cafef.vn/tu-ngay-01-01-2027-thue-vat-tro-lai-muc-10-188261227153624171.chn",
-     "ctx": "Từ 1/1/2027, chính sách giảm 2% thuế VAT hết hiệu lực, nhiều hàng hóa dịch vụ trở lại mức thuế 10%. Việc tăng thuế trở lại có thể tác động tới sức mua, ảnh hưởng đến các doanh nghiệp bán lẻ như MWG, FRT, PNJ.",
+     "time": "2026-12-30T15:53+07:00",
+     "url": "https://cafef.vn/ngoai-xuat-khau-viet-nam-ghi-nhan-them-mot-chi-tieu-kinh-te-lap-ky-luc-chua-tung-co-trong-lich-su-lan-dau-vuot-moc-3-trieu-ty-dong-188261229224141528.chn",
+     "ctx": "Thu ngân sách nhà nước năm 2026 ước đạt 3.134 nghìn tỷ đồng, lần đầu vượt mốc 3 triệu tỷ và tăng 18,3% cùng kỳ. Nền tảng vĩ mô tích cực có thể hỗ trợ nhóm ngân hàng như TCB, MBB.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "020fd9cf960b",
+     "id": "76f188fea73b",
      "stars": 4,
      "section": "vn_vi_mo",
-     "title": "VCB, BID giảm hơn 40% từ đỉnh: Đã xuất hiện làn sóng call margin và bán giải chấp cổ phiếu ngân hàng?",
-     "source": "TradingView",
-     "time": "2026-12-24T20:41+07:00",
-     "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE05WDJ5LXQ4czMtRHpIUElyakNaSWlzX1BFczlTZWc2LV9oblE0TDdhOGdxYU5fYWpJb21wRWxfb3RiRmNHb01ERjBRVzFPblQtZHF0bHQ1SFV3VjlGZmFZZzVwQjk5RlVPVE1MVm80TQ?oc=5",
-     "ctx": "VN-Index giảm 34,48 điểm xuống 1.571,11 điểm trước Giáng sinh khi nhóm ngân hàng và chứng khoán lao dốc, với TCX giảm 6,6%, MBB giảm 2,27%, TCB mất hơn 2%. Áp lực bán giải chấp có thể tiếp tục ảnh hưởng tới TCB, MBB, TCX.",
+     "title": "TPHCM phá kỷ lục tăng trưởng, lần đầu thu ngân sách vượt 1 triệu tỷ đồng",
+     "source": "Vietstock - Vĩ mô",
+     "time": "2026-12-30T14:41+07:00",
+     "url": "http://vietstock.vn/2026/12/tphcm-pha-ky-luc-tang-truong-lan-dau-thu-ngan-sach-vuot-1-trieu-ty-dong-761-1529376.htm",
+     "ctx": "Năm 2026, GRDP TPHCM ước tăng 10,12% và thu ngân sách lần đầu vượt 1 triệu tỷ đồng, mục tiêu 2027 tăng trên 10,4%. Đà tăng trưởng kinh tế mạnh có thể hỗ trợ chung cho danh mục.",
      "tickers": [],
-     "n_sources": 1
+     "n_sources": 2
     },
     {
-     "id": "c7f967b828ac",
+     "id": "cc5f12a837c5",
      "stars": 4,
      "section": "vn_vi_mo",
-     "title": "Bất động sản, chứng khoán, dầu khí... bị bán tháo, hàng loạt mã rơi sàn",
-     "source": "TradingView",
-     "time": "2026-12-24T14:17+07:00",
-     "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1OY1VDcUlOaDR5dFV4Tmg3dl9BU01zT0FHTGRsUXRRb1ltVHBYOW9wWmZhSG5ESVFZcUhhUkdPS184dEF4Y1hVVzRCNFg2VkZJT3pjNEljc0FBdnF5WU9yMVUwNkw0WnBMNW9hemJn?oc=5",
-     "ctx": "Nhóm cổ phiếu bất động sản, chứng khoán và dầu khí bị bán tháo khiến hàng loạt mã rơi sàn. Diễn biến tiêu cực trên diện rộng có thể gây áp lực ngắn hạn lên TCX.",
+     "title": "Giải ngân vốn đầu tư công đạt 93,9% kế hoạch Thủ tướng Chính phủ giao",
+     "source": "CafeF - Vĩ mô",
+     "time": "2026-12-30T10:00+07:00",
+     "url": "https://cafef.vn/giai-ngan-von-dau-tu-cong-dat-939-ke-hoach-thu-tuong-chinh-phu-giao-188261230083138839.chn",
+     "ctx": "Tính đến 24/12/2026, giải ngân vốn đầu tư công đạt 905.078,4 tỷ đồng, tương đương 93,9% kế hoạch Thủ tướng giao. Tiến độ giải ngân cao có thể tạo động lực tích cực cho nhu cầu vật liệu của HPG.",
      "tickers": [],
      "n_sources": 1
     }
@@ -234,38 +232,38 @@
    "title": "Vĩ mô Mỹ",
    "items": [
     {
-     "id": "4f09d2e93f26",
+     "id": "16cc636c53c1",
      "stars": 4,
      "section": "us_macro",
-     "title": "Treasuries Fall as Attack on Cuba Fuels Fiscal, Inflation Fears",
+     "title": "The US Benchmark Yield Is Set to End the Year at 25-Year Peak",
+     "source": "Bloomberg.com",
+     "time": "2026-12-31T07:23+07:00",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNMll0QzRTRlA5VWt6ZWJ4VDBxNU55d2YyTVZhYlg0dmpsYVg0MWI1Ti1fX1J6ZXNFZ3VEWXRqMFVWcHBwZUp4dTdGMU1ESDYySk85bVRXckZsczE2VHJOTFVDZ2JpVWtxWGtland3TC14ME94Yi1jV0NqSjlXOHI5N0RtT2RNRlprSFlncHJJWkZyMElyOUFIOXVfbGNPUEVUaVR1RTFrODhzRE5lc2JnaWxR?oc=5",
+     "ctx": "Lợi suất trái phiếu chuẩn của Mỹ dự kiến khép lại năm ở mức đỉnh 25 năm. Môi trường lợi suất cao có thể gây sức ép lên định giá cổ phiếu và chi phí vốn toàn cầu.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "4e24095e29a4",
+     "stars": 4,
+     "section": "us_macro",
+     "title": "Three Fed Rate Hikes More Likely Than Two in 2027, Rosengren Says",
      "source": "Bloomberg",
-     "time": "2026-12-30T02:10+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQY0pBbkhqWC1rSmhUUDVyaDhjdlpuWjVnQkJ6TXZlVHZFYU1qN0o3MTEyb2RwemJnWjhaNlVCc3NsX2lrcFZuUTFna0xQZXFUOHRhNFdWR1M3ZFYxZVRWNEExd0pHMGx5S1hJWDRvalJOODZ1clB0WndMTm5JS2V3aXoyalhHeGJsaEJJWmd4MGJXc2NDRHpMZDdvYURCdmhuNURoeUg2MTJ0dnNRLV9QbjM0TQ?oc=5",
-     "ctx": "Lợi suất trái phiếu kho bạc Mỹ tăng khi trái phiếu giảm giá do cuộc tấn công vào Cuba làm dấy lên lo ngại về tài khóa và lạm phát. Điều này có thể gây áp lực lên dòng vốn toàn cầu.",
+     "time": "2026-12-30T07:00+07:00",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOaXpzOXVPei1xVkhDemZyRzJHTDVONjZJRHowcld2VVA0a1QyYXE5YWVwNWhCRUtQV01ZYmZqUDluQnN0OHl4TFdxdzhJdlRYX2FpT3UxX1V4Sm1NQzdtU2toU3ZLNEY4WjZkcFZMa2FEczVDZjlfeDFWMFM0Z3VDRFFybkRDM1Y2OUZGZkd3T1QwNk0yS1NIVzVXbjcyUFFOOENPR2pHd1FtXzVnemc?oc=5",
+     "ctx": "Ông Rosengren nhận định Fed có nhiều khả năng tăng lãi suất 3 lần thay vì 2 lần trong năm 2027. Kỳ vọng thắt chặt tiền tệ có thể tiếp tục gây áp lực lên thị trường chứng khoán.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "f9a8d9a22b15",
-     "stars": 3,
+     "id": "14a26e274c1d",
+     "stars": 4,
      "section": "us_macro",
-     "title": "Trái phiếu toàn cầu bị bán tháo trước khi công bố biên bản FOMC. Tại sao Bitcoin không giảm theo?",
-     "source": "BeInCrypto",
-     "time": "2026-12-29T23:12+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5ZV3JaczBUSWZsN2J3R0VOSGo2Q0NTVlBQVnpCejJvY3RZb2t0US1UVHFHazJTOU1lUGllZFJHQzNPSHBYYXU4WUZ2UmswY3IzMU0tUkJWRVpobXRXdGEweGotMlNPazVmbW5UUTVDUXJQQTRsQTd6V2tR?oc=5",
-     "ctx": "Trái phiếu toàn cầu bị bán tháo trước thềm công bố biên bản cuộc họp FOMC, trong khi Bitcoin không giảm theo. Diễn biến này cho thấy tâm lý thận trọng của giới đầu tư trước định hướng lãi suất của Fed.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "0817ffbef18f",
-     "stars": 3,
-     "section": "us_macro",
-     "title": "Tổng thống Trump lại chỉ trích Fed, kêu gọi cắt giảm lãi suất",
-     "source": "VnEconomy - Chứng khoán",
-     "time": "2026-12-28T14:29+07:00",
-     "url": "https://vneconomy.vn/tong-thong-trump-lai-chi-trich-fed-keu-goi-cat-giam-lai-suat.htm",
-     "ctx": "Tối 27/12, Tổng thống Trump tiếp tục chỉ trích Fed và kêu gọi cắt giảm lãi suất, cho rằng Mỹ nên có mức lãi suất thấp nhất thế giới. Phát ngôn này có thể làm gia tăng biến động trên thị trường tài chính.",
+     "title": "US goods trade deficit hits record on AI-led imports surge",
+     "source": "Nikkei Asia",
+     "time": "2026-12-28T22:43+07:00",
+     "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQeGZPa1BuVVpXazRUbDdtNUR5RGRvUVJ4NHlaSWkyQjNuRllKOTNZMkI3UEdFVmo1WTlGbWtaUUluRVFRME56bVhhMXF5Q3YwTEVGdTVxSjFuQ2xJdGFFX2hPSmRQZWMtYVQ0NlVZajV6VnI2dDRHSnJOV0ttNkhrYnBBbERTNDVQTVlta290bmhvbHRX?oc=5",
+     "ctx": "Thâm hụt thương mại hàng hóa của Mỹ đạt mức kỷ lục do làn sóng nhập khẩu phục vụ trí tuệ nhân tạo (AI). Xu hướng này phản ánh nhu cầu hạ tầng AI toàn cầu đang ở mức cao.",
      "tickers": [],
      "n_sources": 1
     }
@@ -276,6 +274,30 @@
    "title": "Toàn cầu",
    "items": [
     {
+     "id": "04992d30ad92",
+     "stars": 4,
+     "section": "toan_cau",
+     "title": "China Set to Start With Measured Retaliation Over US Chip Curbs",
+     "source": "Bloomberg.com",
+     "time": "2026-12-31T06:38+07:00",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNeWVVdElkV1JNRU4tdnVzWGtFaTFQanAtV1JFX3Nnd0VYU0NDeG03elk3OHp3azZqcTlkQll6NXRDVG90XzlROE5IRThFNmk2UEVnZ05lcDNZZGRsZ1dhVkViMWg2OEp0ajhjN25KSVhLLWprZWszaE1zdE1LY0M4RzB3UmhLV09RQmlwcExzTDN0RDFNQzA5RmlTUFFWdXo3YmpTeVd2WnhxVERFeEdMSVJSUUI?oc=5",
+     "ctx": "Bloomberg đưa tin Trung Quốc chuẩn bị đáp trả có chừng mực trước các lệnh hạn chế chip từ Mỹ. Căng thẳng công nghệ Mỹ - Trung có thể ảnh hưởng chuỗi cung ứng công nghệ toàn cầu.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
+     "id": "70dc00d68318",
+     "stars": 4,
+     "section": "toan_cau",
+     "title": "China's GDP growth to decelerate to 4.4% in 2027, economists say",
+     "source": "Nikkei Asia",
+     "time": "2026-12-30T13:01+07:00",
+     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOMXZ4TG9hWHQxSGY3MmVfb2hDcU9Hb0dYWmRIOEM3dGFzMFhSdmtGNU1IcGdLUjFQdmtGbUNBTlNSeWVyZ3Y4QWlOcG9yS0JJbDdzRlRObkZnODBwV2RnX0FWNjZ0RUo2cXFYOEtNcE1EenpBb1pMelBTRFFZX1FKa0JaSXNCejVrbm1vdTUxMHpUcVZNRFBuLVhB?oc=5",
+     "ctx": "Các nhà kinh tế dự báo tăng trưởng GDP của Trung Quốc sẽ chậm lại còn 4,4% trong năm 2027. Triển vọng kinh tế Trung Quốc suy yếu có thể tác động tới nhu cầu thép khu vực của HPG.",
+     "tickers": [],
+     "n_sources": 1
+    },
+    {
      "id": "b01d9c45144a",
      "stars": 4,
      "section": "toan_cau",
@@ -283,33 +305,9 @@
      "source": "Reuters",
      "time": "2026-12-30T06:40+07:00",
      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQVUdSSkk2elVkYTRmY29uYjdSQ3ZON0FWdWJ0RFhWRmNpZ0RhODRyVmpla1U0TWNNLWt0R1FpNVBEdml5aWwwcmczTzVySm9oT0V4bXNOQi1qOFR2bXJrR21udnBEY3hMNTJ2YlpIbGY4SGV4LWNwcUZOUmkwVTNiUXVxME5JbTRydjhQQ1prWDNaRmNhNFc3RHMybUlwaVV3Skk5dngwM1RCcHIzZU40dnUzSVhQUlhyNkZ0bWw5N2Y5UQ?oc=5",
-     "ctx": "Lực lượng Houthi tại Yemen tuyên bố đã tấn công các cơ sở năng lượng trên khắp Saudi Arabia. Căng thẳng tại Trung Đông có thể đẩy giá dầu tăng và gây áp lực lạm phát toàn cầu.",
+     "ctx": "Lực lượng Houthi tại Yemen tuyên bố đã tấn công các cơ sở năng lượng trên khắp Saudi Arabia. Căng thẳng leo thang tại Trung Đông có thể đẩy giá dầu thế giới tăng mạnh.",
      "tickers": [],
      "n_sources": 1
-    },
-    {
-     "id": "5f6b6d75c929",
-     "stars": 4,
-     "section": "toan_cau",
-     "title": "US removes CXMT from Pentagon's list of Chinese military companies, notice shows",
-     "source": "Reuters",
-     "time": "2026-12-29T16:16+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOUXFnSzlNNDFHM3p1WWEzd28tNlFRQndXX1ItT0YyRHlvTWk2dzhFWTRLN0RnaGRESk9QX0NQbUxwUU0xem83VE52R2JXQkNieWpiQk1CdEVjY0VibVhtbl9pMURVS1NaYXYzT2tESlNnQm92dDJuSGEyUFI2aWFpSmx4b1NqRkVDMHhTMUk0S3lDTkZYRnMyV1F2ajZpUkVfT2hQazVnMFZrd2E3aHZxVjBlSnJmbUF2?oc=5",
-     "ctx": "Mỹ đã đưa công ty chip Trung Quốc CXMT ra khỏi danh sách các công ty quân sự của Lầu Năm Góc. Động thái này có thể giúp giảm bớt phần nào căng thẳng trong chuỗi cung ứng bán dẫn toàn cầu.",
-     "tickers": [],
-     "n_sources": 2
-    },
-    {
-     "id": "b3faf1397d67",
-     "stars": 3,
-     "section": "toan_cau",
-     "title": "China's industrial profit growth slows to 3-month low in November",
-     "source": "Nikkei Asia",
-     "time": "2026-12-27T10:30+07:00",
-     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNelBldFNjT3lqM25FSjgtV0RXNi1yMmVKeTMxWEdyLTZpbDNXN28xYnJMWDZrY2RrNlQ2dlpjcUpKekZnd0U5TDFYM1RqcF9TRXJLdF82NFpfMFdheWdHV3dmbnNhRFBnM1pOODBWUnNGS2lZWmlKN095b090SFk1M1h6RlU5QWJ3cTBrUzN2bVVFWG1yMURZcFpkNVZ0QQ?oc=5",
-     "ctx": "Tăng trưởng lợi nhuận công nghiệp của Trung Quốc trong tháng 11 chậm lại xuống mức thấp nhất trong 3 tháng. Điều này phản ánh nhu cầu yếu và có thể ảnh hưởng tới giá hàng hóa cơ bản như thép của HPG.",
-     "tickers": [],
-     "n_sources": 2
     }
    ]
   },
@@ -318,26 +316,26 @@
    "title": "Hàng hóa (vàng/dầu)",
    "items": [
     {
-     "id": "7248b072a88c",
+     "id": "e1961ea5acdb",
      "stars": 4,
      "section": "hang_hoa",
-     "title": "Two tankers struck by projectiles near Oman while transiting Hormuz, UKMTO says",
-     "source": "Reuters",
-     "time": "2026-12-29T04:51+07:00",
-     "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNTU45RTZ6ZDlZNnNxX0RiWWxDbUpBSktnT0RsX2hXRWdIcDRyY3hBdXFMR0stdTYzcFJPVHFTTzhaT295SU5teUVlTkJfcUhUX3VIaWNteUFxQWoyQmhzT0V3WFdTZ1gtSExYOVYzY2p1MVU2czJ6aGVSLXl3enNLc3VkdWtvQlE1S01jeGtHWk9LTUZyX0FaRWpwMVRJcDBMSWNIbkJDTTEyVkg5NldEbGd1cWUyb1hNX2FTWjZyYXJ2QXRyRVB5cEx6MVY?oc=5",
-     "ctx": "Hai tàu chở dầu bị trúng đạn gần Oman khi đang đi qua eo biển Hormuz. Sự cố an ninh hàng hải này có thể làm gián đoạn nguồn cung năng lượng và đẩy chi phí vận tải tăng cao.",
+     "title": "Houthis Claim Attacks on Saudi Energy Facilities as Tanker Is Hit",
+     "source": "OilPrice.com",
+     "time": "2026-12-30T17:45+07:00",
+     "url": "https://oilprice.com/Latest-Energy-News/World-News/Houthis-Claim-Attacks-on-Saudi-Energy-Facilities-as-Tanker-Is-Hit.html",
+     "ctx": "Houthi nhận trách nhiệm tấn công kho năng lượng tại Jazan, Najran và trạm bơm dầu của Saudi Aramco gần Yanbu. Nguy cơ gián đoạn nguồn cung năng lượng có thể làm gia tăng rủi ro lạm phát.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "38f64de8fad9",
+     "id": "7e9c38d0f931",
      "stars": 3,
      "section": "hang_hoa",
-     "title": "Gold faces worst year since 2013, Bitcoin braces for back-to-back annual losses",
-     "source": "Cointelegraph",
-     "time": "2026-12-29T02:17+07:00",
-     "url": "https://cointelegraph.com/news/gold-worst-year-since-2013-bitcoin-braces-back-to-back-annual-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Giá vàng giảm xuống dưới 3.600 USD/ounce, hướng tới năm tồi tệ nhất từ 2013 khi mất khoảng 17%, còn Bitcoin giảm hơn 43% do Fed tăng lãi suất. Lãi suất cao tiếp tục gây áp lực lên các tài sản không sinh lời.",
+     "title": "Gold heads for biggest annual drop since 2013 on hawkish Fed outlook",
+     "source": "Reuters",
+     "time": "2026-12-31T07:36+07:00",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNaEI0Tk9iTHJVeGZyYlF6UUVmMkMyTWV0cWxDM1BGOHNiajQ2ZDVCbkdCenBya3dJME54Wkx1T2VkQzQzSk43UEJGbEY5XzFaLXlNWEwxNHloOC0tNDFrTDRrY1pZMkF0T1FEb19tSk13S201TTh1T1VlcmdUYzloYnNqUGxwMGZvOWtzVmdzLVFmUy1SWlBuT3FWOWJxLUFhaEJDcFpFSHJFTzNsVnc?oc=5",
+     "ctx": "Giá vàng hướng tới mức giảm hàng năm mạnh nhất kể từ năm 2013 do triển vọng chính sách diều hâu của Fed. Diễn biến này có thể ảnh hưởng tâm lý đối với cổ phiếu kinh doanh vàng như PNJ.",
      "tickers": [],
      "n_sources": 1
     },
@@ -349,7 +347,7 @@
      "source": "VnExpress - Kinh doanh",
      "time": "2026-12-28T23:30+07:00",
      "url": "https://vnexpress.net/gia-vang-the-gioi-lao-doc-sau-tin-my-tap-kich-cuba-5161237.html",
-     "ctx": "Chốt phiên 28/12, giá vàng giao ngay giảm gần 43 USD xuống 3.592 USD/ounce sau tin Mỹ tập kích Cuba do dòng tiền trú ẩn vào USD. Đà giảm của giá vàng thế giới có thể tác động tới tâm lý cổ phiếu PNJ.",
+     "ctx": "Giá vàng giao ngay ngày 28/12 giảm gần 43 USD xuống 3.592 USD/ounce khi đồng USD mạnh lên sau tin Mỹ tập kích Cuba. Xu hướng vàng điều chỉnh có thể tác động tới hoạt động của PNJ.",
      "tickers": [],
      "n_sources": 1
     }
@@ -360,38 +358,38 @@
    "title": "Crypto",
    "items": [
     {
-     "id": "1a93c58d313a",
+     "id": "df8f57fc0423",
      "stars": 4,
      "section": "crypto",
-     "title": "Vietnam grants first crypto exchange license to SCEX",
+     "title": "South Korea blocks Naver's $11 billion takeover of crypto exchange operator",
+     "source": "Reuters",
+     "time": "2026-12-31T01:56+07:00",
+     "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQNVV0Y3EzWGhkMVZIRGxIVnNVTU5OU1BDTFFvUy1WRlZXTzB4MVYzUHgxWEhLMXI2ZGtIWkpSb1NQb3k1RllKTVotNGI1UmVfbGRWRGtIT3JzSm54MnhON2tkLUNpV1VLVkNhazhaYmctRHI4ay1xTEQteVJtYXFjRzFXWjR2dV9jM3lFMEplNGRPbTcybVpOZ1RCZV9UWHptWDBrT3FCTGdfUkJaS2VVRFZwV01yTnkzb2N4UGNZTko?oc=5",
+     "ctx": "Hàn Quốc chặn thương vụ Naver thâu tóm đơn vị vận hành sàn giao dịch tiền số trị giá 11 tỷ USD. Động thái này cho thấy cơ quan quản lý đang siết chặt hoạt động mua bán sàn crypto.",
+     "tickers": [],
+     "n_sources": 2
+    },
+    {
+     "id": "07f18e62cb1d",
+     "stars": 4,
+     "section": "crypto",
+     "title": "Bittensor stops producing blocks amid suspected crypto exploit",
      "source": "Cointelegraph",
-     "time": "2026-12-28T20:48+07:00",
-     "url": "https://cointelegraph.com/news/vietnam-first-crypto-exchange-license-scex?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-     "ctx": "Bộ Tài chính cấp phép sàn tài sản mã hóa đầu tiên cho SCEX với vốn điều lệ 10.000 tỷ đồng. Nhà đầu tư trong nước có 6 tháng trước khi đối mặt chế tài nếu giao dịch trên các sàn chưa được cấp phép.",
+     "time": "2026-12-30T17:01+07:00",
+     "url": "https://cointelegraph.com/news/bittensor-halts-block-production-suspected-12m-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+     "ctx": "Mạng lưới AI phi tập trung Bittensor ngừng tạo khối sau vụ nghi bị tấn công lấy đi khoảng 39 triệu USD token TAO, khiến WTAO lao dốc 77%. Vụ việc nhấn mạnh rủi ro bảo mật trên thị trường crypto.",
      "tickers": [],
      "n_sources": 1
     },
     {
-     "id": "5529f8add1df",
+     "id": "7b0614c35846",
      "stars": 4,
      "section": "crypto",
-     "title": "Bitcoin mất mốc 50.000 USD, giao dịch 1,66 tỷ USD từ ví Mt. Gox gây chú ý",
-     "source": "Tin nhanh chứng khoán",
-     "time": "2026-12-28T20:37+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOSjQxNGhQbTlJY2RWSklBSUhsS2N4aUE4Vi04RkFqdXVYX05jZFIxNTlpMTJqcWxpNERybmRmTEZPWDRrOUZHa2ZHeWh1NUktVTJIYjFDdnJnYlZOSG5SOWR5emNPVFRlX2tpNHlkOEd3RGNMcC1lZU1CZHFpMGpQc2hPQ0lRV2s1Rk9iX2kwTjE0ZHFOd3ZDR2U2S2dwcFJHa0Y5TkZYMG9HZFNNdDRKV1BYTUJDZ3RUVGZr0gG3AUFVX3lxTE84bTUyVW1LWEQ5c2dCNS1tZHV6VDdwMG5vUXl1OElDdHJZNld1YTVra2c5TlZFckRPdHNOcnNXckh4cllTemEtNnNLT0VtbmdPeHhuLVpzRURQS2t3aE5kUDZHUDEyVkFkUzRLdWpTRENuY0RMQWRmYmhFSkZuY0Y5c2FnVllJVmtuQS1ITE1lOEU2ZVp2Ylpqc3p5aW9hcTFHNnVqSG5jOEFFX0JkOTg3dWVMbnJkVQ?oc=5",
-     "ctx": "Bitcoin mất mốc 50.000 USD, giảm khoảng 45% từ đầu năm khi các quỹ ETF bị rút ròng hơn 7 tỷ USD và ví Mt. Gox dịch chuyển 1,66 tỷ USD. Tâm lý thị trường tiền mã hóa đang ở mức sợ hãi cực độ.",
-     "tickers": [],
-     "n_sources": 1
-    },
-    {
-     "id": "4dd00ba06486",
-     "stars": 4,
-     "section": "crypto",
-     "title": "Sau Binance, đến lượt sàn tiền mã hóa Coinbase bị tấn công",
-     "source": "Tin tức 24h",
-     "time": "2026-12-27T12:00+07:00",
-     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPZE9lQXVMTW5nZU9qYlhVcU1iUDdUeDZCb2VTeGxLdmxYN1RNdk1WNkNOdS1jb2VYMXlZRGo5Y2ZERDJMaWZJQU9uUnF0b09lS0Z3c1liRmJaOXNPZHZYSUVKRURPMHJTU3pKVFdyT20tbndwT0JWN0hWRDFZSWY3X2k1QzBUdGUwVXgwSDItUF91R3I0RGJrWlFselI4Q1hJam9oZXJUMzFJOGMxUktCcUpTT1Z0QWRY?oc=5",
-     "ctx": "Ngày 25/12, Coinbase xác nhận bị tấn công phần mềm với thiệt hại ước tính 85,6 triệu USD, tương đương 1% dự trữ tiền mặt. Sự cố này làm gia tăng lo ngại về rủi ro bảo mật trên các sàn tiền mã hóa.",
+     "title": "Coinbase confirms $87.5M loss from Christmas Day exploit",
+     "source": "Cointelegraph",
+     "time": "2026-12-30T10:58+07:00",
+     "url": "https://cointelegraph.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+     "ctx": "Coinbase xác nhận thiệt hại khoảng 87,5 triệu USD từ vụ tấn công lợi dụng lỗi xác minh tiền gửi Solana dịp Giáng sinh. Sự cố này làm dấy lên lo ngại về an ninh hạ tầng sàn giao dịch số.",
      "tickers": [],
      "n_sources": 1
     }
@@ -399,14 +397,14 @@
   }
  ],
  "stats": {
-  "candidates": 1056,
+  "candidates": 1097,
   "models_used_for_ratings": {
-   "gemini-helium": 544,
-   "gemini-4-hydrogen": 512
+   "gemini-helium": 814,
+   "gemini-4-hydrogen": 283
   },
-  "enrich_model": "gemini-4-hydrogen",
+  "enrich_model": "gemini-helium",
   "regex_rated": 0,
   "ai": true,
-  "full_text": "15/28"
+  "full_text": "16/28"
  }
 }
