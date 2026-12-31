@@ -1,11 +1,14 @@
 {
  "PNJ": {
-  "np_ty": 672,
-  "rev_ty": 41204,
-  "basis": "estimate",
-  "note": "9T/2026 chỉ đạt LNST 471,7 tỷ do lỗ liên tiếp Q2 và Q3; Q4 ước thu hẹp khó khăn và có lãi nhẹ khoảng 200 tỷ.",
-  "compare": "Kế hoạch năm (3.409 tỷ LNST) không còn sát thực tế sau hai quý lỗ liên tiếp. Cần ưu tiên ước lượng AI và theo dõi sát đà hồi phục trong Q4.",
-  "sources": [],
+  "np_ty": -6271.0,
+  "rev_ty": 38683.0,
+  "basis": "news",
+  "note": "ĐHĐCĐ bất thường của PNJ đã thông qua kế hoạch điều chỉnh năm 2026 lỗ 6.271 tỷ đồng do trích lập dự phòng lớn liên quan đến cam kết thu đổi kim cương. Pinetree dự báo doanh thu 38.683 tỷ và lỗ 6.271 tỷ; Vietcap dự báo lỗ 6.272 tỷ đồng.",
+  "compare": "Nên tin theo kế hoạch điều chỉnh của công ty và dự báo CTCK (Vietcap, Pinetree) thay vì đà 9 tháng, vì khoản trích lập dự phòng 6.250 tỷ đồng cho cam kết thu đổi trong tương lai dự kiến ghi nhận tập trung vào quý 4/2026.",
+  "sources": [
+   "https://cafef.vn/vietcap-ha-68-gia-muc-tieu-pnj-du-bao-co-lai-tro-lai-vao-nam-2027-188261126104600253.chn",
+   "https://cafef.vn/ctck-dua-ra-du-bao-bat-ngo-ve-pnj-188261215222728703.chn"
+  ],
   "events": {
    "69716d6b24a1c5199e8f291e": {
     "price": 0,
@@ -18,55 +21,59 @@
     "basis": "estimate"
    },
    "6abda762c5919c63307d573c": {
-    "price": 20000,
+    "price": 12000,
     "in_year": false,
     "basis": "estimate"
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "DL1": {
-  "np_ty": 100,
-  "rev_ty": 1250,
+  "np_ty": 99.6,
+  "rev_ty": 1246.2,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 69,6 tỷ và doanh thu 896,2 tỷ nhờ Q3 tăng mạnh; Q4 ước duy trì tích cực nhưng thấp hơn Q3.",
-  "compare": "Kế hoạch năm (160 tỷ LNST) khó đạt khi 9T mới hoàn thành khoảng 43%. Ước lượng AI bám theo đà phục hồi của Q3/2026 thay vì kỳ vọng quá lạc quan từ kế hoạch.",
+  "note": "Loại trùng quý trong dữ liệu, 9T2026 DL1 đạt doanh thu 896,2 tỷ và LNST cổ đông mẹ 69,6 tỷ đồng. Quý 3 tăng trưởng mạnh (lãi 56,7 tỷ), ước quý 4 đóng góp khoảng 350 tỷ doanh thu và 30 tỷ LNST.",
+  "compare": "Nên theo đà quý kết hợp thận trọng vì kết quả kinh doanh biến động mạnh (quý 2 lỗ nhưng quý 3 lãi cao). Kế hoạch năm 160 tỷ LNST toàn công ty khá thách thức so với mức 104,8 tỷ đạt được sau 9 tháng.",
   "sources": [],
   "events": {},
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "FOX": {
-  "np_ty": 3934,
-  "rev_ty": 22790,
+  "np_ty": 3913.8,
+  "rev_ty": 22790.6,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 2.883,8 tỷ và doanh thu 16.690,6 tỷ, tăng trưởng đều qua các quý; Q4 ước đạt khoảng 1.050 tỷ LNST.",
-  "compare": "Đà tăng trưởng quý rất ổn định và đồng pha với kế hoạch năm (4.080 tỷ LNST). Ước lượng AI có độ tin cậy cao vì biên lợi nhuận ít biến động.",
-  "sources": [],
+  "note": "Loại trùng quý, 9T2026 FOX đạt doanh thu 16.690,6 tỷ và LNST cổ đông mẹ 2.883,8 tỷ đồng, tăng trưởng đều qua từng quý. Ước quý 4 đạt 6.100 tỷ doanh thu và 1.030 tỷ LNST cổ đông mẹ.",
+  "compare": "Nên tin theo đà quý vì mảng viễn thông ổn định và tăng trưởng liên tục từ quý 1 đến quý 3. Kết quả cả năm dự kiến vượt nhẹ kế hoạch doanh thu và tiệm cận sát kế hoạch lợi nhuận.",
+  "sources": [
+   "https://cafef.vn/lich-chot-quyen-co-tuc-tuan-7-11-12-co-tuc-tien-mat-cao-nhat-30-mot-ong-lon-chi-gan-1500-ty-dong-188261205124948252.chn"
+  ],
   "events": {
    "6a503b303711162a7e7841dd": {
     "price": 0,
     "in_year": true,
-    "basis": "estimate"
+    "basis": "news"
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "FPT": {
-  "np_ty": 10628,
-  "rev_ty": 55023,
+  "np_ty": 10779.0,
+  "rev_ty": 54800.0,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 7.778,1 tỷ và doanh thu 40.022,7 tỷ; Q4 ước đạt khoảng 2.850 tỷ LNST và 15.000 tỷ doanh thu.",
-  "compare": "Lợi nhuận bám sát đà quý và có thể vượt kế hoạch năm (9.303,2 tỷ LNST). Doanh thu cần bám theo nền thực tế năm 2026 thay vì so với năm 2025.",
-  "sources": [],
+  "note": "11T2026 FPT đạt doanh thu 49.911 tỷ (+12%) và LNTT 11.019 tỷ (+16%, >94% kế hoạch năm). Kết hợp dự báo lợi nhuận 2027 của Mirae Asset (12.331 tỷ, +14,4%), suy ra LNST cổ đông mẹ 2026 khoảng 10.779 tỷ đồng.",
+  "compare": "Nên tin vào số liệu lũy kế 11 tháng và dự phóng của CTCK hơn là chỉ ngoại suy từ 9 tháng, vì tốc độ tăng trưởng ổn định và đã hoàn thành >94% kế hoạch LNTT sau 11 tháng. Doanh thu có thể hụt nhẹ so với kế hoạch năm 58.580 tỷ.",
+  "sources": [
+   "https://fili.vn/2026/12/khoi-ngoai-mua-rong-fpt-tuan-thu-tu-lien-tiep-mirae-asset-du-bao-loi-nhuan-2027-tang-144-768-1526119.htm"
+  ],
   "events": {
    "69e6c30a9a7ad2360023b0c2": {
     "price": 10000,
@@ -85,17 +92,19 @@
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "FRT": {
-  "np_ty": 1569,
-  "rev_ty": 67273,
+  "np_ty": 1549.2,
+  "rev_ty": 66773.0,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 1.069,2 tỷ và doanh thu 48.273,0 tỷ với xu hướng tăng liên tục; Q4 là mùa cao điểm bán lẻ.",
-  "compare": "Kế hoạch năm (1.240 tỷ LNST) tỏ ra thận trọng so với tốc độ thực hiện 9T. Nên tin đà quý và ước lượng AI cho thấy khả năng vượt kế hoạch rõ rệt.",
-  "sources": [],
+  "note": "Loại trùng quý, 9T2026 FRT đạt doanh thu 48.273 tỷ, LNST toàn công ty 1.384,2 tỷ (đã vượt kế hoạch năm 1.240 tỷ) và LNST cổ đông mẹ 1.069,2 tỷ đồng. Quý 4 là mùa cao điểm bán lẻ, ước doanh thu 18.500 tỷ và lãi cổ đông mẹ 480 tỷ.",
+  "compare": "Nên theo đà quý vì FRT đang tăng tốc mạnh (lãi 9T tăng >111%) và đã vượt kế hoạch LNST cả năm chỉ sau 3 quý. Kế hoạch năm đã trở nên quá thận trọng.",
+  "sources": [
+   "https://cafebiz.vn/ban-le-cuoi-nam-tang-toc-mwg-dgw-som-hoan-thanh-ke-hoach-frt-lai-tang-gap-doi-176261223144553091.chn"
+  ],
   "events": {
    "69e6c30a9a7ad2360023b0bf": {
     "price": 0,
@@ -104,30 +113,32 @@
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "HAG": {
-  "np_ty": 3132,
-  "rev_ty": 7048,
+  "np_ty": 2931.5,
+  "rev_ty": 6948.0,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 2.431,5 tỷ và doanh thu 4.948,0 tỷ nhưng Q3 suy giảm lợi nhuận; Q4 ước hồi phục nhẹ lên khoảng 700 tỷ LNST.",
-  "compare": "Kế hoạch năm (4.202 tỷ LNST) khá cao so với tiến độ 9T (58%). Ước lượng AI thận trọng hơn kế hoạch và phù hợp với biến động lợi nhuận theo quý.",
+  "note": "Loại trùng quý, 9T2026 HAG đạt doanh thu 4.948 tỷ và LNST cổ đông mẹ 2.431,5 tỷ đồng. Do lợi nhuận giảm dần từ quý 1 (1.125,6 tỷ) xuống quý 3 (405,8 tỷ), ước quý 4 đạt 2.000 tỷ doanh thu và 500 tỷ LNST cổ đông mẹ.",
+  "compare": "Nên theo đà quý thận trọng thay vì kế hoạch năm vì biên độ lợi nhuận quý 3 sụt giảm rõ rệt so với đầu năm. Kế hoạch cả năm 4.202 tỷ LNST toàn công ty khó hoàn thành khi 9 tháng mới đạt khoảng 2.674 tỷ.",
   "sources": [],
   "events": {},
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "HPG": {
-  "np_ty": 31582,
-  "rev_ty": 233274,
+  "np_ty": 32082.4,
+  "rev_ty": 234273.9,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 23.582,4 tỷ và doanh thu 170.273,9 tỷ, đã vượt kế hoạch cả năm; Q4 ước duy trì quanh 8.000 tỷ LNST.",
-  "compare": "Kế hoạch năm (22.000 tỷ LNST) đã bị bỏ xa nên không còn phù hợp để neo dự báo. Nên tin vào đà tăng trưởng thực tế của các quý 2026 và ước lượng AI.",
-  "sources": [],
+  "note": "Loại trùng quý, 9T2026 HPG đạt doanh thu 170.274 tỷ và LNST toàn công ty 23.746 tỷ (đã vượt kế hoạch năm 22.000 tỷ, theo KBSV/MBS). Với động lực Dung Quất 2 và giải ngân đầu tư công, ước quý 4 đạt 64.000 tỷ doanh thu và 8.500 tỷ LNST cổ đông mẹ.",
+  "compare": "Nên tin theo đà quý và nhận định ngành của CTCK (MBS, KBSV) vì HPG đã vượt kế hoạch lợi nhuận cả năm ngay từ quý 3. Động lực HRC từ Dung Quất 2 giúp kết quả quý 4 duy trì ở mức cao.",
+  "sources": [
+   "https://doanhnhan.baophapluat.vn/chung-khoan-mbs-ha-tang-dan-song-xay-dung-hoa-phat-hpg-duoc-du-doan-co-the-tang-gap-doi-loi-nhuan-nam-2026.html"
+  ],
   "events": {
    "69eab80f9a7ad236002b1866": {
     "price": 0,
@@ -136,46 +147,52 @@
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "MBB": {
-  "np_ty": 33284,
+  "np_ty": 32984.1,
   "rev_ty": null,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 23.784,1 tỷ; theo mùa vụ ngân hàng Q4 thường tăng tốc mạnh, ước đạt khoảng 9.500 tỷ LNST.",
-  "compare": "Đà quý rất ổn định và cộng hưởng với mùa vụ Q4 giúp dễ vượt kế hoạch năm (31.526,6 tỷ LNST). Cả kế hoạch và ước lượng AI đều đáng tin cậy, AI nhỉnh hơn nhẹ.",
-  "sources": [],
+  "note": "9T2026 MBB đạt LNST cổ đông mẹ 23.784,1 tỷ và LNST toàn công ty 24.400,1 tỷ đồng. Với nền lợi nhuận quý 4/2025 cao (8.762,6 tỷ) và tăng trưởng tốt trong 3 quý đầu năm, ước quý 4/2026 đạt khoảng 9.200 tỷ LNST cổ đông mẹ.",
+  "compare": "Nên theo đà quý kết hợp mùa vụ quý 4 của ngành ngân hàng, vì lợi nhuận của MBB rất ổn định và tăng vốn mạnh trong năm 2026 hỗ trợ dư địa tín dụng. Kế hoạch năm 31.526,6 tỷ LNST toàn công ty có khả năng được vượt qua.",
+  "sources": [
+   "https://antt.nguoiduatin.vn/mb-huy-dong-1200-ty-dong-trai-phieu-205261228223018633.htm",
+   "https://fili.vn/2026/12/bo-3-co-dong-lon-viettel-vietcombank-va-scic-chi-gan-1600-ty-gom-them-105-trieu-cp-mbb-764-1522832.htm"
+  ],
   "events": {
    "69e6c30a9a7ad2360023b0bd": {
     "price": 10000,
     "in_year": true,
-    "basis": "estimate"
+    "basis": "news"
    },
    "69e6c30a9a7ad2360023b0be": {
     "price": 0,
     "in_year": true,
-    "basis": "estimate"
+    "basis": "news"
    },
    "6708f3f80ec61045ab800ae0": {
-    "price": 22000,
+    "price": 15090,
     "in_year": true,
-    "basis": "estimate"
+    "basis": "news"
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "MWG": {
-  "np_ty": 12411,
-  "rev_ty": 201827,
+  "np_ty": 12511.2,
+  "rev_ty": 204040.0,
   "basis": "estimate",
-  "note": "9T/2026 lãi cổ đông mẹ 9.111 tỷ, LNST toàn công ty 9.634 tỷ (đã vượt kế hoạch năm 9.200 tỷ), doanh thu 147.827 tỷ; Q4 ước lãi cổ đông mẹ 3.300 tỷ.",
-  "compare": "Kế hoạch năm (LNST 9.200 tỷ) đã bị vượt ngay sau Q3 nên không còn dùng được cho quý cuối. Nên tin đà các quý và ước lượng AI.",
-  "sources": [],
+  "note": "Loại trùng quý, 9T2026 MWG đạt LNST toàn công ty 9.633,6 tỷ (đã vượt kế hoạch năm 9.200 tỷ) và LNST cổ đông mẹ 9.111,2 tỷ đồng. 11T2026 doanh thu đạt 185.040 tỷ (đã vượt kế hoạch 185.000 tỷ), ước tháng 12 đóng góp thêm 19.000 tỷ doanh thu và quý 4 lãi 3.400 tỷ.",
+  "compare": "Nên tin theo số liệu lũy kế 11 tháng và đà quý vì MWG đã hoàn thành 100% kế hoạch doanh thu sau 11 tháng và vượt kế hoạch lợi nhuận sau 9 tháng. Kế hoạch năm đã lỗi thời so với sức tăng trưởng của Điện Máy Xanh và Bách Hóa Xanh.",
+  "sources": [
+   "https://cafebiz.vn/ban-le-cuoi-nam-tang-toc-mwg-dgw-som-hoan-thanh-ke-hoach-frt-lai-tang-gap-doi-176261223144553091.chn",
+   "https://vietbao.vn/mot-so-co-phieu-can-quan-tam-3112-co-hoi-tiem-nang-voi-ctd-va-mwg-620430.html"
+  ],
   "events": {
    "69e6c30b9a7ad2360023b0c4": {
     "price": 10000,
@@ -189,41 +206,46 @@
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "TCB": {
-  "np_ty": 30164,
+  "np_ty": 30064.1,
   "rev_ty": null,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 21.964,1 tỷ và tăng đều qua từng quý; Q4 ước đạt khoảng 8.200 tỷ LNST.",
-  "compare": "Đà quý, kế hoạch năm (30.000 tỷ LNST) và ước lượng AI đều rất đồng thuận. Mức độ tin cậy dự báo cao nhờ xu hướng lợi nhuận ổn định.",
-  "sources": [],
+  "note": "9T2026 TCB đạt LNST cổ đông mẹ 21.964,1 tỷ và LNST toàn công ty 23.014,2 tỷ đồng, tăng đều từ quý 1 (6.671 tỷ) lên quý 3 (7.943 tỷ). Ước quý 4 đạt 8.100 tỷ LNST cổ đông mẹ, đưa cả năm lên hơn 30.064 tỷ đồng.",
+  "compare": "Nên theo đà quý vì lợi nhuận của TCB tăng trưởng rất đều và mạnh qua từng quý năm 2026. Kế hoạch LNST toàn công ty 30.000 tỷ nhiều khả năng sẽ được vượt qua.",
+  "sources": [
+   "https://24hmoney.vn/news/tcb-phat-hanh-29-645-626-co-phieu-esop-dat-98-89-ke-hoach-24hmoney-ir-c86a2874703.html",
+   "https://antt.nguoiduatin.vn/them-2-lo-trai-phieu-chay-ve-techcombank-205261229080611634.htm"
+  ],
   "events": {
    "6aa49b5403bfaa031b0c563c": {
     "price": 0,
     "in_year": true,
-    "basis": "estimate"
+    "basis": "news"
    },
    "6aa49b5303bfaa031b0c563b": {
     "price": 10000,
-    "in_year": false,
-    "basis": "estimate"
+    "in_year": true,
+    "basis": "news"
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "TCX": {
-  "np_ty": 6287,
-  "rev_ty": 13662,
+  "np_ty": 6037.4,
+  "rev_ty": 13262.0,
   "basis": "estimate",
-  "note": "9T/2026 đạt LNST 4.587,4 tỷ và doanh thu 10.062,0 tỷ; Q4 ước giữ mức tương đương Q3 với khoảng 1.700 tỷ LNST.",
-  "compare": "Đà quý bám sát kế hoạch năm (6.028 tỷ LNST) và có dư địa vượt nhẹ. Nên tin sự kết hợp giữa kế hoạch và ước lượng AI.",
-  "sources": [],
+  "note": "9T2026 TCX đạt doanh thu 10.062 tỷ và LNST cổ đông mẹ 4.587,4 tỷ đồng. Do thanh khoản thị trường chứng khoán suy giảm mạnh cuối năm 2026, ước quý 4 chậm lại ở mức 3.200 tỷ doanh thu và 1.450 tỷ LNST.",
+  "compare": "Nên theo đà quý có điều chỉnh thận trọng cho quý 4 thay vì kỳ vọng tăng tốc, vì thanh khoản toàn thị trường nửa cuối năm 2026 giảm mạnh ảnh hưởng đến phí môi giới và tự doanh. Kết quả cả năm vẫn có thể sát kế hoạch 6.028 tỷ LNST.",
+  "sources": [
+   "https://dantri.com.vn/kinh-doanh/ly-do-nhieu-co-phieu-chung-khoan-giam-50-60-tu-dinh-20261224192453701.htm"
+  ],
   "events": {
    "6941f8c083471c01b78cd9e6": {
     "price": 10000,
@@ -247,20 +269,23 @@
    }
   },
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  },
  "VGI": {
-  "np_ty": 11045,
-  "rev_ty": 53393,
-  "basis": "estimate",
-  "note": "9T/2026 đạt LNST 8.144,5 tỷ và doanh thu 39.592,6 tỷ; Q4 ước đạt khoảng 2.900 tỷ LNST và 13.800 tỷ doanh thu.",
-  "compare": "Đà tăng trưởng quý rất gần với kế hoạch năm (10.620 tỷ LNST). Ước lượng AI cho thấy khả năng hoàn thành vượt nhẹ kế hoạch nhờ doanh thu ổn định.",
-  "sources": [],
+  "np_ty": 10644.5,
+  "rev_ty": 52063.0,
+  "basis": "news",
+  "note": "VCBS dự báo cả năm 2026 VGI đạt doanh thu 52.063 tỷ (+18%) và LNST toàn công ty 12.810 tỷ (+14%), với quý 4 doanh thu 13.990 tỷ và LNST 3.008 tỷ (-21% do lỗ tỷ giá đồng shilling Tanzania). Quy đổi theo tỷ lệ cổ đông mẹ 9T2026 (~83,1%), LNST cổ đông mẹ cả năm ước đạt 10.644,5 tỷ đồng.",
+  "compare": "Nên tin theo dự báo của CTCK (VCBS) vì đã phản ánh hai yếu tố mới trong nửa cuối năm mà đà quý thuần túy dễ bỏ sót: thay đổi cách hạch toán doanh thu thiết bị từ quý 3 và áp lực lỗ tỷ giá tại Tanzania trong tháng 12.",
+  "sources": [
+   "https://doanhnhantre.com.vn/doanh-nghiep-von-hoa-185000-ty-dong-cua-viettel-doi-mat-nguy-co-roi-san-d31149.html",
+   "https://nguoiquansat.vn/doanh-nghiep-185-000-ty-nha-viettel-dung-truoc-nguy-co-huy-dang-ky-giao-dich-335764.html"
+  ],
   "events": {},
   "year": 2026,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "last_q": "2026Q3",
   "model": "gemini-helium"
  }
