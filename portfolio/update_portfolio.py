@@ -8,8 +8,10 @@
 nguyên văn 3 dòng (lấy giá cổ phiếu, lấy VNINDEX, guard giữa phiên)."""
 # ── IMPORTS ──────────────────────────────────────────────────────────────────
 import json
+import os
 import sys
-from datetime import datetime, date
+import time
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -65,7 +67,6 @@ OUTPUT_FILE  = BASE_DIR / "data" / "MyPortfolio.xlsx"                  # output:
 JSON_FILE    = BASE_DIR / "data" / "data.json"   # trong thư mục data/, khớp với fetch('data/data.json') trong index.html và được workflow "git add data/" commit
 SHEET_NAME   = "Sheet1"
 VNI_START    = "2022-06-01"
-API_TEMPLATE = "https://api.simplize.vn/api/historical/quote/prices/{}?page=0&size=600"
 
 # Map mã CP → ngành, dùng cho Allocation/Position Contribution (mục 4).
 # Mã chưa có trong map sẽ hiện "Khác" (xem SECTOR_DEFAULT).
@@ -73,6 +74,8 @@ SECTOR_DEFAULT = "Khác"
 SECTOR_MAP = {
     "HPG": "Thép", "TCB": "Ngân hàng", "MBB": "Ngân hàng",
     "FPT": "Công nghệ", "PNJ": "Bán lẻ", "FRT": "Bán lẻ", "MWG": "Bán lẻ",
+    "DL1": "Hạ tầng & Năng lượng", "FOX": "Viễn thông", "VGI": "Viễn thông",
+    "HAG": "Nông nghiệp",
 }
 
 
@@ -95,16 +98,33 @@ def load_price_history(path: Path) -> pd.DataFrame:
     # Giá 0 trong file cũ thực chất là "thiếu dữ liệu" (do .fillna(0) trước đây) -> NaN,
     # để được bù lại từ API và không bị coi là giá thật (E1 = 0 -> DR = -100%).
     _num = [c for c in df.columns if c != "date"]
-    df[_num] = df[_num].apply(pd.to_numeric, errors="coerce").replace(0, np.nan)
-    return df.sort_values("date").reset_index(drop=True)
+    df[_num] = df[_num].apply(pd.to_numeric, errors="coerce").replace([0, np.inf, -np.inf], np.nan)
+    # Ngày trùng (vd gộp git): mỗi cột lấy giá trị có dữ liệu sau cùng — index trùng sẽ làm combine_first lỗi.
+    return df.groupby("date", as_index=False, sort=True).last()[list(df.columns)]
 
 
 price_hist = load_price_history(PRICE_HISTORY_FILE)
 
 
-# ── 2. LẤY GIÁ CỔ PHIẾU TỪ API (VNDirect finfo chính, Simplize dự phòng) ───
+# ── 2. LẤY GIÁ CỔ PHIẾU TỪ API (VNDirect finfo) ───────────────────────────
 VND_FINFO_URL = "https://api-finfo.vndirect.com.vn/v4"
 VND_HEADERS = {"User-Agent": "P-portfolio-updater/1.0"}
+
+
+HTTP_RETRY_DELAYS = (1, 3)   # giây; chỉ thử lại lỗi tạm thời (mạng, timeout, 429, 5xx)
+
+
+def _http_get(url: str, timeout: int):
+    for delay in (*HTTP_RETRY_DELAYS, None):
+        try:
+            resp = requests.get(url, headers=VND_HEADERS, timeout=timeout)
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException as exc:
+            code = getattr(getattr(exc, "response", None), "status_code", None)
+            if delay is None or (code is not None and code != 429 and code < 500):
+                raise
+            time.sleep(delay)
 
 
 def _fetch_vnd_paginated(endpoint: str, query: str, size: int = 2500) -> list[dict]:
@@ -112,8 +132,7 @@ def _fetch_vnd_paginated(endpoint: str, query: str, size: int = 2500) -> list[di
     page = 1
     while True:
         url = f"{VND_FINFO_URL}/{endpoint}?q={query}&sort=date:asc&size={size}&page={page}"
-        resp = requests.get(url, headers=VND_HEADERS, timeout=20)
-        resp.raise_for_status()
+        resp = _http_get(url, timeout=20)
         payload = resp.json()
         data = payload.get("data") or []
         rows.extend(data)
@@ -147,39 +166,16 @@ def fetch_stock_prices_vndirect(codes: list, start_date: str = VNI_START) -> pd.
     return wide
 
 
-def fetch_stock_prices_simplize(codes: list) -> pd.DataFrame:
-    """Nguồn dự phòng Simplize: lấy giá đóng cửa cho từng mã."""
-    frames = []
-    for code in codes:
-        resp = requests.get(API_TEMPLATE.format(code), headers=VND_HEADERS, timeout=10)
-        resp.raise_for_status()
-        df = pd.DataFrame(resp.json()["data"])
-        df["date"] = pd.to_datetime(df["date"], unit="s").dt.normalize()
-        frames.append(df.set_index("date")["priceClose"].rename(code))
-    return pd.concat(frames, axis=1).reset_index()   # outer join tự động
-
-
 def fetch_stock_prices(codes: list) -> pd.DataFrame:
-    """Lấy giá cổ phiếu: ưu tiên VNDirect finfo, tự động bù/dự phòng bằng Simplize."""
-    df_vnd = None
-    try:
-        df_vnd = fetch_stock_prices_vndirect(codes, start_date=VNI_START)
-        print(f"📡 VNDirect stock_prices: {len(df_vnd)} phiên")
-    except Exception as exc:  # noqa: BLE001
-        print(f"⚠️  VNDirect stock_prices lỗi ({exc}), chuyển sang Simplize...")
-
-    if df_vnd is None or df_vnd.empty:
-        return fetch_stock_prices_simplize(codes)
-
-    missing_codes = [c for c in codes if c not in df_vnd.columns or df_vnd[c].dropna().empty]
-    if missing_codes:
-        print(f"ℹ️  Bù mã thiếu từ Simplize: {missing_codes}")
-        try:
-            df_fb = fetch_stock_prices_simplize(missing_codes)
-            df_vnd = df_vnd.set_index("date").combine_first(df_fb.set_index("date")).reset_index()
-        except Exception as exc:  # noqa: BLE001
-            print(f"⚠️  Simplize fallback lỗi cho {missing_codes}: {exc}")
-    return df_vnd
+    """Giá thô từ VNDirect finfo — nguồn duy nhất. Lỗi/rỗng -> dừng, giữ nguyên dữ liệu cũ."""
+    df = fetch_stock_prices_vndirect(codes, start_date=VNI_START)
+    if df.empty:
+        raise RuntimeError("VNDirect stock_prices trả rỗng — dừng, giữ nguyên dữ liệu cũ")
+    print(f"📡 VNDirect stock_prices: {len(df)} phiên")
+    missing = [c for c in codes if df[c].dropna().empty]
+    if missing:
+        print(f"⚠️  VNDirect không có giá cho: {missing} — dùng giá đã lưu (nếu có).")
+    return df
 
 
 df_prices = fetch_stock_prices(stock_codes)
@@ -202,7 +198,7 @@ def fetch_vnindex(start_date: str = VNI_START) -> pd.DataFrame:
 
     if Vnstock is None:
         raise RuntimeError("Cả VNDirect vnmarket_prices lẫn vnstock đều không khả dụng cho VNINDEX")
-    today_str = date.today().strftime("%Y-%m-%d")
+    today_str = datetime.now(VN_TZ).strftime("%Y-%m-%d")
     stock = Vnstock().stock(symbol="VNINDEX", source="VCI")
     return (
         stock.quote.history(start=start_date, end=today_str)
@@ -242,26 +238,34 @@ if "VNINDEX" not in price_hist.columns:
 price_hist["VNINDEX"] = price_hist["VNINDEX"].fillna(
     price_hist["date"].map(df_vni.drop_duplicates(subset="date").set_index("date")["VNINDEX"]))
 
-df_new     = df_all[df_all["date"] > last_update]
-# Chạy giữa phiên (ngày thường, trước 15:15 giờ VN): nến hôm nay chưa chốt. Vì df_new chỉ lấy ngày > last_update nên
-# nếu lỡ ghi giá tạm thì sẽ KẸT mãi trong price_history.csv → bỏ nến hôm nay, chờ lần chạy sau giờ đóng cửa.
+_refresh_from = last_update - pd.Timedelta(days=7)
+df_new     = df_all[df_all["date"] >= _refresh_from]
+# Chạy giữa phiên (ngày thường, trước 15:15 giờ VN): nến hôm nay chưa chốt. Nếu lỡ ghi giá tạm sẽ làm sai phiên mới nhất
+# → bỏ nến hôm nay, chờ lần chạy sau giờ đóng cửa. Các phiên cũ trong 7 ngày gần nhất được làm mới nếu API có giá hợp lệ.
 _now_vn = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
 if _now_vn.weekday() < 5 and (_now_vn.hour, _now_vn.minute) < (15, 15):
     _before = len(df_new)
     df_new = df_new[df_new["date"] < pd.Timestamp(_now_vn.date())]
     if len(df_new) < _before:
         print(f"⚠️ Đang giữa phiên (trước 15:15 giờ VN): bỏ nến ngày {_now_vn.date()} chưa chốt.")
-price_hist = (
-    pd.concat([price_hist, df_new], ignore_index=True)
-    .drop_duplicates(subset="date", keep="last")
-    .sort_values("date")
-    .reset_index(drop=True)
-)
+if not df_new.empty and not price_hist.empty:
+    _upd = df_new.drop_duplicates(subset="date", keep="last").set_index("date")
+    _ph = price_hist.set_index("date")
+    _ph = _upd.combine_first(_ph).rename_axis("date").reset_index()
+    price_hist = _ph[list(price_hist.columns)].sort_values("date").reset_index(drop=True)
+elif not df_new.empty:
+    price_hist = (
+        df_new.drop_duplicates(subset="date", keep="last")
+        .sort_values("date")
+        .reset_index(drop=True)
+    )
 
 price_hist_out = price_hist.copy()
 price_hist_out["date"] = price_hist_out["date"].dt.strftime("%d/%m/%Y")
 PRICE_HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
-price_hist_out.to_csv(PRICE_HISTORY_FILE, index=False)
+_tmp_px = PRICE_HISTORY_FILE.with_suffix(PRICE_HISTORY_FILE.suffix + ".tmp")
+price_hist_out.to_csv(_tmp_px, index=False)
+os.replace(_tmp_px, PRICE_HISTORY_FILE)
 print(f"✅ Đã lưu: {PRICE_HISTORY_FILE} ({len(price_hist_out)} dòng)")
 
 # df_pr = bảng làm việc trong bộ nhớ (mới nhất trước, khớp quy ước cũ) — không
@@ -360,7 +364,9 @@ cols_to_drop = ["DR+1", "DR+1(VNI)", "CR+1", "CR+1(VNI)", "CR(VNI)",
                 "Cumulative_DR_Y", "Cumulative_DR_Y(VNI)", "_active"]
 df_save = df_pr.drop(columns=[c for c in cols_to_drop if c in df_pr.columns])
 PORTFOLIO_HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
-df_save.to_csv(PORTFOLIO_HISTORY_FILE, index=False)
+_tmp_ph = PORTFOLIO_HISTORY_FILE.with_suffix(PORTFOLIO_HISTORY_FILE.suffix + ".tmp")
+df_save.to_csv(_tmp_ph, index=False)
+os.replace(_tmp_ph, PORTFOLIO_HISTORY_FILE)
 print(f"✅ Đã lưu: {PORTFOLIO_HISTORY_FILE}")
 
 
@@ -430,8 +436,10 @@ def export_json(df: pd.DataFrame, path: Path, events: list = None, positions: di
         payload["trades"] = trades
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    _tmp_js = path.with_suffix(path.suffix + ".tmp")
+    with open(_tmp_js, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2, allow_nan=False)
+    os.replace(_tmp_js, path)
     print(f"✅ Đã xuất: {path}")
 
 

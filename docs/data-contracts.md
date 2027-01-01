@@ -103,6 +103,7 @@ Nguồn: `market/fetch_stocks.py` + `market/stock_store.py` (có thể thêm `du
   meta: {
     fields: dict, price_first: str, price_last: str,
     annual_np: dict[str, float], ev_status: str,
+    fin_missing?: dict[str, str],  // "2026Q1:np" -> ngày đầu thấy nguồn trả trống
     ev_check: { checked: int, no_adjustment: list, adjustment_no_event: list },
     note: str
   }

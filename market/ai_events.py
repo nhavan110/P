@@ -6,7 +6,7 @@ Update Stocks: `ai_events.py --apply` không gọi AI, áp phán quyết đã l�
 Mã được hỏi: còn dòng ISS CHƯA có ngày GDKHQ công bố trong RECENT_DAYS. Chỉ gọi khi có mã đổi danh sách hoặc quá FRESH_DAYS.
 Chốt chặn: AI không bao giờ bỏ dòng đã có ngày GDKHQ; mọi thay đổi cần confidence=high và có link nguồn."""
 import hashlib, json, sys
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for _p in (ROOT, ROOT / "crawl", ROOT / "market"):
@@ -15,6 +15,7 @@ for _p in (ROOT, ROOT / "crawl", ROOT / "market"):
 import stock_store as ss
 import article_text
 import web_search
+from shared.common import VN_TZ, read_json, write_json_atomic
 
 OUT = ROOT / "data" / "events_ai.json"
 STOCKS = ROOT / "data" / "stocks"
@@ -44,6 +45,11 @@ def parse(text):
         for t, x in d.items():
             v = x.get("verdicts") if isinstance(x, dict) else None
             if isinstance(v, dict) and all(isinstance(y, dict) and y.get("action") in ACTIONS for y in v.values()):
+                for y in v.values():     # sai kiểu từ model -> bỏ, tránh TypeError khi tra set/dict
+                    src = y.get("sources")
+                    y["sources"] = [u for u in src if isinstance(u, str)] if isinstance(src, list) else []
+                    if not isinstance(y.get("dup_of"), str):
+                        y["dup_of"] = None
                 out[t] = v
         return out or None
     except Exception:
@@ -114,8 +120,8 @@ def load_docs(stocks):
 
 def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=None):
     """Tối đa 1 lệnh gọi cho tất cả mã. Chỉ ghi out_path."""
-    today = today or date.today()
-    cache = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+    today = today or datetime.now(VN_TZ).date()
+    cache = read_json(out_path, {})     # file hỏng -> hỏi lại thay vì crash
     batch, fps, stale = {}, {}, False
     for f, doc in load_docs(stocks).items():
         t, ev = f.stem, doc.get("ev") or []
@@ -146,12 +152,12 @@ def ask(router, today=None, stocks=STOCKS, out_path=OUT, news_for=None):
             cache[t] = {"fp": fps[t], "updated": str(today), "model": model, "verdicts": got[t]}
         else:
             print(f"[ai_events] {t}: AI không trả kết quả, lượt sau hỏi lại")
-    out_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json_atomic(out_path, cache, indent=1, separators=None)
 
 
 def apply(stocks=STOCKS, out_path=OUT):
     """Áp quy tắc + phán quyết đã lưu lên data/stocks/ (không gọi mạng)."""
-    cache = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+    cache = read_json(out_path, {})
     for f, doc in load_docs(stocks).items():
         ev = doc.get("ev")
         if not ev:
@@ -162,7 +168,7 @@ def apply(stocks=STOCKS, out_path=OUT):
                 print(f"[ai_events] {f.stem}: bỏ ({e.get('dup_by', 'quy tắc')}) {e.get('pub')} {e.get('t')}")
         if new != ev:
             doc["ev"] = new
-            f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            write_json_atomic(f, doc)
 
 
 def main():

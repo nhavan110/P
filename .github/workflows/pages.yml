@@ -1,0 +1,48 @@
+name: Deploy Pages
+
+# Dùng chung cho update/stocks/market/news. Nơi gọi giữ concurrency `pages-deploy` (đừng khai báo lại ở đây,
+# nếu không job sẽ tự chờ chính lượt gọi nó).
+# Build và deploy là 2 job riêng: gộp chung thì deploy-pages báo 'No artifacts named github-pages'.
+# Yêu cầu: Settings -> Pages -> Build and deployment -> Source = "GitHub Actions".
+
+on:
+  workflow_call:
+
+jobs:
+  build-site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      # Lấy đúng nhánh (không phải commit kích hoạt) để có commit dữ liệu mới nhất
+      - name: Checkout latest data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      # Site Pages là công khai: assemble_site.sh chỉ đưa lên file dashboard cần
+      - name: Assemble site
+        run: bash scripts/assemble_site.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

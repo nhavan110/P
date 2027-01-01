@@ -34,16 +34,17 @@ async function loadData() {
 }
 
 function fmtVND(n) {
+  if (!Number.isFinite(Number(n))) return '—';
   return new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
 }
 // Định dạng số thống nhất kiểu Việt Nam: dấu chấm ngăn nghìn, dấu phẩy thập phân.
 // Mọi số hiển thị cho người xem (giao diện, tooltip, trục biểu đồ) đều đi qua các hàm này.
 function fmtDec(n, d = 2) {
-  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—';
   return new Intl.NumberFormat('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 }
 function fmtPct(n) {            // n là tỉ lệ (0.05 → +5,00%), có dấu +
-  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—';
   return (n >= 0 ? '+' : '') + fmtDec(n * 100, 2) + '%';
 }
 function fmtPctPts(v) {         // v đã là đơn vị % (5 → +5,00%), dùng cho trục/tooltip biểu đồ
@@ -90,7 +91,8 @@ function render(json) {
   const crClass = (s.cumulative_return ?? 0) >= 0 ? 'pos' : 'neg';
   const arr = n => n > 0 ? '▲' : n < 0 ? '▼' : '–';
 
-  const ovAi = overviewAiHtml(OVERVIEW_AI);
+  let ovAi = '';   // file tuỳ chọn sai cấu trúc thì chỉ ẩn khối này
+  try { ovAi = overviewAiHtml(OVERVIEW_AI); } catch (e) { console.warn('overview_ai.json sai cấu trúc', e); }
   document.getElementById('page-overview').innerHTML = `
     <div class="ov">
     <div class="hero span2" id="heroCard">
@@ -237,7 +239,7 @@ function render(json) {
 
 function fmtNum2(n) { return fmtNum(n, 2); }   // vi-VN: dấu phẩy thập phân
 function fmtPctPlain(n) {
-  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—';
   return fmtDec(n * 100, 2) + '%';
 }
 
@@ -276,13 +278,18 @@ function setTableStockCodes(codes) {
 }
 
 function fmtNum(n, decimals) {
-  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—';
   return new Intl.NumberFormat('vi-VN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
 }
+function coreEsc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function fmtDate(s) {
   if (!s) return '—';
-  const [y, m, d] = s.split('-');
-  return `${d}/${m}/${y}`;
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return coreEsc(s);   // kết quả được ghép vào innerHTML
+  return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 // Với mỗi cột "merge", tính rowSpan cho ô đầu mỗi đoạn giá trị liên tiếp giống nhau.
@@ -324,7 +331,7 @@ function buildTable(hist) {
   ).join('')}</colgroup>`;
 
   const thead = `<tr>${TABLE_COLS.map(c =>
-    `<th class="${c.key === 'date' ? 'dt-date' : c.cls}"${c.title ? ` data-tip="${tipKey(c.title)}" tabindex="0"` : ''}>${c.label}</th>`
+    `<th class="${c.key === 'date' ? 'dt-date' : c.cls}"${c.title ? ` data-tip="${tipKey(c.title)}" tabindex="0"` : ''}>${coreEsc(c.label)}</th>`
   ).join('')}</tr>`;
 
   const bodyRows = rows.map((r, i) => {
@@ -368,16 +375,19 @@ function buildPositionsTable(items, hist = []) {
         <div><small>Lãi/lỗ chưa chốt</small><b>${pnlHtml(totPnl, totCost ? totPnl / totCost : null)}</b></div>
       </div>`;
   }
+  const colorOrder = [...items].filter(p => (p.weight ?? 0) > 0).sort((a, b) => b.weight - a.weight);
+  const colorBySym = new Map(colorOrder.map((p, i) => [p.symbol, ALLOC_COLORS[i % ALLOC_COLORS.length]]));
   const rows = [...items].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).map((p, i) => {
+    const barColor = colorBySym.get(p.symbol) || ALLOC_COLORS[i % ALLOC_COLORS.length];
     const costLine = `<small>Vốn TB ${p.avg_cost != null ? fmtNum(p.avg_cost, 0) : '—'}</small>`;
     return `
     <div class="hold">
       <div class="hold-top">
-        <div class="hold-id"><b>${p.symbol ?? '—'}</b><small>${p.sector ?? '—'} · ${fmtNum(p.qty, 0)} × ${fmtNum(p.price, 0)}</small>${costLine}</div>
+        <div class="hold-id"><b>${coreEsc(p.symbol ?? '—')}</b><small>${coreEsc(p.sector ?? '—')} · ${fmtNum(p.qty, 0)} × ${fmtNum(p.price, 0)}</small>${costLine}</div>
         ${sparkline(p.symbol, hist)}
         <div class="hold-val"><b>${fmtPctPlain(p.weight)}</b><small>${p.value != null ? fmtVND(p.value) : '—'}</small>${p.pnl != null ? `<small class="pnl">${pnlHtml(p.pnl, p.pnl_pct)}</small>` : ''}</div>
       </div>
-      <div class="bar"><i style="width:${Math.min(100, (p.weight ?? 0) * 100).toFixed(1)}%;background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></i></div>
+      <div class="bar"><i style="width:${Math.min(100, (p.weight ?? 0) * 100).toFixed(1)}%;background:${barColor}"></i></div>
     </div>`;
   }).join('');
   wrap.innerHTML = `${summary}<div class="holds">${rows}</div>`;
@@ -387,13 +397,13 @@ function buildPositionsTable(items, hist = []) {
 // ── PHÂN BỔ THEO THỜI GIAN: biểu đồ vùng xếp chồng (SVG) ────────────────────
 function periodKeyOf(dateStr, tf) {
   if (tf === 'D') return dateStr;
-  const d = new Date(dateStr + 'T00:00:00');
-  if (tf === 'M') return dateStr.slice(0, 7) + '-01';
-  if (tf === 'Q') return `${d.getFullYear()}-${String(Math.floor(d.getMonth() / 3) * 3 + 1).padStart(2, '0')}-01`;
-  if (tf === 'H') return `${d.getFullYear()}-${d.getMonth() < 6 ? '01' : '07'}-01`;
-  if (tf === 'Y') return `${d.getFullYear()}-01-01`;
-  const monday = new Date(d);
-  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const [y, m, day] = String(dateStr).slice(0, 10).split('-').map(Number);
+  if (tf === 'M') return `${y}-${String(m).padStart(2, '0')}-01`;
+  if (tf === 'Q') return `${y}-${String(Math.floor((m - 1) / 3) * 3 + 1).padStart(2, '0')}-01`;
+  if (tf === 'H') return `${y}-${m <= 6 ? '01' : '07'}-01`;
+  if (tf === 'Y') return `${y}-01-01`;
+  const monday = new Date(Date.UTC(y, m - 1, day));
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
   return monday.toISOString().slice(0, 10);
 }
 function allocLabel(key, tf, full) {
@@ -421,7 +431,7 @@ function holdingsByDate(json) {
     json.holdings.forEach(h => map.set(h.date, h));
     return map;
   }
-  const evs = [...(json.events || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const evs = (json.events || []).filter(e => e && e.date).sort((a, b) => a.date.localeCompare(b.date));
   const cur = {}; codes.forEach(c => cur[c] = 0);
   let i = 0;
   hist.forEach(r => {
@@ -513,7 +523,7 @@ function initAllocPanel(json) {
       xl += `<text x="${x(i)}" y="${H - 7}" fill="#8d88a3" font-size="11" text-anchor="${t === 0 ? 'start' : t === nl - 1 ? 'end' : 'middle'}">${allocLabel(rows[i].key, st.tf, false)}</text>`;
     }
     const legend = syms.map((c, k) =>
-      `<span><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i>${c}</span>`).join('');
+      `<span><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i>${coreEsc(c)}</span>`).join('');
 
     box.innerHTML = `
       <div class="area-wrap">
@@ -537,7 +547,7 @@ function initAllocPanel(json) {
         [...syms].reverse().map(c => {
           if (!r.vals[c]) return '';
           const k = syms.indexOf(c);
-          return `<div class="tt-row"><span class="tt-lbl"><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i> ${c}</span><span>${fmtVND(r.vals[c])} · ${fmtDec(r.vals[c] / r.total * 100, 1)}%</span></div>`;
+          return `<div class="tt-row"><span class="tt-lbl"><i class="dot" style="background:${ALLOC_COLORS[k % ALLOC_COLORS.length]}"></i> ${coreEsc(c)}</span><span>${fmtVND(r.vals[c])} · ${fmtDec(r.vals[c] / r.total * 100, 1)}%</span></div>`;
         }).join('') +
         `<div class="tt-row tt-total"><span class="tt-lbl">Tổng</span><span>${fmtVND(r.total)}</span></div>`;
       tip.style.display = 'block';
@@ -562,12 +572,15 @@ function initAllocPanel(json) {
   metricSel.addEventListener('change', () => { st.metric = metricSel.value; save(); draw(); });
   tfSel.addEventListener('change', () => { st.tf = tfSel.value; save(); draw(); });
   if ('ResizeObserver' in window) {
+    if (box._allocRO) { try { box._allocRO.disconnect(); } catch (e) {} }
     let lastW = 0;
-    new ResizeObserver(() => {
+    const ro = new ResizeObserver(() => {
       if (st.view !== 'area') return;
       const w = box.clientWidth;
       if (w && Math.abs(w - lastW) > 2) { lastW = w; draw(); }
-    }).observe(box);
+    });
+    ro.observe(box);
+    box._allocRO = ro;
   }
   apply();
 }
@@ -596,7 +609,7 @@ function buildAllocation(items) {
     <div class="alloc-list">${rows.map((p, i) => `
       <div class="alloc-row">
         <span class="dot" style="background:${ALLOC_COLORS[i % ALLOC_COLORS.length]}"></span>
-        <span><b>${p.symbol}</b></span>
+        <span><b>${coreEsc(p.symbol)}</b></span>
         <span class="v">${p.value != null ? fmtVND(p.value) : ''}</span>
         <span>${fmtPctPlain(p.weight)}</span>
       </div>`).join('')}
@@ -718,7 +731,7 @@ function renderRiskGrid(m) {
 // Dùng chung 1 tiền tố khoá để dễ quản lý; nếu trình duyệt chặn localStorage
 // (chế độ ẩn danh khắt khe...) thì lặng lẽ bỏ qua, trang vẫn hoạt động bình
 // thường với giá trị mặc định.
-const MKT_MIN_SECRET_LEN = 4;    // phải khớp MIN_SECRET_LEN của Worker (worker/src/index.js)
+const MKT_MIN_SECRET_LEN = 8;    // phải khớp MIN_SECRET_LEN của Worker (worker/src/index.js)
 // ── CẤU HÌNH BIỂU ĐỒ DÙNG CHUNG (lightweight-charts) ───────────────────────
 // Một nguồn duy nhất cho giao diện mọi biểu đồ: font, lưới, viền trục, crosshair nét đứt, màu tăng/giảm.
 // Lấy theo biểu đồ cổ phiếu ở tab Thị trường; biểu đồ Danh mục, Vĩ mô, Cổ phiếu đều gọi baseChartOptions()

@@ -136,7 +136,7 @@ function coDetailHtml(ai) {
     </div>`);
   }
 
-  const foot = [ai.updated_at ? 'Cập nhật ' + String(ai.updated_at).replace('T', ' ') : '', ai.model ? E(ai.model) : ''].filter(Boolean).join(' · ');
+  const foot = [ai.updated_at ? 'Cập nhật ' + E(String(ai.updated_at).replace('T', ' ')) : '', ai.model ? E(ai.model) : ''].filter(Boolean).join(' · ');
   if (foot) secs.push(`<div class="co-foot">${foot}</div>`);
   return secs.length ? `<div class="co-detail">${secs.join('')}</div>` : '';
 }
@@ -209,7 +209,8 @@ const RATIO_SHEET_NAME = 'chi_so_tai_chinh';
 //   'percent'  : tỷ suất, tỷ trọng, tăng trưởng (kể cả khi vượt 800%)
 const PLAIN_NUMBER_KEYWORDS = ['DPO', 'DSO', 'DIO', 'vòng quay tiền mặt', 'số ngày'];
 const MULTIPLE_KEYWORDS = ['d/e', '/vốn chủ sở hữu', 'dt/ts', 'ts ngắn hạn/nợ ngắn hạn', '(ts ngắn hạn', 'ebit/chi phí lãi vay', 'tăng vcsh/ln'];
-const PERCENT_KEYWORDS = ['roe', 'roa', 'roce', 'croic', 'tăng trưởng', 'biên ', 'nim', 'casa', 'npl', 'cof', 'llr', 'car', 'ldr', 'cir', '%', 'tỷ lệ', '/'];
+const PERCENT_KEYWORDS = ['roe', 'roa', 'roce', 'croic', 'tăng trưởng', 'biên ', 'nim', 'casa', 'npl', 'cof', 'llr', 'car', 'ldr', 'cir', '%', 'tỷ lệ',
+  'capex/', 'fcf/', 'ebit/', 'htk/', 'vcsh/', '/ts', '/dt', '/tài sản', '/nợ', '/ln', '/thu nhập', '/giá trị', 'khấu hao/', 'bán hàng, quản lý/', 'lãi vay/'];
 // Từ ngưỡng này trở lên là số tiền (đồng), không thể là tỷ số
 const MONEY_MAGNITUDE = 1e6;
 const RATIO_MAGNITUDE_THRESHOLD = 8;
@@ -277,15 +278,15 @@ function coSheetTableHtml(sheet) {
   if (!rows.length) return '<div class="empty">Sheet không có dữ liệu.</div>';
   const isRatioSheet = sheet.name === RATIO_SHEET_NAME;
   const thead = `<tr>${rows[0].map((h, i) =>
-    `<th class="${i === 0 ? 'ft-label' : ''}">${h ?? ''}</th>`).join('')}</tr>`;
+    `<th class="${i === 0 ? 'ft-label' : ''}">${escHtml(h ?? '')}</th>`).join('')}</tr>`;
   const tbody = rows.slice(1).map((row, ri) => {
     const label = row[0];
     const rowFormat = isRatioSheet ? classifyRatioRow(label, row.slice(1)) : 'plain';
     const cells = row.map((v, i) => {
       const inp = sheet.inputs?.[`${ri}:${i}`];
-      if (inp) return `<td><input class="fc-ev-inp" type="number" step="any" title="tỷ đồng" data-co-man="${inp.key}" value="${inp.v != null ? Math.round(inp.v / 1e9) : ''}"> tỷ</td>`;
-      if (i === 0) return `<td class="ft-label">${v ?? ''}</td>`;
-      if (typeof v !== 'number') return `<td>${fmtCoCell(v)}</td>`;
+      if (inp) return `<td><input class="fc-ev-inp" type="number" step="any" title="tỷ đồng" data-co-man="${escHtml(inp.key)}" value="${inp.v != null && Number.isFinite(Number(inp.v)) ? Math.round(inp.v / 1e7) / 100 : ''}"> tỷ</td>`;
+      if (i === 0) return `<td class="ft-label">${escHtml(v ?? '')}</td>`;
+      if (typeof v !== 'number') return `<td>${escHtml(fmtCoCell(v))}</td>`;
       const colorClass = isRatioSheet ? ratioCellColorClass(label, v) : (v < 0 ? ' ft-bad' : '');
       const text = fmtByFormat(rowFormat, v);
       return `<td class="${colorClass}">${text}</td>`;
@@ -310,7 +311,7 @@ function coSyncSheet(sheet, a) {
   const inputs = {};
   rows.slice(1).forEach((r, i) => {
     const l = normLabel(r[0]).trim();
-    let v, key;
+    let v, key, isRatio = false;
     if (l === 'vốn chủ sở hữu') { v = y.eq; key = 'eq'; }
     else if (l === 'doanh thu thuần') { v = y.rev; key = 'rev'; }
     else if (['lợi nhuận của cổ đông của công ty mẹ', 'lnst cđ công ty mẹ'].includes(l)) { v = y.np; key = 'ttm'; }
@@ -319,11 +320,11 @@ function coSyncSheet(sheet, a) {
     else if (l === 'chi phí thuế thu nhập doanh nghiệp') v = y.pbt != null && y.npt != null ? y.npt - y.pbt : null;
     else if (isIncome && l === 'lợi ích của cổ đông thiểu số') v = y.npt != null && y.np != null ? y.npt - y.np : null;
     else if (l === 'lợi ích cổ đông không kiểm soát') v = y.mi;
-    else if (l.startsWith('roe')) v = y.eq != null && p.eq != null ? div(y.np, (y.eq + p.eq) / 2) : null;
-    else if (l.startsWith('tăng trưởng ln')) v = l.includes('lnst') ? growth(y.npt, p.npt) : growth(y.np, p.np);
-    else if (l.startsWith('tăng trưởng doanh thu')) v = growth(y.rev, p.rev);
-    else if (l === 'biên lợi nhuận ròng') v = div(y.np, y.rev);
-    if (v != null) r[col] = Math.abs(v) > 1000 ? Math.round(v) : v;
+    else if (l.startsWith('roe')) { v = y.eq != null && p.eq != null ? div(y.np, (y.eq + p.eq) / 2) : null; isRatio = true; }
+    else if (l.startsWith('tăng trưởng ln')) { v = l.includes('lnst') ? growth(y.npt, p.npt) : growth(y.np, p.np); isRatio = true; }
+    else if (l.startsWith('tăng trưởng doanh thu')) { v = growth(y.rev, p.rev); isRatio = true; }
+    else if (l === 'biên lợi nhuận ròng') { v = div(y.np, y.rev); isRatio = true; }
+    if (v != null) r[col] = (!isRatio && Math.abs(v) > 1000) ? Math.round(v) : v;
     else if (r[col] === undefined) r[col] = null;
     if (key && y.mode === 'manual') inputs[`${i}:${col}`] = { key, v };
   });
@@ -375,10 +376,12 @@ async function renderCompanyAnalysis(box, ticker, onPick) {
       a = fcAnalyze(fc.doc, fc.liveForecast, fc.liveShares, ov, fc.ai);
       const cells = a.yearCol.cells.ttm;
       const pick = box.querySelector('#coFcPick');
-      pick.innerHTML = `<span class="table-hint">Cột ${a.planYear} tính theo:</span>` + [['geo', 'Theo đà'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
-        .map(([m, l]) => `<button type="button" class="chip${cells.mode === m ? ' active' : ''}" data-co-mode="${m}"${(m === 'ai' || m === 'plan') && cells.opts[m] == null ? ' disabled title="Chưa có dữ liệu"' : ''}>${l}</button>`).join('');
       const save = () => { fcSaveOv(ticker, ov, yr); drawSheet(); };
-      pick.querySelectorAll('[data-co-mode]').forEach(b => b.addEventListener('click', () => { ov.mode = b.dataset.coMode; save(); }));
+      if (pick) {
+        pick.innerHTML = `<span class="table-hint">Cột ${a.planYear} tính theo:</span>` + [['geo', 'Theo đà'], ['plan', 'Kế hoạch'], ['ai', 'AI'], ['manual', 'Nhập tay']]
+          .map(([m, l]) => `<button type="button" class="chip${cells.mode === m ? ' active' : ''}" data-co-mode="${m}"${(m === 'ai' || m === 'plan') && cells.opts[m] == null ? ' disabled title="Chưa có dữ liệu"' : ''}>${l}</button>`).join('');
+        pick.querySelectorAll('[data-co-mode]').forEach(b => b.addEventListener('click', () => { ov.mode = b.dataset.coMode; save(); }));
+      }
       box.querySelector('#coSheetBox').innerHTML = coSheetTableHtml(coSyncSheet(sheet, a));
       box.querySelectorAll('[data-co-man]').forEach(el => el.addEventListener('change', () => { fcSetManual(ov, 4, el.dataset.coMan, el.value); save(); }));
       return;

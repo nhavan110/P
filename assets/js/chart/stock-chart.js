@@ -267,7 +267,11 @@ async function mktLoadStock(t, opts = {}) {
       mktState.stockFailCache[t] = { kind: 'network_error', msg: e.message, at: Date.now() };
       throw e;
     }
-    bars = Array.isArray(res.data) ? res.data : [];
+    const rawWorkerBars = Array.isArray(res.data) ? res.data : [];
+    const seenDates = new Set();
+    bars = rawWorkerBars
+      .filter(b => b && b.date && Number.isFinite(Number(b.close)) && !seenDates.has(b.date) && (seenDates.add(b.date), true))
+      .sort((a, b) => a.date.localeCompare(b.date));
     if (!bars.length) {
       mktState.stockFailCache[t] = { kind: 'not_found', msg: `Không có dữ liệu giá cho ${t}.`, at: Date.now() };
       return { doc: null, fileBars: [], bars: [], val: null, notFound: true };
@@ -831,6 +835,7 @@ async function renderMktChart(content, t) {
     if (wlEl.isConnected) renderWatchlistPanel();
   };
   mktState.onWatchlistChange = () => {
+    if (!wlEl || !wlEl.isConnected) return;
     renderWatchlistPanel();
     loadWatchlistPrices();
     const wlBtn = document.getElementById('stkWlBtn');
@@ -1207,8 +1212,10 @@ async function renderMktChart(content, t) {
   }
 
   // ── Dựng biểu đồ theo trạng thái hiện tại (gọi lại mỗi khi đổi chu kỳ / khoảng xem / chỉ báo) ──
+  let buildSeq = 0;
   async function build() {
     if (!dataReady || !root.isConnected) return;
+    const seq = ++buildSeq;
     // Tải trước các mã so sánh nếu chưa có
     const cmpList = cp.compares.filter(c => c.ticker !== t);
     const visCmpList = cmpList.filter(c => !c.hidden);
@@ -1217,7 +1224,7 @@ async function renderMktChart(content, t) {
         try { cmpCache[c.ticker] = await mktLoadStock(c.ticker); } catch { cmpCache[c.ticker] = null; }
       }
     }
-    if (!root.isConnected || mktState.subTab !== 'stock' || mktState.stockView !== 'chart' || mktState.ticker !== t) return;
+    if (seq !== buildSeq || !root.isConnected || mktState.subTab !== 'stock' || mktState.stockView !== 'chart' || mktState.ticker !== t) return;
 
     if (mktState.buildCleanup) { mktState.buildCleanup(); mktState.buildCleanup = null; }
     if (mktState.drawCleanup) { mktState.drawCleanup(); mktState.drawCleanup = null; }

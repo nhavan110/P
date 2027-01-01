@@ -42,7 +42,7 @@ Muốn sửa tab/tính năng nào thì mở đúng file sau:
   - `crawl/article_text.py`, `crawl/web_search.py`: tải nội dung bài báo & tra tin (Antigravity SDK / Google News RSS).
 - **Cloudflare Worker (`worker/`)**: `worker/src/index.js` & `worker/wrangler.toml` (API KV watchlist/prefs, proxy VNDirect/Vietcap IQ, Cron Trigger kích hoạt `market.yml` + `news.yml`).
 - **Đóng gói GitHub Pages**: `scripts/assemble_site.sh` (tạo thư mục `_site/`).
-- **Workflow CI/CD**: `.github/workflows/{update,stocks,market,news}.yml`.
+- **Workflow CI/CD**: `.github/workflows/{update,stocks,market,news}.yml`; build + deploy Pages dùng chung `.github/workflows/pages.yml`.
 - **Tài liệu chi tiết**: `docs/architecture.md`, `docs/data-contracts.md`, `docs/frontend-map.md`.
 
 ## Quy tắc bất biến (Guardrails)
@@ -95,4 +95,4 @@ node tests/test_indicators.mjs
 
 ## Ghi chú môi trường & an toàn
 - `vnai` / `vnstock` trong `update.yml` có workaround qua `./vendor/vnai_stub` và cài `--no-deps` từ GitHub do PyPI quarantine.
-- Worker yêu cầu `MIN_SECRET_LEN = 4` khớp với `MKT_MIN_SECRET_LEN` trong `assets/js/core.js`, và chuỗi cron `0 1 * * *` trong `worker/wrangler.toml` phải khớp `CRON_WORKFLOWS` trong `worker/src/index.js`.
+- Worker yêu cầu `MIN_SECRET_LEN = 8` khớp với `MKT_MIN_SECRET_LEN` trong `assets/js/core.js`, và chuỗi cron `0 1 * * *` trong `worker/wrangler.toml` phải khớp `CRON_WORKFLOWS` trong `worker/src/index.js`.

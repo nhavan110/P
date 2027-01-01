@@ -32,4 +32,23 @@ for (const mode of ['geo', 'plan', 'ai', 'manual']) {
   assert.ok(y.pbt > 0 && y.npt > 0);
   console.log(mode, ...[y.rev, y.pbt, y.npt, y.np, y.eq, y.mi].map(v => Math.round(v / 1e9)), (y.eqInc * 100).toFixed(1) + '%');
 }
+
+// fcCalcRatios: khi mi/eq nhảy ngưỡng ở đúng quý gần nhất (chỉ 1 quý sau cutIdx), KHÔNG chuyển sang dùng 1 quý đơn lẻ
+const { fcCalcRatios } = new Function(src + '; return { fcCalcRatios };')();
+const fm1 = new Map();
+for (const y of [2024, 2025]) for (const n of [1, 2, 3, 4]) {
+  fm1.set(`${y}-${n}`, { y, q: n, rev: 1000, pbt: 200, npt: 160, np: 120, eq: 1000, mi: 150, cap: 500 }); // mi/eq = 15%, np/pbt = 0.6, np/npt = 0.75
+}
+fm1.set('2026-1', { y: 2026, q: 1, rev: 1000, pbt: 200, npt: 160, np: 150, eq: 1000, mi: 30, cap: 500 }); // nhảy mi/eq = 3%
+const r1 = fcCalcRatios(fm1, [], 2026, 6);
+assert.strictEqual(r1.shifted, true);
+assert.strictEqual(r1.npToPbt.unit, 'năm');
+assert.strictEqual(r1.npToNpt.unit, 'năm');
+assert.strictEqual(r1.miRatio.unit, 'năm');
+// Thêm quý thứ 2 sau mốc đổi cấu trúc → chuyển sang dùng trung vị quý
+fm1.set('2026-2', { y: 2026, q: 2, rev: 1000, pbt: 200, npt: 160, np: 152, eq: 1000, mi: 32, cap: 500 });
+const r2 = fcCalcRatios(fm1, [], 2026, 6);
+assert.strictEqual(r2.npToPbt.unit, 'quý');
+assert.strictEqual(r2.npToNpt.unit, 'quý');
+assert.strictEqual(r2.miRatio.unit, 'quý');
 console.log('PASSED');

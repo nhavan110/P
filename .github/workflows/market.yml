@@ -53,7 +53,7 @@ jobs:
           SINCE=$(date -u +%Y-%m-%dT00:45:00Z)
           N=$(gh api -X GET "repos/$REPO/actions/workflows/market.yml/runs" \
                 -f event=workflow_dispatch -f created=">=$SINCE" -f per_page=50 \
-                --jq '[.workflow_runs[] | select((.display_title | test("cloudflare")) and (.status != "completed" or .conclusion == "success"))] | length')
+                --jq '[.workflow_runs[] | select((.display_title | test("cloudflare"; "i")) and (.status != "completed" or .conclusion == "success"))] | length')
           echo "Số lượt do Cloudflare kích hoạt từ $SINCE: $N"
           if [ "$N" -gt 0 ]; then
             echo "Cloudflare đã kích hoạt rồi -> lịch dự phòng không chạy."
@@ -104,6 +104,11 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python market/ai_outlook.py
 
+      # Cài SDK tra tin riêng, không đưa GEMINI_API_KEY vào env của bước pip install
+      - name: Install Antigravity SDK (tùy chọn cho tra tin)
+        continue-on-error: true
+        run: pip install google-antigravity==0.1.24 || echo "Không cài được Antigravity SDK -> tra tin bằng RSS"
+
       # Chạy TRƯỚC bước dự phóng để dự phóng dùng kết quả lọc mới nhất. Chỉ ghi data/events_ai.json.
       - name: AI lọc sự kiện phát hành trùng (tra tin, 1 request cho mọi mã)
         continue-on-error: true
@@ -111,9 +116,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PYTHONUNBUFFERED: '1'   # in log ngay để biết kẹt ở đâu
-        run: |
-          pip install google-antigravity==0.1.24 || echo "Không cài được Antigravity SDK -> tra tin bằng RSS"
-          python market/ai_events.py
+        run: python market/ai_events.py
 
       - name: AI dự phóng cổ phiếu (tra tin, 1 request cho mọi mã)
         continue-on-error: true
@@ -121,9 +124,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PYTHONUNBUFFERED: '1'   # in log ngay để biết kẹt ở đâu
-        run: |
-          pip install google-genai
-          python market/ai_forecast.py
+        run: python market/ai_forecast.py
 
       - name: Commit and push updated market data
         run: |
@@ -136,47 +137,21 @@ jobs:
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update market $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do
-            git pull --rebase && git push && exit 0
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
             echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
           done
           echo "Push thất bại sau 4 lần"; exit 1
 
-  build-site:
+  # Build + deploy Pages nằm trong pages.yml; khoá `pages-deploy` giữ suốt cả 2 job
+  # nên bản build cũ không thể deploy đè lên bản mới hơn.
+  pages:
     needs: market
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-    steps:
-      - name: Checkout latest data
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-
-      - name: Assemble site
-        run: bash scripts/assemble_site.sh
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build-site
-    runs-on: ubuntu-latest
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/pages.yml

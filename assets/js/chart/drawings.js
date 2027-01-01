@@ -18,8 +18,8 @@ function mktMakeTimeMap(dates) {
   const ms = dates.map(d => Date.parse(d + 'T00:00:00Z'));
   const n = ms.length;
   const k = Math.max(1, Math.min(n - 1, 12));
-  const tail = n > 1 ? (ms[n - 1] - ms[n - 1 - k]) / k : 864e5;
-  const head = n > 1 ? (ms[k] - ms[0]) / k : 864e5;
+  const tail = (n > 1 && ms[n - 1] > ms[n - 1 - k]) ? (ms[n - 1] - ms[n - 1 - k]) / k : 864e5;
+  const head = (n > 1 && ms[k] > ms[0]) ? (ms[k] - ms[0]) / k : 864e5;
   return {
     toMs(l) {
       if (!n) return null;
@@ -34,7 +34,8 @@ function mktMakeTimeMap(dates) {
       if (t >= ms[n - 1]) return n - 1 + (t - ms[n - 1]) / tail;
       let lo = 0, hi = n - 1;
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ms[mid] <= t) lo = mid; else hi = mid; }
-      return lo + (t - ms[lo]) / (ms[lo + 1] - ms[lo]);
+      const span = ms[lo + 1] - ms[lo];
+      return span > 0 ? lo + (t - ms[lo]) / span : lo;
     },
   };
 }
@@ -237,7 +238,7 @@ function mktSetupDrawing(o) {
   const st = {
     tool: 'cursor', magnet: mktState.cp.magnet, locked: !!mktState.cp.drawLocked, hidden: !!mktState.cp.drawHidden, draft: null, sel: null,
     style: { color: /^#[0-9a-f]{6}$/i.test(sv.color) ? sv.color : null, lw: [1, 2, 3, 4].includes(sv.lw) ? sv.lw : 2 },
-    list: (Array.isArray(saved) ? saved : []).filter(d => d && NEED[d.type] && Array.isArray(d.pts) && d.pts.length >= NEED[d.type]),
+    list: (Array.isArray(saved) ? saved : []).filter(d => d && NEED[d.type] && Array.isArray(d.pts) && d.pts.length >= NEED[d.type] && d.pts.every(pt => pt && Number.isFinite(pt.p) && (d.type === 'hline' || Number.isFinite(pt.t)))),
   };
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);   // ngón tay: vùng chạm rộng hơn con chuột
   mktState.drawHistory = mktState.drawHistory || {};
@@ -530,6 +531,7 @@ function mktSetupDrawing(o) {
   const onDown = ev => {
     if (inLegend(ev)) return;
     const p = ev.touches ? ev.touches[0] : ev;
+    if (!p) return;
     down = { x: p.clientX, y: p.clientY };
     const loc = locate(p);
     if (st.locked || st.hidden) {
@@ -607,6 +609,7 @@ function mktSetupDrawing(o) {
   };
   const onMove = ev => {
     const p = ev.touches ? ev.touches[0] : ev;
+    if (!p) return;
     if (drag) {
       const loc = locateInPane(p, drag.paneIdx);
       if (!loc) return;
@@ -637,6 +640,7 @@ function mktSetupDrawing(o) {
         } else {
           for (let k = 0; k < d.pts.length; k++) {
             const ol = tm.toLogical(drag.origPts[k].t);
+            if (ol == null || !isFinite(ol)) continue;
             d.pts[k] = { t: tm.toMs(ol + dl), p: drag.origPts[k].p + dp };
           }
         }
@@ -717,6 +721,11 @@ function mktSetupDrawing(o) {
   };
   document.addEventListener('keydown', mktState.drawKeyHandler);
   mktState.drawCleanup = () => {
+    box.removeEventListener('mousedown', onDown, true);
+    box.removeEventListener('touchstart', onDown, { capture: true });
+    box.removeEventListener('click', onClick, true);
+    box.removeEventListener('touchstart', onTapStart, { capture: true });
+    box.removeEventListener('touchend', onTapEnd, { capture: true });
     box.removeEventListener('dblclick', onDblClick, true);
     window.removeEventListener('mousemove', onMove);
     window.removeEventListener('touchmove', onTouchMove);

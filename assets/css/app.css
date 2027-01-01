@@ -794,7 +794,7 @@
   .tvx-more{margin-top:12px;}
   .tvx-more > summary{cursor:pointer; font-size:13px; color:var(--muted); padding:4px 0;}
   @media (max-width:640px){
-    .tvx-pop{left:8px; width:calc(100% - 16px);}
+    .tvx-pop,.tvx-cmp-pop{left:8px; width:calc(100% - 16px);}
   }
 
   /* ── Điện thoại / máy tính bảng (cảm ứng) ── */
@@ -842,7 +842,6 @@
   }
 
   /* Tối ưu quét nhanh tab Thị trường */
-  .mkt-subtabs{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
   .mkt-subtabs::-webkit-scrollbar{display:none;}
   .mkt-subtabs > *{flex:none; white-space:nowrap;}
   .ai-stance::before{content:''; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:currentColor; vertical-align:1px;}

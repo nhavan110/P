@@ -49,6 +49,7 @@ EV_RETRIES = (2, 4, 8)
 EV_GAP_S = 1.0                   # nhịp giữa các trang sự kiện (dlck-vn không giãn; vòng lặp từng mã mới cần ≥ 3 s)
 EV_MAX_ELEMENTS = 9000           # endpoint kiểu Elasticsearch thường cắt ở 10.000 bản ghi (from + size) → cửa sổ báo nhiều hơn thì chia đôi
 EV_MIN_SPAN_DAYS = 7             # không chia nhỏ hơn 7 ngày; hỏng ở cửa sổ này thì ném lỗi
+HTTP_RETRY_DELAYS = (1, 3)       # giá + BCTC: chỉ thử lại lỗi tạm thời (mạng, timeout, 429, 5xx)
 RESERVED_COLS = {"date", "D", "W"}
 INDEX_CODE = "VNINDEX"             # chỉ số: chỉ lưu giá + khối lượng, không nằm trong danh sách mã cổ phiếu
 VND_INDEX_URL = "https://api-finfo.vndirect.com.vn/v4/vnmarket_prices"
@@ -79,6 +80,19 @@ def drop_today(px: dict, today: str) -> dict:
         return px
     rows.pop(today)
     return rows_to_px(rows) if rows else empty_px()
+
+
+def _http_get(url: str, **kw):
+    for delay in (*HTTP_RETRY_DELAYS, None):
+        try:
+            resp = requests.get(url, **kw)
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException as exc:
+            code = getattr(getattr(exc, "response", None), "status_code", None)
+            if delay is None or (code is not None and code != 429 and code < 500):
+                raise
+            time.sleep(delay)
 
 
 # ───────────────────────── danh sách mã + ghi đè ─────────────────────────
@@ -140,8 +154,10 @@ def load_overrides() -> dict[str, dict]:
         with f.open(encoding="utf-8-sig", newline="") as fh:
             for r in csv.DictReader(fh):
                 try:
-                    out.setdefault(r["ticker"].strip().upper(), {})[(int(r["year"]), int(r["quarter"]))] = r["date"].strip()
-                except (KeyError, ValueError):
+                    ds = datetime.strptime(r["date"].strip(), "%Y-%m-%d").date().isoformat()
+                    out.setdefault(r["ticker"].strip().upper(), {})[(int(r["year"]), int(r["quarter"]))] = ds
+                except (KeyError, ValueError, AttributeError):
+                    print(f"[WARN] publish_dates.csv: bỏ dòng sai định dạng {dict(r)}")
                     continue
     return out
 
@@ -153,8 +169,7 @@ def fetch_prices(ticker: str, start: str) -> list[list]:
     rows, page, total = [], 1, None
     while True:
         url = f"{base}?q=code:{ticker}~date:gte:{start}&sort=date:asc&size=2500&page={page}"
-        resp = requests.get(url, headers={"User-Agent": "P-stocks-updater/1.0"}, timeout=30)
-        resp.raise_for_status()
+        resp = _http_get(url, headers={"User-Agent": "P-stocks-updater/1.0"}, timeout=30)
         payload = resp.json()
         data = payload.get("data") or []
         rows.extend(data)
@@ -168,7 +183,7 @@ def fetch_prices(ticker: str, start: str) -> list[list]:
     out = []
     for r in rows:
         close = r.get("adClose") if r.get("adClose") is not None else r.get("close")
-        if not r.get("date") or close is None:
+        if not r.get("date") or close is None or not 0 < float(close) < math.inf:   # 0 / NaN = thiếu giá, không ghi đè số cũ
             continue
         raw = r.get("close") if r.get("close") is not None else close
 
@@ -192,10 +207,9 @@ def _vci_wait(gap: float | None = None) -> None:
 
 def vci_get(path: str) -> dict:
     _vci_wait()
-    resp = requests.get(f"{VCI_BASE}/{path}", timeout=30, headers={
+    resp = _http_get(f"{VCI_BASE}/{path}", timeout=30, headers={
         "User-Agent": "P-stocks-updater/1.0", "Accept": "application/json",
         "Referer": VCI_ORIGIN, "Origin": VCI_ORIGIN})
-    resp.raise_for_status()
     j = resp.json()
     if not j or j.get("successful") is not True:
         raise RuntimeError("Vietcap IQ trả phản hồi không hợp lệ")
@@ -286,9 +300,10 @@ def _num(rec: dict | None, code: str | None):
     if v is None:
         v = rec.get(code.lower(), rec.get(code.upper()))
     try:
-        return None if v in (None, "") else float(v)
+        x = None if v in (None, "") else float(v)
     except (TypeError, ValueError):
         return None
+    return x if x is None or math.isfinite(x) else None
 
 
 def _quarters(section: dict) -> dict[tuple, dict]:
@@ -420,27 +435,42 @@ def annual_changes(old: dict | None, new: dict) -> list[str]:
             if y not in old or old[y] is None or not math.isclose(v, old[y], rel_tol=1e-9, abs_tol=1e-6)]
 
 
-def fin_unchanged(ticker: str, old_fin: list[dict], section: dict | None = None) -> bool:
-    """Thăm dò 1 request (INCOME_STATEMENT): True nếu không có quý mới và lợi nhuận sau thuế (isa22) của ~8 quý gần nhất
-    trùng bản mới nhất đã lưu. Lỗi mạng/phản hồi → ném lỗi để nơi gọi chạy đủ 4 request (không đoán là không đổi)."""
+def fin_unchanged(ticker: str, old_fin: list[dict], section: dict | None = None,
+                  fields: dict | None = None) -> bool:
+    """Thăm dò 1 request (INCOME_STATEMENT): True nếu không có quý mới và mọi chỉ tiêu đã lưu thuộc INCOME_STATEMENT
+    (isa22, và nếu truyền `fields` thì gồm cả npt/rev/pbt/int) của toàn bộ các quý trong phản hồi đều trùng bản mới nhất đã lưu.
+    Lỗi mạng/phản hồi → ném lỗi để nơi gọi chạy đủ 4 request (không đoán là không đổi)."""
     latest: dict[tuple, dict] = {}
     for r in old_fin:
         k = (r["y"], r["q"])
         if k not in latest or r["seen"] >= latest[k]["seen"]:
             latest[k] = r
     quarters = _quarters(section if section is not None else vci_get(f"{ticker}/financial-statement?section=INCOME_STATEMENT"))
-    for key in sorted(quarters)[-PROBE_QUARTERS:]:
-        np_new = _num(quarters[key], "isa22")
+    check_fields = [("np", "isa22", False)]
+    if fields:
+        for fk, abs_flag in (("npt", False), ("rev", False), ("pbt", False), ("int", True)):
+            col = fields.get(fk)
+            if col:
+                check_fields.append((fk, col, abs_flag))
+    for key in sorted(quarters):
+        qrec = quarters[key]
+        np_new = _num(qrec, "isa22")
         prev = latest.get(key)
         if prev is None:
             if np_new is None:
                 continue                      # quý chưa có số liệu kết quả kinh doanh → chưa tính là quý mới
             return False                      # quý mới chưa lưu
-        np_old = prev.get("np")
-        if (np_new is None) != (np_old is None):
-            return False
-        if np_new is not None and not math.isclose(np_new, np_old, rel_tol=1e-9, abs_tol=1e-6):
-            return False                      # lợi nhuận quý cũ bị sửa
+        for fk, col, abs_flag in check_fields:
+            new_v = _num(qrec, col)
+            if abs_flag and new_v is not None:
+                new_v = abs(new_v)
+            old_v = prev.get(fk)
+            if fk != "np" and new_v is None and col not in qrec:
+                continue                      # phản hồi thăm dò tối giản không chứa cột này
+            if (new_v is None) != (old_v is None):
+                return False
+            if new_v is not None and not math.isclose(new_v, old_v, rel_tol=1e-9, abs_tol=1e-6):
+                return False                  # chỉ tiêu quý cũ bị sửa
     return True
 
 
@@ -504,7 +534,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         unchanged = False
         if not full_fin and old_fin and old_fields:
             try:
-                unchanged = fin_unchanged(ticker, old_fin, is_probe)
+                unchanged = fin_unchanged(ticker, old_fin, is_probe, fields=old_fields)
             except Exception as exc:  # noqa: BLE001 - thăm dò lỗi → không đoán là không đổi, tải đủ
                 print(f"[WARN] {ticker}: thăm dò BCTC lỗi {type(exc).__name__}: {exc} (tải đủ 4 request)")
         if unchanged:
@@ -521,7 +551,8 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
             raise
         fin_mode, fresh, fields = "fallback", [], old_fields or {}
         print(f"[WARN] {ticker}: BCTC lỗi {type(exc).__name__}: {exc} (dùng BCTC đã lưu, vẫn ghi giá mới)")
-    fin, finfo = merge_fin(old_fin, fresh, today, overrides.get(ticker))
+    fin, finfo = merge_fin(old_fin, fresh, today, overrides.get(ticker),
+                           missing=(old.get("meta") or {}).get("fin_missing"))
     new_ann = _ANN_CACHE.pop(ticker, None)
     ann = {**(old.get("ann") or {}), **new_ann} if new_ann is not None else old.get("ann")
     meetings = old.get("mt")
@@ -552,6 +583,7 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
         **({"mt": meetings} if meetings is not None else {}),
         **({"ann": ann} if ann is not None else {}),
         "meta": {"fields": fields, "price_first": px["d"][0], "price_last": px["d"][-1],
+                 **({"fin_missing": finfo["missing"]} if finfo["missing"] else {}),
                  **({"annual_np": annual_store} if annual_store is not None else {}),
                  "ev_status": "source" if events is not None else "missing",
                  **({"ev_check": ev_check} if ev_check is not None else {}),
@@ -564,6 +596,14 @@ def process(ticker: str, today: str, overrides: dict, new_events: list[dict] | N
     return {"price": pinfo, "fin": finfo, "fin_mode": fin_mode, "fields": fields, "bars": len(px["d"]), "last": px["d"][-1],
             "ev": einfo, "bctc": bctc, "cap_big": big, "cap_hit": hit, "n_div": len(doc["dy_events"]), "ev_check": ev_check,
             "ev_src": "nguồn" if events is not None else "CHƯA CÓ (không hiển thị cổ tức, không suy đoán)"}
+
+
+def _lacks_key(ticker: str, key: str) -> bool:
+    """True nếu mã chưa có file / file hỏng / thiếu khoá `key` (1 file hỏng không được làm dừng cả lượt chạy)."""
+    try:
+        return key not in json.loads((OUT_DIR / f"{ticker}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
 
 
 def main() -> int:
@@ -582,8 +622,7 @@ def main() -> int:
 
     # Sự kiện quyền (cổ tức tiền, cổ phiếu thưởng...) tải MỘT LẦN cho mọi mã. Có mã chưa từng lưu sự kiện → tải từ STOCKS_EV_FROM (mặc định 2013);
     # còn lại chỉ tải cửa sổ gần đây. Tải hỏng → cảnh báo, mã nào đã có sự kiện thì dùng bản đã lưu (không làm hỏng giá/BCTC).
-    need_full = any(not (OUT_DIR / f"{t}.json").exists() or "ev" not in json.loads((OUT_DIR / f"{t}.json").read_text(encoding="utf-8"))
-                    for t in tickers)
+    need_full = any(_lacks_key(t, "ev") for t in tickers)
     d0 = os.environ.get("STOCKS_EV_FROM", "2013-01-01") if need_full else (date.fromisoformat(today) - timedelta(days=EV_LOOKBACK_DAYS)).isoformat()
     d1 = (date.fromisoformat(today) + timedelta(days=EV_LOOKAHEAD_DAYS)).isoformat()
     ev_by_ticker: dict[str, list[dict]] | None = None
@@ -594,8 +633,7 @@ def main() -> int:
         print(f"[WARN] sự kiện quyền: {type(exc).__name__}: {exc} (dùng bản đã lưu; mã chưa có thì để trống, KHÔNG suy đoán)")
 
     # ĐHCĐ: tải riêng, hỏng thì chỉ mất phần này (cổ tức/giá/BCTC không bị ảnh hưởng)
-    need_mt = any(not (OUT_DIR / f"{t}.json").exists() or "mt" not in json.loads((OUT_DIR / f"{t}.json").read_text(encoding="utf-8"))
-                  for t in tickers)
+    need_mt = any(_lacks_key(t, "mt") for t in tickers)
     mt_d0 = os.environ.get("STOCKS_EV_FROM", "2013-01-01") if need_mt else (date.fromisoformat(today) - timedelta(days=EV_LOOKBACK_DAYS)).isoformat()
     mt_by_ticker: dict[str, list[dict]] | None = None
     try:
@@ -611,7 +649,7 @@ def main() -> int:
     for t in tickers:
         try:
             f = OUT_DIR / f"{t}.json"       # mã chưa có số liệu năm (file cũ) → tải đủ BCTC một lần
-            no_ann = f.exists() and "ann" not in json.loads(f.read_text(encoding="utf-8"))
+            no_ann = f.exists() and _lacks_key(t, "ann")
             r = process(t, today, overrides, None if ev_by_ticker is None else ev_by_ticker.get(t, []), full_fin or no_ann,
                         None if mt_by_ticker is None else mt_by_ticker.get(t, []))
             print(f"[OK] {t}: {r['bars']} phiên (đến {r['last']}) · giá +{r['price']['added']}/~{r['price']['updated']}"

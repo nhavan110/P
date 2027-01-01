@@ -207,7 +207,11 @@ def compute_stats(pts, kind, quality="ok"):
     vals = [p[1] for p in win]
     window_years = round((last_d - win[0][0]).days / 365.25, 1)
     tol = tolerance_days(pts)
-    pctile = 100.0 * sum(1 for v in vals if v <= last_v) / len(vals)
+    less = sum(1 for v in vals if v < last_v)
+    equal = sum(1 for v in vals if v == last_v)
+    # Không có giá trị trùng (equal == 1) thì trùng khớp công thức cũ (≤); khi chuỗi đi ngang có nhiều điểm trùng
+    # thì chỉ cộng 0.5 cho các điểm trùng trước đó để phân vị không bị dồn vọt lên 100%.
+    pctile = 100.0 * (less + 1 + 0.5 * (equal - 1)) / len(vals)
     return {
         "last_date": last_d.isoformat(),
         "last": sig(last_v, 6),

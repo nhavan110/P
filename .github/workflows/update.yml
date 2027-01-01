@@ -107,57 +107,21 @@ jobs:
           git diff --cached --quiet || git commit -m "Auto update portfolio $(date -u +'%Y-%m-%d %H:%M UTC')"
           # DNSE có thể vừa đẩy -> rebase rồi mới push, thử lại nếu va chạm
           for i in 1 2 3 4; do
-            git pull --rebase && git push && exit 0
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
             echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
           done
           echo "Push thất bại sau 4 lần"; exit 1
 
-  # ── Deploy GitHub Pages (thay cho workflow tự động "pages build and deployment") ──
-  # Push bằng GITHUB_TOKEN ở job trên không kích hoạt được workflow/Pages build khác,
-  # nên deploy được gộp luôn vào workflow này: cập nhật xong là site tự lên bản mới.
-  # Yêu cầu: Settings -> Pages -> Build and deployment -> Source = "GitHub Actions".
-  # Tách làm 2 job (build -> deploy): upload artifact và deploy-pages KHÔNG được nằm chung 1 job,
-  # nếu không deploy-pages báo 'Found 0 artifact(s) ... No artifacts named github-pages'.
-  build-site:
+  # Build + deploy Pages nằm trong pages.yml; khoá `pages-deploy` giữ suốt cả 2 job
+  # nên bản build cũ không thể deploy đè lên bản mới hơn.
+  pages:
     needs: update
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-    steps:
-      # Lấy đúng nhánh (không phải commit kích hoạt) để có commit dữ liệu mới nhất của job update
-      - name: Checkout latest data
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-
-      # Chỉ đưa lên site những file dashboard cần. KHÔNG đưa data/dnse/ (lịch sử giao dịch),
-      # data/archive/, file .py, .xlsx... lên Pages vì site Pages là công khai.
-      - name: Assemble site
-        run: bash scripts/assemble_site.sh
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build-site
-    runs-on: ubuntu-latest
-    # Cùng group với news.yml: 2 workflow không được deploy Pages chồng nhau
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/pages.yml

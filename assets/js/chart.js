@@ -28,9 +28,11 @@ function prefsSetState(kind, text) {
   const el = document.getElementById('prefsSyncBadge');
   if (el) { el.className = 'mkt-badge ' + kind; el.textContent = text; }
 }
+let prefsClockOffset = 0;   // độ lệch đồng hồ server − client (ms), cập nhật mỗi lần gọi Worker
+function prefsNow() { return Date.now() + prefsClockOffset; }
 function prefsTouch(key) {
   if (!prefsEligible(key)) return;
-  const m = prefsMetaLoad(); m[key] = Date.now(); prefsMetaSave(m);
+  const m = prefsMetaLoad(); m[key] = prefsNow(); prefsMetaSave(m);
   prefsSync.dirty.add(key);
   if (prefsCfg()) { clearTimeout(prefsSync.timer); prefsSync.timer = setTimeout(() => prefsPush(), 1500); }
 }
@@ -46,7 +48,7 @@ function prefsLocalItems(keys) {
     const raw = localStorage.getItem(k);
     if (raw == null) continue;
     let v; try { v = JSON.parse(raw); } catch (e) { continue; }
-    if (!m[k]) { m[k] = Date.now(); changed = true; }   // dữ liệu có từ trước khi có đồng bộ: coi như mới sửa lúc này
+    if (!m[k]) { m[k] = prefsNow(); changed = true; }   // dữ liệu có từ trước khi có đồng bộ: coi như mới sửa lúc này
     out[k] = { v, t: m[k] };
   }
   if (changed) prefsMetaSave(m);
@@ -67,18 +69,35 @@ function prefsApplyRemote(items) {
   if (changed.length) prefsMetaSave(m);
   return changed;
 }
-function prefsRequest(cfg, method, body, keepalive) {
+async function prefsRequest(cfg, method, body, keepalive) {
   const opts = { method, headers: { 'Authorization': cfg.secret } };
   if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
   if (keepalive && opts.body && opts.body.length < 60000) opts.keepalive = true;   // gửi kịp khi tab vừa bị ẩn/đóng
-  return mktFetchJson(`${cfg.base}/api/prefs`, opts, 12000);
+  const t0 = Date.now();
+  const res = await mktFetchJson(`${cfg.base}/api/prefs`, opts, 12000);
+  if (res && typeof res.now === 'number' && Number.isFinite(res.now)) {
+    prefsClockOffset = res.now - Math.round((t0 + Date.now()) / 2);
+  }
+  return res;
 }
 function prefsErrText(e) {
   return /404|Not Found/i.test(e.message)
     ? 'Worker chưa có /api/prefs — chạy “npx wrangler deploy” trong thư mục worker'
     : `Lỗi đồng bộ thiết lập (${e.message}) — vẫn lưu trên máy này`;
 }
-async function prefsPush() {
+// Xếp hàng các lượt đồng bộ: Worker đọc-gộp-ghi KV không nguyên tử nên 2 PUT chồng nhau có thể làm mất khoá.
+let prefsQueue = Promise.resolve();
+function prefsQueued(job) {
+  const run = prefsQueue.then(job);
+  prefsQueue = run.catch(() => {});
+  return run;
+}
+function prefsPush() {
+  // tab đang ẩn/đóng: gửi ngay, không chờ hàng đợi
+  return document.visibilityState === 'hidden' ? prefsPushNow() : prefsQueued(prefsPushNow);
+}
+function prefsSyncNow() { return prefsQueued(prefsSyncRun); }
+async function prefsPushNow() {
   const cfg = prefsCfg();
   if (!cfg) return [];
   clearTimeout(prefsSync.timer);
@@ -97,7 +116,7 @@ async function prefsPush() {
   }
 }
 // Kéo về → áp bản mới hơn → đẩy lên những khoá chỉ có ở máy này (hoặc mới hơn bản trên Worker).
-async function prefsSyncNow() {
+async function prefsSyncRun() {
   const cfg = prefsCfg();
   if (!cfg) { prefsSetState('warn', 'Chưa nhập mã bí mật — thiết lập chỉ lưu trên máy này'); return []; }
   try {
@@ -111,7 +130,10 @@ async function prefsSyncNow() {
       const r2 = await prefsRequest(cfg, 'PUT', { items: up });
       prefsApplyRemote(r2.items);
     }
-    prefsSync.dirty.clear();
+    // chỉ bỏ đánh dấu khoá đã gửi; khoá sửa trong lúc chờ mạng thì giữ lại để đẩy tiếp
+    const meta = prefsMetaLoad();
+    for (const k of [...prefsSync.dirty]) if (local[k] && meta[k] === local[k].t) prefsSync.dirty.delete(k);
+    if (prefsSync.dirty.size) { clearTimeout(prefsSync.timer); prefsSync.timer = setTimeout(() => prefsPush(), 1500); }
     prefsSetState('ok', `Đã đồng bộ thiết lập (${Object.keys(local).length} mục)`);
     return changed;
   } catch (e) {
@@ -137,6 +159,7 @@ function prefsConsumeSetupLink() {
     const cfg = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
     if (cfg && typeof cfg.s === 'string' && cfg.s.length >= MKT_MIN_SECRET_LEN) {
       if (typeof cfg.u === 'string' && /^https:\/\//.test(cfg.u)) localStorage.setItem(PREFS_KEY_WORKER_URL, cfg.u.replace(/\/+$/, ''));
+      if (mktSecret() !== cfg.s.trim()) mktForgetWatchlistSync();   // kho KV khác: lần tới phải gộp, không đẩy đè
       localStorage.setItem(PREFS_KEY_MKT_SECRET, cfg.s);
       ok = true;
     }
@@ -167,7 +190,7 @@ function wireRiskPanel(s, hist) {
     .sort((a, b) => b.localeCompare(a));
 
   select.innerHTML = `<option value="total">Tất cả</option>` +
-    years.map(y => `<option value="${y}">${y}</option>`).join('');
+    years.map(y => `<option value="${coreEsc(y)}">${coreEsc(y)}</option>`).join('');
 
   // Khôi phục lựa chọn kỳ đã xem lần gần nhất (nếu vẫn còn hợp lệ trong danh
   // sách năm hiện có), mặc định "Tất cả" nếu chưa từng chọn hoặc năm đó
@@ -273,9 +296,9 @@ function initChart(hist, events, baseDate) {
       return `${d.getFullYear()}-${String(hStartMonth + 1).padStart(2, '0')}-01`;
     }
     if (tf === 'Y') return `${d.getFullYear()}-01-01`;
-    const dow = (d.getDay() + 6) % 7; // 0 = thứ 2
-    const monday = new Date(d);
-    monday.setDate(d.getDate() - dow);
+    // tính theo UTC: toISOString() của nửa đêm giờ VN sẽ lùi về Chủ nhật
+    const monday = new Date(dateStr + 'T00:00:00Z');
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     return monday.toISOString().slice(0, 10);
   }
 
@@ -673,11 +696,11 @@ function initChart(hist, events, baseDate) {
       Object.entries(periodEv.stocks || {}).forEach(([symbol, qty]) => {
         if (!qty) return;
         const dir = qty > 0 ? 'tt-up' : 'tt-down';
-        rows += `<div class="tt-row"><span class="tt-lbl">${symbol}</span><span class="${dir}">${qty > 0 ? '+' : ''}${fmtNum(qty, 0)}</span></div>`;
+        rows += `<div class="tt-row"><span class="tt-lbl">${coreEsc(symbol)}</span><span class="${dir}">${qty > 0 ? '+' : ''}${fmtNum(qty, 0)}</span></div>`;
       });
       Object.entries(periodEv.corp_stocks || {}).forEach(([symbol, qty]) => {
         if (!qty) return;
-        rows += `<div class="tt-row"><span class="tt-lbl">${symbol} (chia tách/cổ tức)</span><span class="tt-amber">${qty > 0 ? '+' : ''}${fmtNum(qty, 0)}</span></div>`;
+        rows += `<div class="tt-row"><span class="tt-lbl">${coreEsc(symbol)} (chia tách/cổ tức)</span><span class="tt-amber">${qty > 0 ? '+' : ''}${fmtNum(qty, 0)}</span></div>`;
       });
       if (periodEv.cash_in) {
         rows += `<div class="tt-row"><span class="tt-lbl">D</span><span class="tt-up">+${fmtVND(periodEv.cash_in)}</span></div>`;

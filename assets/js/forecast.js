@@ -239,28 +239,32 @@ function fcCalcRatios(finMap, evList, cutoffYear, windowYears = 6) {
       .sort((a, b) => (a.y - b.y) || (a.q - b.q));
     const postPbt = postQs.filter(r => fcRatioOk(r.np, r.pbt)).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.pbt) }));
     const postNpt = postQs.filter(r => fcRatioOk(r.np, r.npt)).map(r => ({ y: `Q${r.q}/${r.y}`, v: Number(r.np) / Number(r.npt) }));
-    if (postPbt.length >= 1) npToPbt = { val: fcMedian(postPbt.map(x => x.v)), n: postPbt.length, unit: 'quý', rows: postPbt };
-    if (postNpt.length >= 1) npToNpt = { val: fcMedian(postNpt.map(x => x.v)), n: postNpt.length, unit: 'quý', rows: postNpt };
+    // Cần ít nhất 2 quý sau mốc đổi cấu trúc để tránh bám vào duy nhất 1 quý bất thường/gần nhất.
+    if (postPbt.length >= 2) npToPbt = { val: fcMedian(postPbt.map(x => x.v)), n: postPbt.length, unit: 'quý', rows: postPbt };
+    if (postNpt.length >= 2) npToNpt = { val: fcMedian(postNpt.map(x => x.v)), n: postNpt.length, unit: 'quý', rows: postNpt };
   }
 
+  const useShiftedMi = shifted && mRecent.length >= 2;
   return {
     annual, shifted,
     shiftLabel: shifted ? `Q${mSeries[cutIdx].q}/${mSeries[cutIdx].y}` : null,
     npToPbt, npToNpt,
     eqInc: { val: fcMedian((eqIncRows.length ? eqIncRows : eqIncAllRows).map(x => x.v)), n: eqIncRows.length || eqIncAllRows.length, excluded: eqIncAllRows.filter(x => x.hasPaidCap).map(x => x.y), allRows: eqIncAllRows },
-    miRatio: { val: shifted ? fcMedian(mRecent.map(x => x.v)) : fcMedian(miRows.map(x => x.v)), n: shifted ? mRecent.length : miRows.length, unit: shifted ? 'quý' : 'năm', rows: shifted ? mRecent : miRows },
+    miRatio: { val: useShiftedMi ? fcMedian(mRecent.map(x => x.v)) : fcMedian(miRows.map(x => x.v)), n: useShiftedMi ? mRecent.length : miRows.length, unit: useShiftedMi ? 'quý' : 'năm', rows: useShiftedMi ? mRecent : miRows },
   };
 }
 
 function fcLoadOv(ticker, year) {
   try {
     const raw = localStorage.getItem(`ptv1.fc.${ticker}.${year}`);
-    return raw ? JSON.parse(raw) : {};
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   } catch { return {}; }
 }
 
 function fcSaveOv(ticker, ov, year) {
   try { localStorage.setItem(`ptv1.fc.${ticker}.${year}`, JSON.stringify(ov)); } catch {}
+  if (typeof prefsTouch === 'function') prefsTouch(`ptv1.fc.${ticker}.${year}`);   // đồng bộ lên Worker
 }
 
 function fcSetManual(ov, col, key, raw) {
@@ -367,11 +371,11 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
     })
     .sort((a, b) => String(a.ex || a.pub || '9999').localeCompare(String(b.ex || b.pub || '9999')));
 
-  // Tính hệ số điều chỉnh cổ phiếu, tiền thu phát hành và thị giá từ các sự kiện 2026 chưa vào BCTC / chưa vào giá
-  let futureFreeMul = 1;
-  let futurePaidRatio = 0;
+  // Tính hệ số điều chỉnh cổ phiếu, tiền thu phát hành và thị giá theo ĐÚNG THỨ TỰ thời gian
+  let futureShareMul = 1;
   let totalFutureProceeds = 0;
   let adjPrice = lastPx;
+  const issueMuls = [];   // [{ d, mul }] lưu hệ số số CP lũy kế sau từng đợt chưa vào BCTC
   for (const e of ev2026) {
     if (!e.enabled) continue;
     if (e.kind === 'free' && !e.inPx && e.r > 0 && adjPrice != null) {
@@ -380,29 +384,44 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
       adjPrice = (adjPrice + Number(e.r) * e.issuePrice) / (1 + Number(e.r));
     }
     if (!e.inActBctc && e.r > 0) {
-      if (e.kind === 'free') futureFreeMul *= (1 + Number(e.r));
-      else if (e.kind === 'rights' || e.kind === 'paid') {
-        futurePaidRatio += Number(e.r);
-        if (baseShares != null && e.issuePrice > 0) totalFutureProceeds += baseShares * Number(e.r) * e.issuePrice;
+      if (e.kind === 'free') {
+        futureShareMul *= (1 + Number(e.r));
+        issueMuls.push({ d: e.ex || e.pub || '9999', mul: futureShareMul });
+      } else if (e.kind === 'rights' || e.kind === 'paid') {
+        if (baseShares != null && e.issuePrice > 0) {
+          totalFutureProceeds += baseShares * futureShareMul * Number(e.r) * e.issuePrice;
+        }
+        futureShareMul *= (1 + Number(e.r));
+        issueMuls.push({ d: e.ex || e.pub || '9999', mul: futureShareMul });
       }
     }
   }
+  const shareMulBefore = d => {
+    let m = 1;
+    for (const step of issueMuls) if (step.d < d) m = step.mul;
+    return m;
+  };
 
   // Cổ tức tiền có GDKHQ sau quý BCTC gần nhất (trong năm KH) coi như chưa trừ vào VCSH; người dùng nhập thì ghi đè (kể cả 0)
   const divSeen = new Set();
   const divEvs = evList.filter(e => e.c === 'DIV' && e.vps > 0 && e.ex && e.ex <= `${planYear}-12-31`)
     .sort((a, b) => a.ex.localeCompare(b.ex));
   const bookedDivs = fcBookedDivs(finMap, divEvs, planYear);
-  const autoDiv2026 = evList.filter(e => {
+  const autoDivEvs = evList.filter(e => {
     if (e.c !== 'DIV' || !(e.vps > 0) || !e.ex || !(e.ex > lastActEnd && e.ex <= `${planYear}-12-31`)) return false;
     const k = `${e.ex}|${e.vps}`;
     if (divSeen.has(k) || bookedDivs.has(k)) return false;
     divSeen.add(k);
     return true;
-  }).reduce((s, e) => s + Number(e.vps), 0);
+  });
+  const autoDiv2026 = autoDivEvs.reduce((s, e) => s + Number(e.vps), 0);
   const hasExplicitDiv = ov.planDivVps != null && ov.planDivVps !== '' && Number(ov.planDivVps) >= 0;
   const divVps = hasExplicitDiv ? Number(ov.planDivVps) : autoDiv2026;
-  const futureDivCash = baseShares != null ? divVps * baseShares : 0;
+  const futureDivCash = baseShares == null ? 0 : (
+    hasExplicitDiv
+      ? divVps * baseShares
+      : autoDivEvs.reduce((s, e) => s + Number(e.vps) * baseShares * shareMulBefore(e.ex), 0)
+  );
 
   // Nhận diện chỉ tiêu kế hoạch công ty công bố (LNTT hay LNST)
   const defPlanType = fcDetectPlanBasis(plan2026, group, ratios);
@@ -598,7 +617,7 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
       const rawSh = r.cap > 0 ? Number(r.cap) / FC_PAR : baseShares;
       sh = rawSh != null ? rawSh * qFreeScaleToEnd(sp.y, sp.q) : null;
     } else {
-      sh = baseShares != null ? baseShares * futureFreeMul * (1 + futurePaidRatio) : null;
+      sh = baseShares != null ? baseShares * futureShareMul : null;
     }
 
     if (isAct) {
@@ -676,6 +695,8 @@ function fcAnalyze(doc, liveForecast, liveShares, ov = {}, ai = null) {
   };
 }
 
+// null khi thiếu tử số (null / x trong JS ra 0, sẽ hiện nhầm 0%)
+function fcDiv(n, d) { return n != null && d > 0 ? n / d : null; }
 function fcFmtB(v, d = 0) { return v == null || !Number.isFinite(v) ? '—' : mktFmtNum(v / 1e9, d); }
 function fcFmtM(v, d = 1) { return v == null || !Number.isFinite(v) ? '—' : mktFmtNum(v / 1e6, d); }
 function fcFmtX(v, d = 2) { return v == null || !Number.isFinite(v) ? '—' : v.toFixed(d) + 'x'; }
@@ -916,7 +937,7 @@ async function renderMktForecast(content, t) {
           </div>
           <div class="fc-fld">
             <label>Số CP hiện hành (triệu) <small>${a.baseShares ? mktEsc(a.sharesSource) : 'thiếu'}</small></label>
-            <input id="fcShares" type="number" step="1" class="${isOv('sharesM') ? 'ov' : ''}" placeholder="—" value="${isOv('sharesM') ? ov.sharesM : (a.baseShares ? (a.baseShares / 1e6).toFixed(2) : '')}">
+            <input id="fcShares" type="number" step="1" class="${isOv('sharesM') ? 'ov' : ''}" placeholder="—" value="${isOv('sharesM') ? (Number.isFinite(Number(ov.sharesM)) ? Number(ov.sharesM) : '') : (a.baseShares ? (a.baseShares / 1e6).toFixed(2) : '')}">
           </div>
         </div>
         <details class="fc-more"><summary>Lưu ý khi đọc số</summary><div class="fc-note">
@@ -940,11 +961,11 @@ async function renderMktForecast(content, t) {
             </thead>
             <tbody>
               ${a.group === 'bank' ? '' : yRow('Doanh thu thuần', x => fcFmtB(x.rev, 0), yInp('rev', yc.rev, byRatio(yc.rev, yc.mode === 'plan' && a.pubRev == null && yc.rev === a.planRev)))}
-              ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(x.rev > 0 ? (a.planType === 'pbt' ? x.pbt : x.npt) / x.rev : null, 1), fcFmtPct(yc.rev > 0 && yBase != null ? yBase / yc.rev : null, 1))}
+              ${a.group === 'bank' ? '' : yRow(`${basisLbl} / Doanh thu thuần`, x => fcFmtPct(fcDiv(a.planType === 'pbt' ? x.pbt : x.npt, x.rev), 1), fcFmtPct(yc.rev > 0 && yBase != null ? yBase / yc.rev : null, 1))}
               ${yRow('Lợi nhuận trước thuế', x => fcFmtB(x.pbt, 0), byRatio(yc.pbt, yc.pbtDerived))}
               ${yRow('Lợi nhuận sau thuế', x => fcFmtB(x.npt, 0), byRatio(yc.npt, yc.nptDerived))}
               ${yRow('Lợi nhuận của cổ đông công ty mẹ', x => fcFmtB(x.np, 0), yInp('ttm', yc.np, fcFmtB(yc.np, 0)), 'hl')}
-              ${yRow(ratioLbl, x => fcFmtPct(a.planType === 'pbt' ? (x.pbt > 0 ? x.np / x.pbt : null) : (x.npt > 0 ? x.np / x.npt : null), 1), fcFmtPct(yBase > 0 && yc.np != null ? yc.np / yBase : null, 1))}
+              ${yRow(ratioLbl, x => fcFmtPct(fcDiv(x.np, a.planType === 'pbt' ? x.pbt : x.npt), 1), fcFmtPct(yBase > 0 && yc.np != null ? yc.np / yBase : null, 1))}
               ${yRow('Vốn chủ sở hữu', x => fcFmtB(x.eq, 0), yInp('eq', yc.eq, fcFmtB(yc.eq, 0)), 'hl')}
               ${yRow('% tăng VCSH / LNST CĐ mẹ', x => fcFmtPct((x.eq != null && x.prevEq != null && x.np > 0) ? (x.eq - x.prevEq) / x.np : null, 1), fcFmtPct(yc.eqInc, 1))}
               ${yRow('LICĐKKS', x => fcFmtB(x.mi, 0), fcFmtB(yc.mi, 0))}
@@ -990,7 +1011,7 @@ async function renderMktForecast(content, t) {
           </table>
         </div>
         ${a.planWarn ? `<p class="fc-note fc-amber">${a.planWarn}</p>` : ''}
-        ${ai ? `<p class="fc-note">AI (${mktEsc(ai.updated)}, ${ai.basis === 'news' ? 'theo tin tức' : 'tự ước lượng'}): ${mktEsc(ai.note)} ${(ai.sources || []).filter(u => /^https?:/.test(u)).map((u, i) => `<a href="${mktEsc(u)}" target="_blank" rel="noopener">nguồn ${i + 1}</a>`).join(' ')}</p>` : '<p class="fc-note">Chưa có dự phóng AI cho mã này (chạy workflow Update Market).</p>'}
+        ${ai ? `<p class="fc-note">AI (${mktEsc(ai.updated)}, ${ai.basis === 'news' ? 'theo tin tức' : 'tự ước lượng'}): ${mktEsc(ai.note)} ${(Array.isArray(ai.sources) ? ai.sources : []).filter(u => /^https?:/.test(u)).map((u, i) => `<a href="${mktEsc(u)}" target="_blank" rel="noopener">nguồn ${i + 1}</a>`).join(' ')}</p>` : '<p class="fc-note">Chưa có dự phóng AI cho mã này (chạy workflow Update Market).</p>'}
         <details class="fc-more"><summary>Cách tính từng lựa chọn và nguồn giá</summary><div class="fc-note">
           <b>Theo đà</b>: quý cuối kéo dài tốc độ 3 quý gần nhất, quý giữa nối từ quý thực tế tới số quý cuối.
           <b>Kế hoạch</b>: theo kế hoạch công ty công bố. <b>AI</b>: tra tin, không có thì ước lượng. <b>Nhập tay</b>: gõ lợi nhuận và VCSH vào ô.

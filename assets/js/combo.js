@@ -6,9 +6,18 @@ const cbCache = new Map();
 function cbLoad() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(CB_KEY)) || {}; } catch {}
-  return { pb: s.pb || [], pe: s.pe || [], ps: s.ps || [], qty: s.qty || {} };
+  // Dữ liệu có thể đến từ Worker KV: chỉ nhận mã hợp lệ và số hữu hạn (được ghép vào innerHTML)
+  const okT = t => typeof t === 'string' && /^[A-Z0-9]{1,10}$/.test(t);
+  const num = v => v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : undefined;
+  const rows = list => (Array.isArray(list) ? list : []).filter(r => r && okT(r.t))
+    .map(r => ({ t: r.t, on: !!r.on, ...(num(r.target) !== undefined && { target: num(r.target) }) }));
+  const qty = Object.fromEntries(Object.entries(s.qty || {}).map(([t, v]) => [t, num(v)]).filter(([t, v]) => okT(t) && v !== undefined));
+  return { pb: rows(s.pb), pe: rows(s.pe), ps: rows(s.ps), qty };
 }
-function cbSave(s) { try { localStorage.setItem(CB_KEY, JSON.stringify(s)); } catch {} }
+function cbSave(s) {
+  try { localStorage.setItem(CB_KEY, JSON.stringify(s)); } catch {}
+  if (typeof prefsTouch === 'function') prefsTouch(CB_KEY);   // đồng bộ lên Worker
+}
 
 // Số CP đang nắm theo danh mục (0 = không nắm giữ)
 function cbHeld(t) {
@@ -98,7 +107,7 @@ function cbFrame([kind, name, hint], rows, labels) {
           <td class="num">${r.a.nHist ? `${r.a.kHist}/${r.a.nHist}` : '—'}</td>
           ${labels.map(l => { const c = r.q.get(l); return `<td class="num est">${c ? `${fcFmtX(c.m, 2)}<br><small>${cbPct(c.up)}</small>` : '<small>đã có BCTC</small>'}</td>`; }).join('')}
           <td><input class="fc-ev-inp" type="number" min="0" step="0.1" data-f="target" data-k="${kind}" data-i="${i}" value="${r.target ?? ''}" placeholder="Nhập" aria-label="${name} mục tiêu ${r.t}"></td>
-          <td class="num">${fcFmtVnd(up != null && r.a.adjPrice != null ? r.a.adjPrice * (1 + up) : null)}</td>
+          <td class="num"${up != null && r.a.adjPrice != null && r.a.lastPx != null && r.a.adjPrice !== r.a.lastPx ? ` title="Giá mục tiêu sau điều chỉnh quyền: ${fcFmtVnd(r.a.adjPrice * (1 + up))}"` : ''}>${fcFmtVnd(up != null && r.a.lastPx != null ? r.a.lastPx * (1 + up) : null)}</td>
           <td style="text-align:center"><input type="checkbox" data-f="on" data-k="${kind}" data-i="${i}"${r.on ? ' checked' : ''} aria-label="Đưa ${r.t} vào mô phỏng"></td>
           <td><button type="button" class="mkt-btn ghost cb-add" data-del="${i}" data-k="${kind}" aria-label="Bỏ ${r.t}">×</button></td></tr>`;
       }).join('')}</tbody></table></div>` : `<p class="fc-note">Bấm + để thêm mã vào khung ${name}.</p>`}
@@ -111,11 +120,13 @@ async function renderMktCombo(content) {
   try { tickers = Object.keys((await (await fetch('data/stocks/index.json?_=' + Date.now())).json()).tickers); } catch {}
   const alive = () => content.isConnected && mktState.subTab === 'stock' && mktState.stockView === 'combo';
 
+  let seq = 0;   // lượt vẽ cũ xong muộn thì bỏ
   const draw = async () => {
+    const my = ++seq;
     const st = cbLoad();
     const frames = await Promise.all(CB_KINDS.map(async ([k]) =>
       (await Promise.all(st[k].map(async r => { const d = await cbData(r.t); return d && cbCalc(r, k, d); }))).filter(Boolean)));
-    if (!alive()) return;
+    if (my !== seq || !alive()) return;
     const rows = frames.flat();
     const labels = Array.from(new Set(rows.flatMap(r => [...r.q.keys()]))).sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b));
     fcMenuClose?.();
@@ -129,6 +140,7 @@ async function renderMktCombo(content) {
     const rowOf = el => st[el.dataset.k].find(r => r.t === frames[CB_KINDS.findIndex(k => k[0] === el.dataset.k)][Number(el.dataset.i ?? el.dataset.del)].t);
     content.querySelectorAll('[data-f]').forEach(el => el.addEventListener('change', () => {
       const r = rowOf(el), f = el.dataset.f;
+      if (!r) return;
       if (f === 'on') {
         r.on = el.checked;   // một mã chỉ gộp theo một phương pháp, tránh cộng trùng
         if (r.on) CB_KINDS.forEach(([k]) => st[k].forEach(o => { if (o !== r && o.t === r.t) o.on = false; }));

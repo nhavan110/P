@@ -107,6 +107,8 @@ def _sector_map():
         for n in tree.body:
             if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "SECTOR_MAP" for t in n.targets):
                 return dict(ast.literal_eval(n.value))
+            if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", "") == "SECTOR_MAP" and n.value is not None:
+                return dict(ast.literal_eval(n.value))
     except Exception:  # noqa: BLE001
         pass
     return {}
@@ -140,8 +142,9 @@ def load_watchlist(root=ROOT):
     if df.exists():
         try:
             for it in ((json.loads(df.read_text(encoding="utf-8")).get("positions") or {}).get("items") or []):
-                if it.get("symbol") and it.get("sector") and it["sector"] != "Khác":
-                    sectors[it["symbol"].upper()] = it["sector"]
+                sym = it.get("symbol") or it.get("code")
+                if sym and it.get("sector") and it["sector"] != "Khác":
+                    sectors[sym.upper()] = it["sector"]
         except Exception:  # noqa: BLE001
             pass
     return {t: sectors.get(t) for t in sorted(tickers)}
@@ -230,7 +233,11 @@ def decide_call(old, stats, catalog, ids, h, now, force=False):
             return True, f"(a) có điểm dữ liệu mới của chuỗi {freq}: {sid} ({snap[sid][0]} → {stats[sid]['last_date']})"
     # (b) đã đủ ngày
     try:
-        age = now - datetime.fromisoformat(old["generated_at"])
+        prev_dt = datetime.fromisoformat(old["generated_at"])
+        if prev_dt.tzinfo is None:
+            prev_dt = prev_dt.replace(tzinfo=VN_TZ)
+        now_dt = now if now.tzinfo is not None else now.replace(tzinfo=VN_TZ)
+        age = now_dt - prev_dt
         if age >= timedelta(days=REFRESH_DAYS):
             return True, f"(b) đã {age.days} ngày từ lần gần nhất (≥ {REFRESH_DAYS})"
     except Exception:  # noqa: BLE001
@@ -360,7 +367,8 @@ def validate_outlook(raw, catalog, stats, watchlist=None):
         if not ev:
             drop("highlights", i, "mất hết evidence hợp lệ"); continue
         series = [s for s in (h.get("series") or []) if s in ids and stats[s].get("quality") == "ok"][:SERIES_PER_CHART_MAX]
-        item = {"priority": _num(h.get("priority")) or 99, "observation": _s(h["observation"]), "inference": _s(h.get("inference")),
+        pri = _num(h.get("priority"))
+        item = {"priority": 99 if pri is None else pri, "observation": _s(h["observation"]), "inference": _s(h.get("inference")),
                 "series": series, "evidence": ev}
         label = f"highlights[{i}]"
         _check_text(item, "observation", label, report)
@@ -411,7 +419,8 @@ def validate_outlook(raw, catalog, stats, watchlist=None):
             t = _s(t).upper()
             if t and t not in tickers and (wl is None or t in wl):
                 tickers.append(t)
-        item = {"priority": _num(c.get("priority")) or 99, "title": title, "series": series, "range": rng,
+        pri = _num(c.get("priority"))
+        item = {"priority": 99 if pri is None else pri, "title": title, "series": series, "range": rng,
                 "rebase": bool(c.get("rebase")), "observation": _s(c.get("observation")), "inference": _s(c.get("inference")),
                 "tickers": tickers, "evidence": ev}
         label = f"charts[{i}]"

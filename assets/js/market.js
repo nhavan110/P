@@ -122,7 +122,7 @@ function mktRelInfo(row) {
   const tickerKey = find(/ticker|symbol/i, isText);
   const pctKey = find(/percent|ownership|ratio|rate$/i, v => !isNaN(Number(v)));
   let pct = pctKey ? Number(row[pctKey]) : null;
-  if (pct != null && pct <= 1) pct *= 100;
+  if (pct != null && pct > 0 && pct < 1) pct *= 100;
   return { name: nameKey ? row[nameKey] : '—', ticker: tickerKey ? row[tickerKey] : '—', pct };
 }
 
@@ -168,12 +168,12 @@ function mktReleaseChartHandlers() {
 }
 
 function mktFmtNum(v, dec = 0) {
-  if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
   return Number(v).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
 function mktFmtPct(v, dec = 2) {
-  if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
   return Number(v).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
 }
 
@@ -186,6 +186,7 @@ function mktFmtTime(iso) {
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
     hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(d);
   const g = t => (parts.find(p => p.type === t) || {}).value || '';
   return `${g('year')}-${g('month')}-${g('day')} ${g('hour')}:${g('minute')}:${g('second')}`;
@@ -215,7 +216,9 @@ async function mktSyncWatchlist(mode = 'pull') {
     return;
   }
   try {
-    const meta = mktLoadWatchlistMeta();
+    let meta = mktLoadWatchlistMeta();
+    // Chưa từng đồng bộ với kho này: không được đẩy đè, phải tải về gộp trước
+    if (mode === 'push' && !meta.synced) mode = 'pull';
     if (mode === 'push') {
       const sentAt = meta.dirty && meta.updatedAt > 0 ? meta.updatedAt : Math.max(meta.updatedAt || 0, Date.now());
       const res = await mktFetchJson(`${base}/api/watchlist`, {
@@ -225,24 +228,27 @@ async function mktSyncWatchlist(mode = 'pull') {
       });
       const finalList = Array.isArray(res.tickers) ? res.tickers : mktState.watchlist;
       const finalAt = Number(res.updatedAt) || sentAt;
-      mktSaveWatchlistLocal(finalList, { updatedAt: finalAt, dirty: false, synced: true });
-      mktState.syncStatus = { kind: 'ok', text: 'Đã đồng bộ lên Worker KV' };
+      if (mktLoadWatchlistMeta().updatedAt <= sentAt) {
+        mktSaveWatchlistLocal(finalList, { updatedAt: finalAt, dirty: false, synced: true });
+        mktState.syncStatus = { kind: 'ok', text: 'Đã đồng bộ lên Worker KV' };
+      }
       return;
     }
 
     const res = await mktFetchJson(`${base}/api/watchlist`, {
       headers: { 'Authorization': secret },
     });
+    meta = mktLoadWatchlistMeta();   // đọc lại: người dùng có thể vừa sửa trong lúc chờ mạng
     const remote = Array.isArray(res.tickers) ? res.tickers : [];
     const remoteAt = Number(res.updatedAt) || 0;
     const local = Array.isArray(mktState.watchlist) ? mktState.watchlist : [];
     const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
     // Lần đồng bộ đầu tiên trên thiết bị này: gộp để không làm mất mã nào
-    if (!meta.synced && !meta.updatedAt) {
+    if (!meta.synced) {
       if (remoteAt === 0) {
         if (local.length > 0) {
-          mktSaveWatchlistMeta({ updatedAt: Date.now(), dirty: true, synced: false });
+          mktSaveWatchlistMeta({ updatedAt: Date.now(), dirty: true, synced: true });
           await mktSyncWatchlist('push');
           return;
         }
@@ -285,8 +291,6 @@ async function mktSyncWatchlist(mode = 'pull') {
 
     if (remoteAt > 0 && (remoteAt !== meta.updatedAt || !sameList(local, remote))) {
       mktSaveWatchlistLocal(remote, { updatedAt: remoteAt, dirty: false, synced: true });
-    } else if (!meta.synced) {
-      mktSaveWatchlistMeta({ ...meta, synced: true });
     }
     mktState.syncStatus = { kind: 'ok', text: `Đã đồng bộ từ Worker KV (${mktState.watchlist.length} mã)` };
   } catch (e) {
@@ -342,7 +346,9 @@ function mktSetSubTab(sub, ticker = null) {
 const mktIsIndex = t => t === 'VNINDEX';
 
 function mktSetTicker(t) {
-  mktState.ticker = String(t).toUpperCase();
+  const v = String(t ?? '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{1,10}$/.test(v)) return;
+  mktState.ticker = v;
   savePref(PREFS_KEY_MKT_TICKER, mktState.ticker);
 }
 
@@ -368,13 +374,28 @@ function mktSyncChartFs() {
   document.body.classList.toggle('mkt-chart-fs', !!on);
 }
 
+// Mốc sửa theo giờ server (nếu đã biết độ lệch) để máy chạy chậm giờ không bị coi là bản cũ
+function mktWatchlistStamp() {
+  const now = typeof prefsNow === 'function' ? prefsNow() : Date.now();
+  return Math.max(now, mktLoadWatchlistMeta().updatedAt + 1);
+}
+// Đẩy lần lượt, tránh 2 PUT chồng nhau ghi sai thứ tự trên KV
+function mktQueueWatchlistPush() {
+  mktState.wlQueue = (mktState.wlQueue || Promise.resolve()).then(() => mktSyncWatchlist('push'));
+  return mktState.wlQueue;
+}
+// Đổi URL Worker / mã bí mật = đổi kho KV: lần đồng bộ tới phải gộp
+function mktForgetWatchlistSync() {
+  mktSaveWatchlistMeta({ ...mktLoadWatchlistMeta(), synced: false });
+}
+
 function mktToggleWatchlist(ticker) {
   const t = String(ticker || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{1,10}$/.test(t)) return;
   const exists = mktState.watchlist.includes(t);
   const next = exists ? mktState.watchlist.filter(x => x !== t) : [...mktState.watchlist, t];
-  mktSaveWatchlistLocal(next, { updatedAt: Date.now(), dirty: true });
-  mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
+  mktSaveWatchlistLocal(next, { updatedAt: mktWatchlistStamp(), dirty: true });
+  mktQueueWatchlistPush().then(mktRefreshAfterWatchlist);
   mktRefreshAfterWatchlist();
 }
 
@@ -385,8 +406,8 @@ function mktReorderWatchlist(nextList) {
     const t = String(x || '').trim().toUpperCase();
     if (/^[A-Z0-9]{1,10}$/.test(t) && !seen.has(t)) { seen.add(t); clean.push(t); }
   }
-  mktSaveWatchlistLocal(clean, { updatedAt: Date.now(), dirty: true });
-  mktSyncWatchlist('push').then(mktRefreshAfterWatchlist);
+  mktSaveWatchlistLocal(clean, { updatedAt: mktWatchlistStamp(), dirty: true });
+  mktQueueWatchlistPush().then(mktRefreshAfterWatchlist);
   mktRefreshAfterWatchlist();
 }
 
@@ -455,6 +476,14 @@ function renderMarketRoot() {
 }
 
 // ── A. Theo dõi ──
+function mktSaveConnection(url, secret) {
+  const before = mktWorkerBase() + '|' + mktSecret();
+  try {
+    localStorage.setItem(PREFS_KEY_WORKER_URL, url);
+    localStorage.setItem(PREFS_KEY_MKT_SECRET, secret);
+  } catch (e) { /* bỏ qua */ }
+  if (before !== mktWorkerBase() + '|' + mktSecret()) mktForgetWatchlistSync();
+}
 function renderMktWatchlist(body) {
   const wl = mktState.watchlist;
   const st = mktState.syncStatus;
@@ -483,7 +512,7 @@ function renderMktWatchlist(body) {
             <input id="wlWorkerInput" class="mkt-input" style="width:100%; margin-top:4px;" placeholder="https://p-market-worker.xxx.workers.dev" value="${mktEsc(mktWorkerBase())}">
           </label>
           <label style="font-size:12px; color:var(--muted);">Mã bí mật cá nhân (lưu SHA-256 trên KV)
-            <input id="wlSecretInput" type="password" class="mkt-input" style="width:100%; margin-top:4px;" placeholder="Nhập mã bí mật (>= 4 ký tự)" value="${mktEsc(mktSecret())}">
+            <input id="wlSecretInput" type="password" class="mkt-input" style="width:100%; margin-top:4px;" placeholder="Nhập mã bí mật (>= ${MKT_MIN_SECRET_LEN} ký tự)" value="${mktEsc(mktSecret())}">
           </label>
           <div class="mkt-toolbar" style="margin-bottom:0;">
             <button type="button" class="mkt-btn" id="wlSaveSyncBtn">Lưu &amp; Đồng bộ</button>
@@ -525,17 +554,15 @@ function renderMktWatchlist(body) {
   document.getElementById('wlSaveSyncBtn').addEventListener('click', async () => {
     const wurl = document.getElementById('wlWorkerInput').value.trim().replace(/\/+$/, '');
     const sec = document.getElementById('wlSecretInput').value.trim();
-    localStorage.setItem(PREFS_KEY_WORKER_URL, wurl);
-    localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
-    await mktSyncWatchlist('push');
+    mktSaveConnection(wurl, sec);
+    await mktSyncWatchlist('pull');   // pull tự đẩy lên nếu máy này có bản mới hơn
     await prefsSyncNow();
     renderWatchlistPage();
   });
   document.getElementById('wlPullBtn').addEventListener('click', async () => {
     const wurl = document.getElementById('wlWorkerInput').value.trim().replace(/\/+$/, '');
     const sec = document.getElementById('wlSecretInput').value.trim();
-    localStorage.setItem(PREFS_KEY_WORKER_URL, wurl);
-    localStorage.setItem(PREFS_KEY_MKT_SECRET, sec);
+    mktSaveConnection(wurl, sec);
     await mktSyncWatchlist('pull');
     await prefsSyncNow();
     renderWatchlistPage();
@@ -589,7 +616,7 @@ function mktStockEvents(doc) {
 
 // Chỉ đọc file tĩnh data/stocks/<MÃ>.json (không gọi Worker); null = mã chưa có file
 async function mktLoadDoc(t) {
-  const cached = mktState.stockCache[t]?.doc;
+  const cached = mktState.stockCache?.[t]?.doc;
   if (cached) return cached;
   mktState.docCache = mktState.docCache || {};
   if (t in mktState.docCache) return mktState.docCache[t];
@@ -608,7 +635,7 @@ function mktCalendarHtml(items, today) {
   const group = list => {
     let prev = '', html = '';
     for (const it of list) {
-      if (it.date !== prev) { prev = it.date; html += `<div class="cal-day">${mktDmy(it.date)}${it.date === today ? ' · Hôm nay' : ''}</div>`; }
+      if (it.date !== prev) { prev = it.date; html += `<div class="cal-day">${mktEsc(mktDmy(it.date))}${it.date === today ? ' · Hôm nay' : ''}</div>`; }
       html += `<button type="button" class="cal-row" data-cal="${mktEsc(it.ticker)}" title="${mktEsc(it.detail)}">
         <i style="background:${MKT_EV_KINDS[it.type].color}">${it.type}</i><b>${mktEsc(it.ticker)}</b>
         <span>${mktEsc(it.title)}<small>${mktEsc(it.detail)}</small></span></button>`;
@@ -652,8 +679,11 @@ function renderMktStock(body) {
   };
   document.getElementById('stkGoBtn')?.addEventListener('click', goFn);
   document.getElementById('stkVniBtn')?.addEventListener('click', () => { mktSetTicker('VNINDEX'); renderMktStock(body); });
-  document.getElementById('stkTickerInp')?.addEventListener('keydown', e => { if (e.key === 'Enter') goFn(); });
-  document.getElementById('stkTickerInp')?.addEventListener('change', goFn);   // chọn từ gợi ý
+  document.getElementById('stkTickerInp')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goFn(); } });
+  document.getElementById('stkTickerInp')?.addEventListener('change', e => {
+    const v = e.target.value.trim().toUpperCase();
+    if (v && v !== mktState.ticker) goFn();
+  });   // chọn từ gợi ý
   document.getElementById('stkWlBtn')?.addEventListener('click', () => mktToggleWatchlist(t));
   body.querySelectorAll('[data-sview]').forEach(b => b.addEventListener('click', () => { mktSetStockView(b.dataset.sview); renderMktStock(body); }));
 

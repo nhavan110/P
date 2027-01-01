@@ -23,6 +23,8 @@ m = G.merge_ledgers(base, a, b)
 assert m["used"] == {"m1": 6, "m2": 1} and m["dead"] == {"m3": "hết quota"} and m["flags"]["m1"]["no_thinking"] is True, m
 new_day = {"day": "2026-12-18", "used": {"m1": 1}, "dead": {}, "flags": {}}
 assert G.merge_ledgers(base, a, new_day) == new_day and G.merge_ledgers(base, new_day, a) == new_day      # khác ngày: lấy sổ ngày mới
+assert G.merge_ledgers({}, a, b)["used"] == {"m1": 5, "m2": 1}                                           # base rỗng/lỗi: lấy max, không đếm đúp
+assert G.merge_ledgers({"day": "2026-12-16", "used": {"m1": 99}}, a, b)["used"] == {"m1": 9, "m2": 1}    # base ngày cũ: 2 bên đếm từ 0 -> cộng
 assert G.merge_ledgers({}, {}, {})["used"] == {}
 with tempfile.TemporaryDirectory() as td:                                                                # CLI đúng giao thức merge driver của git
     fs = {}
@@ -81,6 +83,14 @@ with tempfile.TemporaryDirectory() as td:
 sys.path.insert(0, str(ROOT / "crawl"))
 try:
     import news_pipeline as NP
+    from datetime import timedelta
+    with tempfile.TemporaryDirectory() as td:          # không có AI -> giữ bản tin AI còn mới
+        p = Path(td) / "feed.json"
+        p.write_text(json.dumps({"generated_at": NP.NOW.isoformat(), "stats": {"ai": True}}), encoding="utf-8")
+        no_ai, has_ai = {"stats": {"ai": False}}, {"stats": {"ai": True}}
+        assert NP.keep_old_feed(no_ai, p) and not NP.keep_old_feed(has_ai, p)
+        assert not NP.keep_old_feed(no_ai, p, NP.NOW + timedelta(hours=37))
+        assert not NP.keep_old_feed(no_ai, Path(td) / "khong-co.json")
     assert NP.GeminiRouter is G.GeminiRouter and NP.MODEL_CHAIN == G.MODEL_CHAIN and NP.parse_json_response is G.parse_json_response
 except ImportError as e:      # runner không cài feedparser (requirements gốc) -> bỏ qua phần này
     print("(bỏ qua kiểm tra news_pipeline:", e, ")")

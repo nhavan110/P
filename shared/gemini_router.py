@@ -70,6 +70,7 @@ class GeminiRouter:
                     st = json.load(f)
             except Exception:
                 st = {}
+        if not isinstance(st, dict): st = {}
         if st.get("day") != self.today_pt():                # qua mốc reset -> sổ mới (giữ cờ khả năng của model)
             st = {"day": self.today_pt(), "used": {}, "dead": {}, "flags": st.get("flags", {})}
         for k in ("used", "dead", "flags"): st.setdefault(k, {})
@@ -205,10 +206,19 @@ def merge_ledgers(base, a, b):
     if a.get("day") != b.get("day"):                      # khác ngày PT: lấy sổ của ngày mới hơn
         return a if (a.get("day") or "") > (b.get("day") or "") else b
     day = a.get("day")
-    b0 = base.get("used", {}) if base.get("day") == day else {}
+    a_used = a.get("used") if isinstance(a.get("used"), dict) else {}
+    b_used = b.get("used") if isinstance(b.get("used"), dict) else {}
+    base_ok = base.get("day") == day and isinstance(base.get("used"), dict)
     used = {}
-    for m in set(a.get("used", {})) | set(b.get("used", {})):
-        used[m] = max(0, a.get("used", {}).get(m, 0) + b.get("used", {}).get(m, 0) - b0.get(m, 0))
+    for m in set(a_used) | set(b_used):
+        av, bv = a_used.get(m, 0), b_used.get(m, 0)
+        if base_ok:
+            used[m] = max(av, bv, av + bv - base["used"].get(m, 0))
+        elif base.get("day") and base["day"] < day:
+            used[m] = av + bv          # base là sổ ngày cũ: 2 bên đều đếm lại từ 0 -> cộng dồn
+        else:
+            # base lỗi/rỗng: không biết phần chung -> lấy max để không đếm đúp
+            used[m] = max(av, bv)
     flags = {}
     for src in (base, a, b):
         for m, f in (src.get("flags") or {}).items():

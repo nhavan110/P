@@ -6,7 +6,7 @@
 - search_news: Google News RSS + nội dung từng bài, dùng thay cho công cụ Google Search của Gemini.
 Chỉ phụ thuộc requests + thư viện chuẩn.
 """
-import html, ipaddress, json, re, socket
+import html, ipaddress, json, re, socket, time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from email.utils import parsedate_to_datetime
@@ -14,10 +14,13 @@ from html.parser import HTMLParser
 from urllib.parse import quote, quote_plus, urljoin, urlsplit
 
 import requests
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 TIMEOUT = 12
 MAX_BYTES = 2_000_000
+MAX_SECONDS = 30        # trần thời gian tải thân bài (timeout của requests chỉ tính giữa 2 gói tin)
 MIN_TEXT = 200          # ngắn hơn mức này coi như không đọc được (trang chặn, trang video...)
 BATCH_URL = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
 
@@ -31,6 +34,35 @@ def is_public(url):
         return all(ipaddress.ip_address(a[4][0]).is_global for a in socket.getaddrinfo(p.hostname, None))
     except (OSError, ValueError):
         return False
+
+
+# Chống DNS rebinding: is_public() phân giải tên trước, nhưng lúc kết nối DNS có thể trả IP khác.
+# Vì vậy kiểm tra lại IP của kết nối THẬT, trước khi bắt tay TLS / gửi request.
+class _Guard:
+    def _new_conn(self):
+        sock = super()._new_conn()
+        if not ipaddress.ip_address(sock.getpeername()[0]).is_global:
+            sock.close()
+            raise OSError("địa chỉ nội bộ")
+        return sock
+
+
+class _HTTP(_Guard, HTTPConnection): pass
+class _HTTPS(_Guard, HTTPSConnection): pass
+class _HTTPPool(HTTPConnectionPool): ConnectionCls = _HTTP
+class _HTTPSPool(HTTPSConnectionPool): ConnectionCls = _HTTPS
+
+
+class _PublicOnly(requests.adapters.HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {"http": _HTTPPool, "https": _HTTPSPool}
+
+
+SAFE = requests.Session()
+SAFE.trust_env = False          # qua proxy thì IP kết nối là của proxy, không kiểm tra được đích
+SAFE.mount("http://", _PublicOnly())
+SAFE.mount("https://", _PublicOnly())
 
 
 def is_google_news(url):
@@ -116,7 +148,7 @@ def extract_text(page):
     return text if len(text) >= MIN_TEXT else p.desc
 
 
-def fetch_text(url, max_chars=1500, session=requests):
+def fetch_text(url, max_chars=1500, session=SAFE):
     """-> nội dung bài (cắt ở max_chars) hoặc "" nếu không đọc được."""
     try:
         for _ in range(4):                       # tự theo redirect để kiểm tra từng địa chỉ
@@ -131,14 +163,18 @@ def fetch_text(url, max_chars=1500, session=requests):
             if r.status_code != 200 or "html" not in r.headers.get("content-type", ""):
                 r.close()
                 return ""
-            raw = b""
-            for chunk in r.iter_content(65536):
+            raw, deadline = b"", time.monotonic() + MAX_SECONDS
+            for chunk in r.iter_content(16384):
                 raw += chunk
-                if len(raw) >= MAX_BYTES:
+                if len(raw) >= MAX_BYTES or time.monotonic() > deadline:
                     break
             r.close()
             charset = re.search(r"charset=([\w-]+)", r.headers.get("content-type", ""))
-            text = extract_text(raw.decode(charset.group(1) if charset else "utf-8", "replace"))
+            try:
+                page = raw.decode(charset.group(1) if charset else "utf-8", "replace")
+            except LookupError:                  # charset lạ do máy chủ khai sai
+                page = raw.decode("utf-8", "replace")
+            text = extract_text(page)
             return text[:max_chars] if len(text) >= 80 else ""
     except Exception:
         return ""

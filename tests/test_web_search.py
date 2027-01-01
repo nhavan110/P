@@ -45,4 +45,11 @@ del os.environ["AGY_SEARCH"]
 used = False                                                       # không gọi search_web -> RSS, thôi thử
 many = [f"M{i:02}" for i in range(9)]
 assert W.search_tickers(many, router, rss)["M08"] == ["rss M08"] and len(calls) == 2
+async def no_sdk(prompt):                                           # thiếu SDK -> không trừ hạn mức
+    raise ImportError("google.antigravity")
+
+W._ask, W._broken = no_sdk, False
+before = router.st["used"][W.MODEL]
+assert W.search_tickers(["NEW"], router, rss) == {"NEW": ["rss NEW"]}
+assert router.st["used"][W.MODEL] == before
 print("ALL WEB SEARCH TESTS PASSED")

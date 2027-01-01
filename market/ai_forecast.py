@@ -2,15 +2,17 @@
 """Code tải tin (crawl/web_search.py) rồi hỏi Gemini 1 request cho TẤT CẢ mã, rồi dự phóng LNST mẹ cả năm + đợt phát hành chưa vào BCTC -> data/forecast_ai.json.
 Không có tin mới thì AI tự ước lượng. Lỗi / hết quota: giữ số cũ."""
 import json
+import math
 import re, sys
 from urllib.request import Request, urlopen
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for _p in (ROOT, ROOT / "crawl", ROOT / "market"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 from shared import gemini_router as G  # noqa: E402
+from shared.common import VN_TZ, write_json_atomic  # noqa: E402
 import ai_events as E
 import article_text
 import web_search
@@ -35,6 +37,34 @@ def fetch_plan(ticker, year):
         print(f"[ai_forecast] {ticker}: không lấy được kế hoạch ({e})")
         return []
 
+def _finite(v):
+    """Số hữu hạn (nhận cả chuỗi số), ngược lại None."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) and not isinstance(v, bool) else None
+
+def clean_forecast(d):
+    """Chỉ giữ đúng trường & đúng kiểu mà web đọc; thiếu np_ty/basis -> ném lỗi."""
+    np_ty = _finite(d["np_ty"])
+    if np_ty is None or d["basis"] not in ("news", "estimate"):
+        raise ValueError("np_ty/basis không hợp lệ")
+    text = lambda k: d[k].strip()[:800] if isinstance(d.get(k), str) else ""
+    src = d.get("sources")
+    events = {}
+    for eid, e in (d["events"].items() if isinstance(d.get("events"), dict) else []):
+        if not isinstance(e, dict):
+            continue
+        price = _finite(e.get("price"))
+        item = {"price": price if price and price > 0 else None, "basis": "news" if e.get("basis") == "news" else "estimate"}
+        if isinstance(e.get("in_year"), bool):
+            item["in_year"] = e["in_year"]
+        events[eid] = item
+    return {"np_ty": np_ty, "rev_ty": _finite(d.get("rev_ty")), "basis": d["basis"], "note": text("note"),
+            "compare": text("compare"), "sources": [u for u in src if isinstance(u, str)] if isinstance(src, list) else [],
+            "events": events}
+
 def parse(text):
     """-> {mã: dự phóng}, bỏ mã thiếu trường; None nếu không còn mã nào."""
     try:
@@ -44,8 +74,7 @@ def parse(text):
     out = {}
     for t, d in data.items() if isinstance(data, dict) else []:
         try:
-            float(d["np_ty"]); assert d["basis"] in ("news", "estimate")
-            out[t] = d
+            out[t] = clean_forecast(d)
         except Exception:
             pass
     return out or None
@@ -77,7 +106,7 @@ def fix_plan_claim(d, info):
     if not plan or plan <= 0 or done is None or done < plan:
         return d
     fact = (f"Lũy kế {info['luy_ke']['so_quy']} quý, LNST toàn công ty {done / 1e9:,.0f} tỷ, đã đạt kế hoạch năm "
-            f"{plan / 1e9:,.0f} tỷ.").replace(",.0f", "")
+            f"{plan / 1e9:,.0f} tỷ.")
     fact = re.sub(r"(?<=\d),(?=\d{3})", ".", fact)
     for k in ("note", "compare"):
         if re.search(r"gần\s+(như\s+)?(hoàn thành|đạt|chạm|về đích|cán)", d.get(k) or "", re.I):
@@ -97,17 +126,30 @@ Trả đủ mọi mã. Chỉ trả JSON: {{"tickers": {{"<MÃ>": {{"np_ty": LNST
 Không có tin thì vẫn ước lượng từ đà các quý và mùa vụ. Không bịa nguồn."""
 
 def main():
-    out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
-    verdicts = json.loads(E.OUT.read_text(encoding="utf-8")) if E.OUT.exists() else {}
-    today = date.today()
-    batch, last_q, stale = {}, {}, False
+    if not G.api_key():
+        print("[ai_forecast] chưa có GEMINI_API_KEY — giữ số cũ")
+        return
+    try:
+        out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    except Exception as e:
+        print(f"[ai_forecast] cảnh báo: không đọc được {OUT.name} ({e}), khởi tạo rỗng")
+        out = {}
+    try:
+        verdicts = json.loads(E.OUT.read_text(encoding="utf-8")) if E.OUT.exists() else {}
+    except Exception as e:
+        print(f"[ai_forecast] cảnh báo: không đọc được {E.OUT.name} ({e}), bỏ qua phán quyết")
+        verdicts = {}
+    today = datetime.now(VN_TZ).date()
+    batch, last_q = {}, {}
     for f, doc in E.load_docs(ROOT / "data" / "stocks").items():
         t = f.stem
         fin = sorted(doc.get("fin", []), key=lambda r: (r["y"], r["q"]))[-6:]
         if not fin: continue
         last_q[t] = f"{fin[-1]['y']}Q{fin[-1]['q']}"
         old = out.get(t, {})
-        stale |= old.get("last_q") != last_q[t] or old.get("updated", "") <= str(today - timedelta(days=FRESH_DAYS))
+        is_stale = old.get("last_q") != last_q[t] or old.get("updated", "") <= str(today - timedelta(days=FRESH_DAYS))
+        if not is_stale:
+            continue
         events = E.apply_verdicts(doc.get("ev") or [], verdicts.get(t, {}).get("verdicts"))
         batch[t] = {
             "nam": plan_year(fin),
@@ -116,7 +158,7 @@ def main():
             "su_kien_von": [{k: e.get(k) for k in ("id", "t", "r", "ex")} for e in events
                             if e.get("c") == "ISS" and not e.get("dup_of") and str(plan_year(fin)) in f"{e.get('t')} {e.get('ex')} {e.get('pub')}"],
             "ke_hoach": []}
-    if not stale:
+    if not batch:
         print("[ai_forecast] không có gì mới — 0 request")
         return
     for t in batch:   # chỉ gọi mạng khi thực sự sẽ hỏi AI
@@ -129,13 +171,14 @@ def main():
     except RuntimeError as e:
         print(f"[ai_forecast] {e}")
         return
-    got = parse(text)
+    got = parse(text) or {}
     missing = {t: batch[t] for t in batch if t not in got}
     if missing:   # AI hay trả thiếu mã: hỏi lại đúng 1 lần cho các mã còn thiếu
         try:
             text, _ = router.call(build_prompt(today, missing, news), thinking="low", validate=parse, tag="ai_forecast")
-            got.update({t: d for t, d in parse(text).items() if t in missing})
-        except RuntimeError as e:
+            got2 = parse(text) or {}
+            got.update({t: d for t, d in got2.items() if t in missing})
+        except Exception as e:
             print(f"[ai_forecast] hỏi lại: {e}")
     for t in batch:
         if t not in got:
@@ -143,7 +186,7 @@ def main():
             continue
         out[t] = {**fix_plan_claim(check_sources(got[t], news[t]), batch[t]), "year": batch[t]["nam"], "updated": str(today), "last_q": last_q[t], "model": model}
         print(f"{t}: {out[t]['np_ty']} tỷ ({out[t]['basis']})")
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json_atomic(OUT, out, indent=1)
 
 if __name__ == "__main__":
     main()

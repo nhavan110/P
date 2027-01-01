@@ -27,14 +27,17 @@ Nguyên tắc:
 """
 from __future__ import annotations
 
+import math
 import re
 from bisect import bisect_left, bisect_right
 from itertools import combinations
+from statistics import median
 from datetime import date, datetime, timedelta
 
 REPORT_LAG_DAYS = 45          # CHỈ dùng khi nguồn không có ngày công bố hợp lệ (publicDate): cuối quý + 45 ngày, ghi src = 'estimated'
 PUB_MAX_LAG_DAYS = 200        # publicDate của Vietcap hợp lệ nếu nằm trong [cuối quý, cuối quý + 200 ngày] và không ở tương lai (nguồn có thể cập nhật lại khi sửa BCTC)
 QUARTER_DEADLINE_DAYS = 30    # hạn công bố BCTC quý hợp nhất (TT 96/2020/TT-BTC); publicDate của Vietcap ở Q2/Q4 thường là ngày bản soát xét/kiểm toán (45–90 ngày)
+MISSING_CONFIRM_DAYS = 14     # chỉ tiêu đã có mà nguồn trả trống liên tục ngần này ngày → coi là nguồn xoá thật
 FIN_FIELDS = ("np", "npt", "eq", "mi", "cap", "rev", "pbt", "int", "da", "debt", "cash", "div")
 VAL_KEYS = ("pe", "pb", "ps", "eveb", "evs", "dy")
 PAR_VALUE = 10000
@@ -83,8 +86,9 @@ def merge_prices(old: dict, new_rows: list[list]) -> tuple[dict, dict]:
 
     new_rows: [[date, o, h, l, c_adj, r_raw, vol], ...] (cửa sổ nguồn trả về lần này).
     - Ngày có trong cả hai: lấy bản MỚI (nguồn đã điều chỉnh lại).
-    - Ngày chỉ có trong bản cũ và CŨ HƠN cửa sổ mới: nhân o/h/l/c với k = c_mới / c_cũ tại ngày trùng đầu tiên,
-      vì hệ số điều chỉnh mang tính nhân → phần lịch sử đã rời khỏi cửa sổ vẫn khớp hệ điều chỉnh mới.
+    - Ngày chỉ có trong bản cũ và CŨ HƠN cửa sổ mới: nhân o/h/l/c với hệ số k = median(c_mới / c_cũ)
+      trên dải ngày trùng liên tiếp đầu cửa sổ (bỏ qua nếu riêng phiên đầu bị nhiễu đơn lẻ, dừng trước
+      bước nhảy cổ tức/chia tách trong cửa sổ overlap). Tránh tích luỹ sai số làm tròn hoặc lệch 1 phiên.
     Trả về (px_mới, info).
     """
     rows = px_to_rows(old)
@@ -95,12 +99,26 @@ def merge_prices(old: dict, new_rows: list[list]) -> tuple[dict, dict]:
 
     first_new = min(new)
     overlap = sorted(d for d in new if d in rows)
-    k = 1.0
+    ratios = []
     for d in overlap:
         c_old, c_new = rows[d][3], new[d][3]
         if c_old and c_new and c_old > 0:
-            k = c_new / c_old
-            break
+            ratios.append(c_new / c_old)
+
+    k = 1.0
+    if ratios:
+        tol = 0.005  # 0,5%: đủ chứa nhiễu làm tròn cổ phiếu thị giá thấp, đủ hẹp để chặn bước nhảy quyền
+        start_i = 0
+        if len(ratios) >= 3 and abs(ratios[0] / ratios[1] - 1) > tol and abs(ratios[1] / ratios[2] - 1) <= tol:
+            start_i = 1
+        ref = ratios[start_i]
+        plateau = [ref]
+        for r in ratios[start_i + 1:]:
+            if abs(r / ref - 1) <= tol:
+                plateau.append(r)
+            else:
+                break
+        k = float(median(plateau))
     if abs(k - 1.0) > 1e-6:
         for d in list(rows):
             if d < first_new:
@@ -158,7 +176,7 @@ def _repair_zero_cap(fin: list[dict]) -> list[dict]:
 
 
 def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | None = None,
-              bootstrap_lag: int = REPORT_LAG_DAYS) -> tuple[list[dict], dict]:
+              bootstrap_lag: int = REPORT_LAG_DAYS, missing: dict | None = None) -> tuple[list[dict], dict]:
     """Nối số liệu quý mới lấy được (`fresh`) vào các phiên bản đã lưu (`old`).
 
     Ngày bắt đầu áp dụng (`seen`) của LẦN CÔNG BỐ ĐẦU mỗi quý, theo thứ tự ưu tiên:
@@ -179,13 +197,24 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
             latest[key] = r
     pubs = {(r["y"], r["q"]): valid_pub((r["y"], r["q"]), r.get("pub"), today) for r in fresh}
     bootstrap = not old
-    info = {"new_quarters": [], "revised": [], "dated_from_source": []}
+    missing = dict(missing or {})            # {"2026Q1:np": ngày đầu tiên thấy nguồn trả trống}
+    info = {"new_quarters": [], "revised": [], "dated_from_source": [], "missing": missing}
     for rec in sorted(fresh, key=lambda r: (r["y"], r["q"])):
         key = (rec["y"], rec["q"])
         prev = latest.get(key)
         # Nguồn trả vốn góp 0/thiếu cho quý đã có số → là lỗi nguồn, giữ số cũ (không tạo phiên bản "sửa đổi" làm mất P/E, P/B)
         if prev is not None and prev.get("cap") and not rec.get("cap"):
             rec = {**rec, "cap": prev["cap"]}
+        # Nguồn trả trống chỉ tiêu mà quý này đã có: giữ số cũ (lỗi nhất thời); trống đủ MISSING_CONFIRM_DAYS ngày → nhận là đã xoá
+        if prev is not None:
+            for f in FIN_FIELDS:
+                mk = f"{key[0]}Q{key[1]}:{f}"
+                if f != "cap" and rec.get(f) is None and prev.get(f) is not None:
+                    since = missing.setdefault(mk, today)
+                    if today < add_days(since, MISSING_CONFIRM_DAYS):
+                        rec = {**rec, f: prev[f]}
+                        continue
+                missing.pop(mk, None)
         # Vốn góp từng bị lưu 0 (ngân hàng: bsa175 = 0) rồi nay đọc được → bù vào mọi phiên bản cũ của quý, không tính là BCTC sửa đổi
         if prev is not None and not prev.get("cap") and rec.get("cap"):
             for r in out:
@@ -248,19 +277,30 @@ def merge_fin(old: list[dict], fresh: list[dict], today: str, overrides: dict | 
 
 def deaccumulate(series: dict[tuple, float | None]) -> tuple[dict, str]:
     """Số liệu lưu chuyển tiền tệ của VN thường CỘNG DỒN từ đầu năm (Q2 = 6 tháng...). Nếu nguồn trả dạng đó thì đổi
-    về số riêng từng quý. Nhận diện bằng tỷ lệ Q4/Q1 trung vị: ≈4 → cộng dồn, ≈1 → đã là số riêng quý.
-    Trả về (series_riêng_quý, 'ytd' | 'quarter' | 'unknown')."""
-    ratios = []
-    for (y, q), v in series.items():
-        if q == 1 and v:
-            q4 = series.get((y, 4))
-            if q4 and (q4 > 0) == (v > 0):      # khoản chi (âm) vẫn xét được: chỉ cần cùng dấu
-                ratios.append(q4 / v)
-    if len(ratios) < 2:
+    về số riêng từng quý. Kết hợp tỷ lệ chuẩn hoá (v_q / v_1 - 1) / (q - 1) cho Q2/Q3/Q4 (≈1 → cộng dồn, ≈0 → riêng quý)
+    và kiểm tra tính đơn điệu giữa các quý liền kề để tránh nhận nhầm doanh nghiệp mùa vụ mạnh (chỉ Q4 cao) hoặc
+    bỏ sót chuỗi ngắn/lỗ xen kẽ. Trả về (series_riêng_quý, 'ytd' | 'quarter' | 'unknown')."""
+    slopes = []
+    step_ratios = []
+    for y in sorted({yk for yk, _ in series}):
+        v1 = series.get((y, 1))
+        if v1:
+            for q in (2, 3, 4):
+                vq = series.get((y, q))
+                if vq and (vq > 0) == (v1 > 0):      # khoản chi (âm) vẫn xét được: chỉ cần cùng dấu
+                    slopes.append((vq / v1 - 1.0) / (q - 1))
+        for q in (2, 3, 4):
+            prev_v, cur_v = series.get((y, q - 1)), series.get((y, q))
+            if prev_v and cur_v and (cur_v > 0) == (prev_v > 0):
+                step_ratios.append(cur_v / prev_v)
+    if len(slopes) < 2:
         return series, "unknown"
-    ratios.sort()
-    med = ratios[len(ratios) // 2]
-    if med < 2.2:
+    slopes.sort()
+    med = slopes[len(slopes) // 2]
+    if med < 0.5:
+        return series, "quarter"
+    # Chặn nhầm doanh nghiệp mùa vụ mạnh: với chuỗi lũy kế thực sự, giá trị cùng dấu hiếm khi tụt mạnh giữa các quý liên tiếp.
+    if len(step_ratios) >= 2 and sum(1 for r in step_ratios if r < 0.85) > len(step_ratios) / 2:
         return series, "quarter"
     out = {}
     for (y, q), v in series.items():
@@ -286,9 +326,10 @@ def _iso(v) -> str | None:
 
 def _flt(v):
     try:
-        return None if v in (None, "") else float(v)
+        x = None if v in (None, "") else float(v)
     except (TypeError, ValueError):
         return None
+    return x if x is None or math.isfinite(x) else None
 
 
 def parse_event(item: dict) -> dict | None:
@@ -456,41 +497,71 @@ def _cap_by_quarter(fin: list[dict]) -> list[tuple]:
     return [(k, latest[k]["cap"]) for k in sorted(latest) if (latest[k].get("cap") or 0) > 0]
 
 
+def _shares_by_quarter(fin: list[dict], par: int = PAR_VALUE) -> list[tuple]:
+    """[(quý_key, số cp)] theo thứ tự thời gian, dùng bản BCTC mới nhất của mỗi quý.
+    Ưu tiên trường `sh` (số cp lưu hành thực tế nếu bản ghi có); thiếu thì quy đổi vốn góp / mệnh giá."""
+    latest: dict[tuple, dict] = {}
+    for r in fin:
+        key = (r["y"], r["q"])
+        if key not in latest or r["seen"] >= latest[key]["seen"]:
+            latest[key] = r
+    out = []
+    for k in sorted(latest):
+        rec = latest[k]
+        if (rec.get("sh") or 0) > 0:
+            out.append((k, float(rec["sh"])))
+        elif (rec.get("cap") or 0) > 0:
+            out.append((k, rec["cap"] / par))
+    return out
+
+
 def share_schedule(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list[dict] | None = None) -> list[dict]:
     """Số cổ phiếu lưu hành theo NGÀY, dạng bậc thang: [{"d": từ ngày, "sh": số cp, "ex": đã khớp ngày không hưởng quyền?, ...}].
 
-    Vốn góp (BCTC) / mệnh giá chỉ biết ở cuối quý, nhưng giá thô tụt ngay ngày không hưởng quyền của cổ phiếu thưởng/chia tách
-    (và vốn góp mới thường được ghi nhận sau đó vài tuần). Nếu số cp đổi ≥ SHARE_STEP_MIN giữa hai quý a → b (s = vốn_b / vốn_a),
-    ghép với 1–2 đợt phát hành miễn phí CỦA NGUỒN (free_issue_candidates, Vietcap `v1/events`) có ngày GDKHQ trong
-    [cuối_quý_a − EX_LOOKBACK_DAYS, cuối_quý_b] sao cho Π(1 + tỷ lệ) ≈ s (sai ≤ EV_SHARE_TOL, phần lệch là ESOP/phát hành lẻ).
-    Số cp nhân đúng tỷ lệ TỪ ngày GDKHQ của từng đợt, rồi chốt về vốn góp thật ở cuối quý b.
+    Vốn góp (BCTC) / mệnh giá (hoặc trường `sh` nếu có) chỉ biết ở cuối quý, nhưng giá thô tụt ngay ngày không hưởng quyền
+    của cổ phiếu thưởng/chia tách (và vốn góp mới thường được ghi nhận sau đó vài tuần). Nếu số cp đổi ≥ SHARE_STEP_MIN
+    giữa hai quý a → b (s = sh_b / sh_a), ghép với 1..6 đợt phát hành miễn phí CỦA NGUỒN (free_issue_candidates, Vietcap `v1/events`)
+    có ngày GDKHQ trong [cuối_quý_a − EX_LOOKBACK_DAYS, cuối_quý_b] sao cho Π(1 + tỷ lệ) ≈ s (sai ≤ EV_SHARE_TOL, phần lệch là
+    ESOP/phát hành lẻ). Số cp nhân đúng tỷ lệ TỪ ngày GDKHQ của từng đợt, rồi chốt về số cp cuối quý b.
 
     Không có sự kiện nguồn (`events` None/rỗng) hoặc không ghép được → áp số cp mới từ cuối quý b. KHÔNG suy ngày GDKHQ từ giá.
     """
-    caps = _cap_by_quarter(fin)
-    if not caps:
+    q_shares = _shares_by_quarter(fin, par)
+    if not q_shares:
         return []
     cands = free_issue_candidates(px, events or [])
-    first_end = quarter_end(*caps[0][0])
-    steps = [{"d": first_end, "sh": caps[0][1] / par, "ex": False, "s": 1.0, "i": None}]
+    first_end = quarter_end(*q_shares[0][0])
+    steps = [{"d": first_end, "sh": q_shares[0][1], "ex": False, "s": 1.0, "i": None}]
     used: set[int] = set()
 
     def add(d: str, sh: float, **kw):
-        if d <= steps[-1]["d"]:
-            d = add_days(steps[-1]["d"], 1)
+        # Không tự dời ngày sang add_days(..., 1): trùng ngày thì gộp tại chỗ; ngày sớm hơn thì chèn đúng thứ tự.
+        if d == steps[-1]["d"]:
+            cur = steps[-1]
+            cur["sh"] = sh
+            cur["ex"] = cur["ex"] or bool(kw.get("ex"))
+            if "s" in kw:
+                cur["s"] = cur.get("s", 1.0) * kw["s"]
+            if kw.get("i") is not None:
+                cur["i"] = kw["i"]
+            return
+        if d < steps[-1]["d"]:
+            steps.append({"d": d, "sh": sh, "ex": False, "s": 1.0, "i": None, **kw})
+            steps.sort(key=lambda st: st["d"])
+            return
         steps.append({"d": d, "sh": sh, "ex": False, "s": 1.0, "i": None, **kw})
 
-    for (ka, ca), (kb, cb) in zip(caps, caps[1:]):
-        if cb == ca:
+    for (ka, sa), (kb, sb) in zip(q_shares, q_shares[1:]):
+        if sb == sa:
             continue
-        s = cb / ca
+        s = sb / sa
         end_b = quarter_end(*kb)
         chosen: list[dict] = []
         if abs(s - 1) >= SHARE_STEP_MIN:
             lo = add_days(quarter_end(*ka), -EX_LOOKBACK_DAYS)
             pool = [e for e in cands if e["i"] not in used and lo <= e["d"] <= end_b and e["d"] > steps[-1]["d"]]
             best_err = EV_SHARE_TOL
-            for n in (1, 2):                                  # cho phép 2 đợt cùng giữa hai quý (vd thưởng + cổ tức CP)
+            for n in range(1, min(len(pool), 6) + 1):        # ghép 1..6 đợt giữa hai quý (thưởng + cổ tức CP + chia tách...)
                 for combo in combinations(pool, n):
                     prod = 1.0
                     for e in combo:
@@ -501,7 +572,7 @@ def share_schedule(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list
                 if chosen:
                     break
         if not chosen:
-            add(end_b, cb / par)
+            add(end_b, sb)
             continue
         for e in chosen:
             used.add(e["i"])
@@ -509,9 +580,9 @@ def share_schedule(px: dict, fin: list[dict], par: int = PAR_VALUE, events: list
         for e in sorted(chosen, key=lambda e: e["i"]):
             sh /= e["rho"]
             add(e["d"], sh, ex=True, s=1 / e["rho"], i=e["i"])
-        if abs(cb / par / sh - 1) > 1e-3:                       # chốt về vốn góp thật (ESOP/phát hành lẻ cùng kỳ)
-            add(end_b, cb / par)
-    _apply_pending_free_issues(steps, caps, cands, used)
+        if abs(sb / sh - 1) > 1e-3:                              # chốt về số cp cuối quý (ESOP/phát hành lẻ cùng kỳ)
+            add(end_b, sb)
+    _apply_pending_free_issues(steps, q_shares, cands, used)
     return steps
 
 
@@ -619,20 +690,43 @@ def compute_valuation(px: dict, fin: list[dict], par: int = PAR_VALUE, events: l
         return L, ttm, avail[L]
 
     steps = share_schedule(px, fin, par, events=events)
-    # Tỷ suất 12 tháng = tổng cổ tức/cp của các đợt có GDKHQ trong (t − 365, t] ÷ giá thô t (cùng nguồn với dy_events)
+    # Tỷ suất 12 tháng = tổng cổ tức/cp (ĐÃ điều chỉnh theo các đợt chia tách/thưởng cổ phiếu xảy ra trong [ex, t]) ÷ giá thô t
     div_ex = sorted((e["ex"], e["vps"]) for e in (events or []) if e.get("c") == "DIV" and e.get("ex") and (e.get("vps") or 0) > 0) \
         if events is not None else None
-    div_cum, acc = [], 0.0
-    for _, v in div_ex or []:
-        acc += v
-        div_cum.append(acc)
-
     div_keys = [x[0] for x in div_ex or []]
+    split_ex = sorted((st["d"], float(st["s"])) for st in steps if st.get("ex") and (st.get("s") or 1.0) != 1.0)
+    split_keys = [x[0] for x in split_ex]
+    split_cum, sp_acc = [], 1.0
+    for _, sf in split_ex:
+        sp_acc *= sf
+        split_cum.append(sp_acc)
+
+    def _split_cum_at(d: str) -> float:
+        j = bisect_right(split_keys, d)
+        return split_cum[j - 1] if j else 1.0
+
+    def _split_cum_before(d: str) -> float:
+        lo, hi = 0, len(split_keys)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if split_keys[mid] < d:
+                lo = mid + 1
+            else:
+                hi = mid
+        return split_cum[lo - 1] if lo else 1.0
 
     def dps_12m(t: str) -> float:
         hi = bisect_right(div_keys, t)
         lo = bisect_right(div_keys, add_days(t, -365))
-        return (div_cum[hi - 1] if hi else 0.0) - (div_cum[lo - 1] if lo else 0.0)
+        if hi <= lo:
+            return 0.0
+        cum_t = _split_cum_at(t)
+        total = 0.0
+        for idx in range(lo, hi):
+            ex_d, vps = div_ex[idx]
+            sf = cum_t / _split_cum_before(ex_d)
+            total += vps / sf if sf > 0 else vps
+        return total
 
     for i, t in enumerate(px["d"]):
         raw = px["r"][i]

@@ -105,7 +105,9 @@ jobs:
           WATCHLIST_SECRET: ${{ secrets.WATCHLIST_SECRET }}           # đúng mã bí mật bạn nhập ở sub-tab Danh sách theo dõi
           STOCKS_FULL_FIN: ${{ inputs.full_fin && '1' || '' }}        # thứ Hai tự tải đủ; các ngày khác chỉ thăm dò 1 request/mã
           BCTC_TRIGGER_FILE: ${{ github.workspace }}/bctc_trigger.txt  # fetch_stocks.py ghi danh sách mã có BCTC quý/năm mới vào đây
-        run: python market/fetch_stocks.py | tee stocks_run.log
+        run: |
+          set -o pipefail   # không để tee che mã lỗi của fetch_stocks.py
+          python market/fetch_stocks.py | tee stocks_run.log
 
       # Không gọi AI: phán quyết do Update Market ghi vào data/events_ai.json.
       - name: Lọc sự kiện phát hành trùng (áp kết quả đã lưu)
@@ -125,7 +127,8 @@ jobs:
           git diff --cached --quiet && { echo "Không có thay đổi để commit"; exit 0; }
           git commit -m "Auto update stocks $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M') (giờ VN)"
           for i in 1 2 3 4; do
-            git pull --rebase && git push && exit 0
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
             echo "Push lần $i thất bại, thử lại…"; sleep $((i * 5))
           done
           echo "Push thất bại sau 4 lần"; exit 1
@@ -156,46 +159,22 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "::warning title=Chưa cấu hình BCTC_DISPATCH_TOKEN::Có BCTC mới ở $SYMBOLS nhưng không kích hoạt được repo BCTC."; exit 0
           fi
+          if ! printf '%s' "$SYMBOLS" | grep -Eq '^[A-Z0-9,]+$'; then
+            echo "::warning title=SYMBOLS không hợp lệ::Bỏ qua kích hoạt repo BCTC vì SYMBOLS=$SYMBOLS"; exit 0
+          fi
           gh workflow run fetch-full-financials.yml --repo "$BCTC_REPO" \
             -f symbols="$SYMBOLS" -f fetch_quarter=true -f source=p-stocks -f refresh_p=true
           echo "Đã kích hoạt BCTC ($BCTC_REPO) cho: $SYMBOLS"
 
-  build-site:
+  # Build + deploy Pages nằm trong pages.yml; khoá `pages-deploy` giữ suốt cả 2 job
+  # nên bản build cũ không thể deploy đè lên bản mới hơn.
+  pages:
     needs: stocks
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-    steps:
-      - name: Checkout latest data
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-
-      - name: Assemble site
-        run: bash scripts/assemble_site.sh
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build-site
-    runs-on: ubuntu-latest
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/pages.yml

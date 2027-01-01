@@ -54,14 +54,22 @@ function mktMakeInd(type, raw, list, color) {
 }
 
 // ── Công thức chỉ báo kỹ thuật thuần JS ──
+function _isValidNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+
 function calcSMA(closes, period) {
   const out = new Array(closes.length).fill(null);
   if (period <= 0 || closes.length < period) return out;
-  let sum = 0;
+  let sum = 0, bad = 0;
   for (let i = 0; i < closes.length; i++) {
-    sum += closes[i];
-    if (i >= period) sum -= closes[i - period];
-    if (i >= period - 1) out[i] = sum / period;
+    const v = closes[i];
+    if (_isValidNum(v)) sum += v;
+    else bad++;
+    if (i >= period) {
+      const old = closes[i - period];
+      if (_isValidNum(old)) sum -= old;
+      else bad--;
+    }
+    if (i >= period - 1 && bad === 0) out[i] = sum / period;
   }
   return out;
 }
@@ -69,37 +77,53 @@ function calcSMA(closes, period) {
 function calcEMA(values, period) {
   const out = new Array(values.length).fill(null);
   if (period <= 0 || values.length < period) return out;
-  let sum = 0;
-  for (let i = 0; i < period; i++) sum += values[i];
-  let prev = sum / period;
-  out[period - 1] = prev;
+  let sum = 0, count = 0, prev = null;
   const k = 2 / (period + 1);
-  for (let i = period; i < values.length; i++) {
-    prev = (values[i] - prev) * k + prev;
-    out[i] = prev;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (!_isValidNum(v)) continue;
+    if (prev === null) {
+      sum += v;
+      count++;
+      if (count === period) {
+        prev = sum / period;
+        out[i] = prev;
+      }
+    } else {
+      prev = (v - prev) * k + prev;
+      out[i] = prev;
+    }
   }
   return out;
 }
 
 function calcRSIWilder(closes, period = 14) {
   const out = new Array(closes.length).fill(null);
-  if (closes.length <= period) return out;
-  let gainSum = 0, lossSum = 0;
-  for (let i = 1; i <= period; i++) {
-    const diff = closes[i] - closes[i - 1];
-    if (diff >= 0) gainSum += diff;
-    else lossSum -= diff;
-  }
-  let avgGain = gainSum / period;
-  let avgLoss = lossSum / period;
-  out[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-  for (let i = period + 1; i < closes.length; i++) {
-    const diff = closes[i] - closes[i - 1];
+  if (closes.length <= period || period <= 0) return out;
+  let prevClose = null, count = 0, gainSum = 0, lossSum = 0;
+  let avgGain = null, avgLoss = null;
+  for (let i = 0; i < closes.length; i++) {
+    const v = closes[i];
+    if (!_isValidNum(v)) continue;
+    if (prevClose === null) { prevClose = v; continue; }
+    const diff = v - prevClose;
+    prevClose = v;
     const g = diff > 0 ? diff : 0;
     const l = diff < 0 ? -diff : 0;
-    avgGain = (avgGain * (period - 1) + g) / period;
-    avgLoss = (avgLoss * (period - 1) + l) / period;
-    out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+    if (avgGain === null) {
+      gainSum += g;
+      lossSum += l;
+      count++;
+      if (count === period) {
+        avgGain = gainSum / period;
+        avgLoss = lossSum / period;
+        out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+      }
+    } else {
+      avgGain = (avgGain * (period - 1) + g) / period;
+      avgLoss = (avgLoss * (period - 1) + l) / period;
+      out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+    }
   }
   return out;
 }
@@ -115,7 +139,7 @@ function calcMACD(closes, fast = 12, slow = 26, signal = 9) {
     const sub = macd.slice(validStart);
     const sigSub = calcEMA(sub, signal);
     for (let i = 0; i < sigSub.length; i++) {
-      if (sigSub[i] !== null) {
+      if (sigSub[i] !== null && macd[validStart + i] !== null) {
         signalLine[validStart + i] = sigSub[i];
         hist[validStart + i] = macd[validStart + i] - sigSub[i];
       }
@@ -132,7 +156,7 @@ function mktMedian(sortedAsc) {
 
 // Trung vị + độ lệch chuẩn (tổng thể) của các giá trị DƯƠNG. Các đường vẽ ở trung vị và trung vị ± 1σ.
 function mktBands(values) {
-  const pos = values.filter(v => v != null && v > 0).sort((a, b) => a - b);
+  const pos = values.filter(v => v != null && Number.isFinite(v) && v > 0).sort((a, b) => a - b);
   const n = pos.length;
   if (!n) return null;
   const mean = pos.reduce((s, v) => s + v, 0) / n;

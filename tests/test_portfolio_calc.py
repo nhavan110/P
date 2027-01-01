@@ -157,4 +157,34 @@ for d, s, e, q, dep, wd in ev:
 bb = eb.shift(1).fillna(0) + db
 drb = ((eb + wb - bb) / bb.where(bb > 0)).fillna(0)
 assert abs(float((1 + drb[m]).prod() - 1) - sr) < 0.003, (float((1 + drb[m]).prod() - 1), sr)     # chênh lệch chỉ là phần phí lưu ký chia theo mã
+
+# Đóng góp theo mã (bao gồm cả mã đã bán hết ở closed_items) phải cộng đúng bằng CR và YR
+pos_data = js["positions"]
+all_contribs = pos_data["items"] + pos_data.get("closed_items", [])
+assert len(all_contribs) == 2 and pos_data["items"] == [], pos_data   # kịch bản này bán hết cả A lẫn B
+sum_ct = sum(it["contribution_total"] for it in all_contribs)
+sum_cy = sum(it["contribution_year"] for it in all_contribs)
+last_year = int(H.index.year.max())
+yr_expected = float((1 + H.loc[H.index.year == last_year, "DR"]).prod() - 1)
+assert abs(sum_ct - H["CR"].iloc[-1]) < 1e-6, (sum_ct, H["CR"].iloc[-1])
+assert abs(sum_cy - yr_expected) < 1e-6, (sum_cy, yr_expected)
+
+# add_xirr phải trả cùng kết quả dù df_pr bị đảo thứ tự / xáo index (tra E0 theo ngày, không dùng start_idx + 1)
+from metrics import add_xirr as _add_xirr
+_df_base = g["df_pr"].copy()
+_df_base["date"] = pd.to_datetime(_df_base["date"], format="%d/%m/%Y")
+_df_base["Year_tmp"] = _df_base["date"].dt.year
+_df_shuf = _df_base.sample(frac=1.0, random_state=42).copy()
+_df_shuf.index = _df_shuf.index * 10 + 3
+_xt1, _pt1 = _add_xirr(_df_base, g["cashflows"])
+_xt2, _pt2 = _add_xirr(_df_shuf, g["cashflows"])
+assert abs(_xt1 - _xt2) < 1e-9 and abs(_pt1 - _pt2) < 1e-6
+for _y in _df_base["Year_tmp"].unique():
+    _py1 = _df_base.loc[_df_base["Year_tmp"] == _y, "ProfitYear"].iloc[0]
+    _py2 = _df_shuf.loc[_df_shuf["Year_tmp"] == _y, "ProfitYear"].iloc[0]
+    assert abs(_py1 - _py2) < 1e-6, (_y, _py1, _py2)
+    _xy1 = _df_base.loc[_df_base["Year_tmp"] == _y, "XIRR_Year"].iloc[0]
+    _xy2 = _df_shuf.loc[_df_shuf["Year_tmp"] == _y, "XIRR_Year"].iloc[0]
+    assert abs(_xy1 - _xy2) < 1e-9, (_y, _xy1, _xy2)
+assert abs(float(g["df_pr"].loc[g["df_pr"]["Year"] == last_year, "ProfitYear"].iloc[0]) - float(H.loc[H.index.year == last_year, "ProfitYear"].iloc[0])) < 1e-6
 print("ALL PORTFOLIO CALC TESTS PASSED")

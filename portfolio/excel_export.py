@@ -1,4 +1,5 @@
 """Xuất data/MyPortfolio.xlsx (dữ liệu + định dạng openpyxl)."""
+import os
 from copy import copy
 from pathlib import Path
 
@@ -49,11 +50,13 @@ def export_excel(df_pr: pd.DataFrame, stock_codes: list, output_file: Path) -> N
         "E1", "W", "E0", "D", "DR", "DR(VNI)", "CR", "MR", "YR", "YR(VNI)",
     ]
     df_export = df_pr[[c for c in EXPORT_COLUMNS if c in df_pr.columns]].copy()
-    df_export.to_excel(output_file, index=False)
+    # Ghi + định dạng trên file tạm rồi mới thay file thật: lỗi giữa chừng không để lại xlsx hỏng.
+    tmp_file = Path(output_file).with_name(Path(output_file).stem + ".tmp.xlsx")
+    df_export.to_excel(tmp_file, index=False)
 
 
     # ── 11. ĐỊNH DẠNG OPENPYXL ───────────────────────────────────────────────────
-    wb = load_workbook(output_file)
+    wb = load_workbook(tmp_file)
     ws = wb["Sheet1"]
 
     hm = header_map(ws)
@@ -142,5 +145,6 @@ def export_excel(df_pr: pd.DataFrame, stock_codes: list, output_file: Path) -> N
         if ci:
             ws.column_dimensions[get_column_letter(ci)].width = width
 
-    wb.save(output_file)
+    wb.save(tmp_file)
+    os.replace(tmp_file, output_file)
     print(f"✅ Đã lưu: {output_file}")

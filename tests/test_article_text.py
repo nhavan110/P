@@ -21,6 +21,7 @@ def fake_getaddrinfo(host, port, *a, **k):
     return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0))]
 
 
+_real_getaddrinfo = socket.getaddrinfo
 socket.getaddrinfo = fake_getaddrinfo
 
 
@@ -98,5 +99,30 @@ assert (rows[0]["date"], rows[0]["text"]) == ("2026-01-06", "nội dung")
 assert rows[1]["url"] == gn and rows[1]["text"] == ""          # không giải được: giữ link cũ
 A.requests = SimpleNamespace(get=lambda *a, **k: Resp(503))
 assert A.search_news("AAA") == []
+
+# ── SAFE: chặn ở tầng kết nối (DNS rebinding), server nội bộ không nhận được request ──
+import http.server, threading
+import requests as real_requests
+socket.getaddrinfo = _real_getaddrinfo
+hits = []
+
+
+class _Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        hits.append(1)
+        self.send_response(200)
+        self.end_headers()
+
+
+srv = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+try:
+    A.SAFE.get(f"http://127.0.0.1:{srv.server_port}/", timeout=5)
+    raise AssertionError("phải chặn địa chỉ nội bộ")
+except real_requests.ConnectionError:
+    pass
+finally:
+    srv.shutdown()
+assert not hits
 
 print("PASSED")

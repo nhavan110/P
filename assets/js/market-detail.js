@@ -5,7 +5,7 @@ async function renderMktDetail(content, t) {
   let data = mktState.detailCache[t];
   if (!data) {
     try {
-      const [profile, personnel, forecast, details, shareholder, relationship] = await Promise.all([
+      const results = await Promise.allSettled([
         mktFetchJson(`${base}/api/vnd/profile?code=${t}`),
         mktFetchJson(`${base}/api/vnd/personnel?code=${t}`),
         mktFetchJson(`${base}/api/vnd/forecast?code=${t}`),
@@ -13,7 +13,11 @@ async function renderMktDetail(content, t) {
         mktFetchJson(`${base}/api/vci/shareholder?ticker=${t}`),
         mktFetchJson(`${base}/api/vci/relationship?ticker=${t}`),
       ]);
-      data = { profile, personnel, forecast, details, shareholder, relationship, at: Date.now() };
+      const val = i => results[i].status === 'fulfilled' ? results[i].value : null;
+      if (results.every(r => r.status === 'rejected')) {
+        throw results[0].reason || new Error('Tất cả nguồn dữ liệu đều lỗi');
+      }
+      data = { profile: val(0), personnel: val(1), forecast: val(2), details: val(3), shareholder: val(4), relationship: val(5), at: Date.now() };
       mktState.detailCache[t] = data;
     } catch (e) {
       content.innerHTML = `<div class="empty">Chưa tải được dữ liệu mã <b>${mktEsc(t)}</b>. Kiểm tra kết nối mạng rồi bấm “Xem” để thử lại.<br><small>Chi tiết lỗi: ${mktEsc(e.message)}</small></div>`;
@@ -35,6 +39,12 @@ async function renderMktDetail(content, t) {
 
   const descVi = mktPlainText(vci.profile || vnd.vnSummary) || 'Chưa có mô tả tiếng Việt.';
   const descEn = mktPlainText(vci.enProfile || vnd.enSummary) || 'No English description available.';
+  const rawWeb = String(vnd.website || '').trim();
+  const safeWeb = rawWeb && !/^[a-z][a-z0-9+.-]*:/i.test(rawWeb)
+    ? 'https://' + rawWeb
+    : (/^https?:\/\//i.test(rawWeb) ? rawWeb : '');
+
+  const ratioPct = v => v == null ? '—' : mktFmtPct(v * 100);   // thiếu số thì không hiện 0%
 
   content.innerHTML = `
     <div class="mkt-grid">
@@ -47,14 +57,14 @@ async function renderMktDetail(content, t) {
           <div class="stat"><div class="lbl">Giá hiện tại</div><div class="val">${mktFmtNum(vci.currentPrice)}</div></div>
           <div class="stat"><div class="lbl">Vốn hoá (tỷ)</div><div class="val">${vci.marketCap ? mktFmtNum(vci.marketCap / 1e9, 0) : '—'}</div></div>
           <div class="stat"><div class="lbl">Cao / Thấp 1Y</div><div class="val">${mktFmtNum(vci.highestPrice1Year)} / ${mktFmtNum(vci.lowestPrice1Year)}</div></div>
-          <div class="stat"><div class="lbl">Sở hữu Nhà nước</div><div class="val">${mktFmtPct((vci.statePercentage || 0) * 100)}</div></div>
-          <div class="stat"><div class="lbl">Sở hữu Nước ngoài</div><div class="val">${mktFmtPct((vci.foreignerPercentage || 0) * 100)}</div></div>
-          <div class="stat"><div class="lbl">Room ngoại tối đa</div><div class="val">${mktFmtPct((vci.maximumForeignPercentage || 0) * 100)}</div></div>
-          <div class="stat"><div class="lbl">Free-float</div><div class="val">${mktFmtPct((vci.freeFloatPercentage || 0) * 100)}</div></div>
+          <div class="stat"><div class="lbl">Sở hữu Nhà nước</div><div class="val">${ratioPct(vci.statePercentage)}</div></div>
+          <div class="stat"><div class="lbl">Sở hữu Nước ngoài</div><div class="val">${ratioPct(vci.foreignerPercentage)}</div></div>
+          <div class="stat"><div class="lbl">Room ngoại tối đa</div><div class="val">${ratioPct(vci.maximumForeignPercentage)}</div></div>
+          <div class="stat"><div class="lbl">Free-float</div><div class="val">${ratioPct(vci.freeFloatPercentage)}</div></div>
           <div class="stat"><div class="lbl">Số CP phát hành</div><div class="val">${mktFmtNum(vci.issueShare)}</div></div>
         </div>
         <div class="mkt-note" style="margin-top:12px;">
-          ${vnd.website ? `Website: <a href="${mktEsc(vnd.website.startsWith('http') ? vnd.website : 'https://' + vnd.website)}" target="_blank" rel="noopener" style="color:var(--primary-ink);">${mktEsc(vnd.website)}</a> · ` : ''}
+          ${safeWeb ? `Website: <a href="${mktEsc(safeWeb)}" target="_blank" rel="noopener" style="color:var(--primary-ink);">${mktEsc(vnd.website)}</a> · ` : ''}
           ${vnd.phone ? `ĐT: ${mktEsc(vnd.phone)} · ` : ''}
           ${vnd.address ? `Địa chỉ: ${mktEsc(vnd.address)}` : ''}
         </div>
@@ -126,7 +136,8 @@ async function renderMktDetail(content, t) {
   content.querySelectorAll('[data-dlang]').forEach(b => b.addEventListener('click', () => {
     mktState.detailLang = b.dataset.dlang;
     content.querySelectorAll('[data-dlang]').forEach(x => x.classList.toggle('active', x.dataset.dlang === mktState.detailLang));
-    document.getElementById('dtDescBox').textContent = mktState.detailLang === 'vi' ? descVi : descEn;
+    const descBox = document.getElementById('dtDescBox');
+    if (descBox) descBox.textContent = mktState.detailLang === 'vi' ? descVi : descEn;
   }));
 }
 
@@ -378,6 +389,10 @@ function mktSaveMacroCharts() {
 
 async function renderMktMacro(body) {
   mktDestroyCharts();
+  // Bản đồng bộ/bản lưu cũ sai cấu trúc không được làm hỏng cả tab
+  const saved = (Array.isArray(mktState.macroCharts) ? mktState.macroCharts : []).filter(p => p && Array.isArray(p.selected));
+  saved.forEach(p => { p.selected = p.selected.filter(x => x && typeof x === 'object'); });
+  mktState.macroCharts = saved.length ? saved : [{ id: 'm1', selected: [], range: '3Y', rebase: false }];
   const opts = mktAllMacroOptions();
   const optByUid = new Map(opts.map(o => [o.uid, o]));
   const panels = mktState.macroCharts;
@@ -489,7 +504,9 @@ async function renderMktMacro(body) {
     if (at >= 0) mc.selected.splice(at, 1);
     else mc.selected.push(o.source === 'fred'
       ? { source: 'fred', id: o.id, tf: mktDefaultTf(o) }
-      : { source: 'wichart', key: o.key, idx: o.idx, tf: mktDefaultTf(o) });
+      : o.source === 'derived'
+        ? { source: 'derived', id: o.id, tf: mktDefaultTf(o) }
+        : { source: 'wichart', key: o.key, idx: o.idx, tf: mktDefaultTf(o) });
     mktPick.scroll = list.scrollTop;
     refresh();
   }));
@@ -541,7 +558,9 @@ const MKT_AI_STANCE = { 'Thuận lợi': 's-good', 'Trung tính': 's-neutral', '
 const MKT_AI_RANGES = [['1Y', '1Y'], ['3Y', '3Y'], ['5Y', '5Y'], ['MAX', 'Tối đa']];
 const MKT_AI_ID_SRC = '(?:fred|derived|wc):[A-Za-z0-9_]+(?::\\d+)?';
 
-function mktAiSel(id, tf) {     // id chuỗi AI -> phần tử `selected` của khung vĩ mô
+function mktAiSel(x, tf) {     // chuỗi AI ("id" hoặc {id, tf}) -> phần tử `selected` của khung vĩ mô
+  const id = String((typeof x === 'string' ? x : x?.id) ?? '');
+  tf = tf ?? x?.tf;
   if (id.startsWith('fred:')) return { source: 'fred', id: id.slice(5), tf };
   if (id.startsWith('derived:')) return { source: 'derived', id: id.slice(8), tf };
   const [, key, idx] = id.split(':');
@@ -550,7 +569,7 @@ function mktAiSel(id, tf) {     // id chuỗi AI -> phần tử `selected` của
 
 // Duy nhất chỗ này được ghi vào biểu đồ thủ công, và chỉ chạy khi người dùng bấm nút.
 function mktAiAddToMine(chart, body) {
-  mktState.macroCharts.push({ id: 'm' + Date.now().toString(36), selected: chart.series.map(x => mktAiSel(x.id, x.tf)),
+  mktState.macroCharts.push({ id: 'm' + Date.now().toString(36), selected: chart.series.map(x => mktAiSel(x)),
     range: chart.range === 'ALL' ? 'MAX' : chart.range, rebase: !!chart.rebase });
   mktSaveMacroCharts();
   renderMktMacro(body);
@@ -588,7 +607,7 @@ function mktAiPoints(o) {
   }
   if (!Array.isArray(raw)) return null;
   const k = o.source === 'wichart' ? (o.scale || 1) : 1;
-  return raw.filter(p => p[0] && p[1] != null).map(p => ({ time: p[0], value: Number(p[1]) * k }));
+  return raw.filter(p => p && p[0] && p[1] != null && Number.isFinite(Number(p[1]))).map(p => ({ time: p[0], value: Number(p[1]) * k }));
 }
 
 function mktAiSpark(pts) {
@@ -678,7 +697,7 @@ function renderMktAiRegimes(list, optByUid) {
 // Gộp "Điểm nổi bật" và "Biểu đồ AI chọn" thành 1 danh sách: mỗi điểm nổi bật đi kèm biểu đồ của nó.
 // Điểm nổi bật khớp (cùng bộ chuỗi) với 1 biểu đồ thì dùng chung thẻ; không khớp thì dựng biểu đồ từ chính các chuỗi của nó.
 function mktAiItems(ai, optByUid) {
-  const sid = x => (typeof x === 'string' ? x : x.id);
+  const sid = x => (typeof x === 'string' ? x : x?.id);
   const items = (ai.charts || []).map(c => ({ ...c, tickers: c.tickers || [] }));
   const used = new Set();
   (ai.highlights || []).forEach(h => {
@@ -686,7 +705,7 @@ function mktAiItems(ai, optByUid) {
     let best = -1, bestScore = 0;
     items.forEach((c, i) => {
       if (used.has(i) || !hs.size) return;
-      const cs = c.series.map(sid);
+      const cs = (c.series || []).map(sid);
       const inter = cs.filter(x => hs.has(x)).length;
       const score = inter / (new Set([...cs, ...hs]).size);
       if (score > bestScore) { bestScore = score; best = i; }
@@ -715,7 +734,8 @@ function mktAiItems(ai, optByUid) {
 function renderMktAiCharts(box, items, optByUid, body) {
   const wrap = box.querySelector('[data-aicharts]');
   if (!wrap) return;
-  const rangeOf = it => mktState.aiUi.ranges[it.title] || (it.range === 'ALL' ? 'MAX' : it.range) || '3Y';
+  const aiRangeKey = it => `${it.title || ''}|${(it.series || []).map(s => (typeof s === 'string' ? s : s.id)).join(',')}`;
+  const rangeOf = it => mktState.aiUi.ranges[aiRangeKey(it)] || (it.range === 'ALL' ? 'MAX' : it.range) || '3Y';
   wrap.innerHTML = items.map((c, i) => {
     const cur = rangeOf(c);
     const noChart = !c.series || !c.series.length;
@@ -739,12 +759,12 @@ function renderMktAiCharts(box, items, optByUid, body) {
   const build = i => {
     const c = items[i];
     if (!c.series || !c.series.length) return;
-    const mc = { selected: c.series.map(x => mktAiSel(x.id, x.tf)), range: rangeOf(c), rebase: !!c.rebase };
+    const mc = { selected: c.series.map(x => mktAiSel(x)), range: rangeOf(c), rebase: !!c.rebase };
     mktBuildMacroChart(mc, document.getElementById(`mktAiChart_${i}`), document.getElementById(`mktAiMsg_${i}`), optByUid, document.getElementById(`mktAiLg_${i}`));
   };
   wrap.querySelectorAll('[data-aiview]').forEach(b => b.addEventListener('click', () => {
     const i = Number(b.dataset.aiidx);
-    mktState.aiUi.ranges[items[i].title] = b.dataset.aiview;       // chỉ nhớ trong bộ nhớ, không ghi localStorage
+    mktState.aiUi.ranges[aiRangeKey(items[i])] = b.dataset.aiview;       // chỉ nhớ trong bộ nhớ, không ghi localStorage
     b.parentElement.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
     build(i);
   }));
@@ -818,6 +838,7 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
     return;
   }
   msgBox.textContent = 'Đang tải dữ liệu chuỗi…';
+  const seq = chartBox._seq = (chartBox._seq || 0) + 1;   // đổi khung thời gian liên tục: chỉ lượt mới nhất được vẽ
 
   const rebase = !!mc.rebase;
   let errText = '';
@@ -831,7 +852,7 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
     if (sel.source === 'fred' || sel.source === 'derived') {
       const s = sel.source === 'fred' ? mktState.fred?.series?.[sel.id] : mktState.derived?.series?.[sel.id];
       if (!s) continue;
-      pts = (s.data || []).filter(p => p[0] && p[1] !== null).map(p => ({ time: p[0], value: Number(p[1]) }));
+      pts = (s.data || []).filter(p => p && p[0] && p[1] != null && Number.isFinite(Number(p[1]))).map(p => ({ time: p[0], value: Number(p[1]) }));
       label = o ? o.name : s.name; unit = s.unit || '';
     } else {
       const cacheKey = `${sel.key}:${o?.api_group || 'vi_mo'}`;
@@ -858,7 +879,7 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
         const scale = o?.scale || 1;
         const map = new Map();
         for (const pt of (sr?.data || [])) {
-          if (!Array.isArray(pt) || pt[1] == null) continue;
+          if (!Array.isArray(pt) || pt[1] == null || !Number.isFinite(Number(pt[1]))) continue;
           const dStr = mktEpochToVnDate(pt[0]);
           if (dStr) map.set(dStr, Number(pt[1]) * scale);
         }
@@ -870,12 +891,13 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
     if (tf !== 'raw') anyTransformed = true;
     resolved.push({ ci, label, unit: mktUnitAfter(unit, tf), points: mktTransformSeries(pts, tf) });
   }
-  if (mktState.subTab !== 'macro' || !chartBox.isConnected) return;
+  if (seq !== chartBox._seq || mktState.subTab !== 'macro' || !chartBox.isConnected) return;
 
+  const fmtLocalDate = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   let cutoff = '1900-01-01';
-  if (mc.range === '1Y') cutoff = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
-  else if (mc.range === '3Y') cutoff = new Date(now.getFullYear() - 3, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
-  else if (mc.range === '5Y') cutoff = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
+  if (mc.range === '1Y') cutoff = fmtLocalDate(now.getFullYear() - 1, now.getMonth() + 1, now.getDate());
+  else if (mc.range === '3Y') cutoff = fmtLocalDate(now.getFullYear() - 3, now.getMonth() + 1, now.getDate());
+  else if (mc.range === '5Y') cutoff = fmtLocalDate(now.getFullYear() - 5, now.getMonth() + 1, now.getDate());
 
   const units = Array.from(new Set(resolved.map(r => r.unit).filter(Boolean)));
   const dualAxis = !rebase && units.length === 2;
@@ -888,9 +910,16 @@ async function mktBuildMacroChart(mc, chartBox, msgBox, optByUid, legendBox) {
   // Từ 3 đơn vị trở lên: mỗi đơn vị một khung riêng, chung trục thời gian
   const paneUnits = !rebase && units.length > 2 ? Array.from(new Set(resolved.map(r => r.unit))) : null;
   chartBox.style.height = paneUnits ? `${paneUnits.length * 170}px` : '';
-  const chart = LWC.createChart(chartBox, baseChartOptions({
-    leftPriceScale: { visible: dualAxis, borderColor: CHART_THEME.border },
-  }));
+  if (!LWC) { msgBox.textContent = 'Chưa tải được thư viện biểu đồ.'; return; }
+  let chart;
+  try {
+    chart = LWC.createChart(chartBox, baseChartOptions({
+      leftPriceScale: { visible: dualAxis, borderColor: CHART_THEME.border },
+    }));
+  } catch (e) {
+    msgBox.textContent = 'Không khởi tạo được biểu đồ: ' + (e?.message || e);
+    return;
+  }
   chartBox._lwc = chart;
   mktState.charts.push(chart);
 

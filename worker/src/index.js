@@ -16,9 +16,12 @@ const RATE_LIMIT_WINDOW_MS = 60000; // 1 phút
 const RATE_LIMIT_MAX = 80;          // tối đa 80 request/phút/IP
 // Lưu ý: bộ đếm này nằm trong bộ nhớ từng isolate nên chỉ là lớp chặn thô, không chống dò mật khẩu được.
 // Mã bí mật vừa là khoá KV (băm SHA-256) vừa là mật khẩu, nên bắt buộc đủ dài để không dò ra được.
-const MIN_SECRET_LEN = 4;           // tối thiểu 4 ký tự (phải khớp MKT_MIN_SECRET_LEN trong index.html)
+const MIN_SECRET_LEN = 8;           // tối thiểu 8 ký tự (phải khớp MKT_MIN_SECRET_LEN trong assets/js/core.js)
 const VND_PAGE_SIZE = 2500;         // dòng/trang khi lấy giá
 const VND_MAX_PAGES = 8;            // tối đa 8 trang (~20.000 phiên) — chặn vòng lặp vô hạn khi nguồn trả totalPages bất thường
+const VCI_MAX_WAIT_MS = 30000;      // hàng chờ Vietcap IQ dài hơn mức này thì trả lỗi ngay
+const WATCHLIST_MAX_BODY = 64 * 1024;
+const PREFS_MAX_BODY = 1024 * 1024;
 
 let lastVciUpstreamAt = 0;
 const ipHits = new Map();
@@ -68,13 +71,18 @@ function jsonResponse(body, status, allowOrigin, extraHeaders = {}) {
 function checkRateLimit(request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const now = Date.now();
+  // Lưu ý: Worker không có Durable Object nên ipHits chỉ sống trong isolate hiện tại (lớp chặn thô).
+  if (ipHits.size > 5000) {
+    for (const [k, v] of ipHits) {
+      if (now - v.start > RATE_LIMIT_WINDOW_MS) ipHits.delete(k);
+    }
+  }
   const entry = ipHits.get(ip);
   if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
     ipHits.set(ip, { start: now, count: 1 });
     return true;
   }
   entry.count += 1;
-  if (ipHits.size > 5000) ipHits.clear();
   return entry.count <= RATE_LIMIT_MAX;
 }
 
@@ -91,6 +99,19 @@ function extractSecret(request) {
   if (!auth) return '';
   if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
   return auth;
+}
+
+// Đọc body JSON có giới hạn kích thước: { body } hoặc { error: Response }
+async function readJsonBody(request, maxLen, allowOrigin) {
+  const tooLarge = () => ({ error: jsonResponse({ error: 'Body quá lớn' }, 413, allowOrigin) });
+  if (Number(request.headers.get('Content-Length') || 0) > maxLen) return tooLarge();
+  try {
+    const text = await request.text();
+    if (text.length > maxLen) return tooLarge();
+    return { body: JSON.parse(text) };
+  } catch {
+    return { error: jsonResponse({ error: 'JSON không hợp lệ' }, 400, allowOrigin) };
+  }
 }
 
 async function handleWatchlist(request, env, allowOrigin) {
@@ -115,12 +136,8 @@ async function handleWatchlist(request, env, allowOrigin) {
   }
 
   if (request.method === 'PUT') {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonResponse({ error: 'JSON không hợp lệ' }, 400, allowOrigin);
-    }
+    const { body, error } = await readJsonBody(request, WATCHLIST_MAX_BODY, allowOrigin);
+    if (error) return error;
     const rawList = Array.isArray(body?.tickers) ? body.tickers : null;
     if (!rawList) {
       return jsonResponse({ error: 'Thiếu mảng tickers' }, 400, allowOrigin);
@@ -135,9 +152,27 @@ async function handleWatchlist(request, env, allowOrigin) {
         if (clean.length >= 200) break;
       }
     }
+    // Không nhận mốc thời gian ở tương lai (máy lệch giờ sẽ khoá danh sách, thiết bị khác không ghi được).
+    const serverNow = Date.now();
+    const incomingAt = Math.min(Number(body?.updatedAt) || serverNow, serverNow);
+    let existing = { tickers: [], updatedAt: 0 };
+    const prevRaw = await env.WATCHLIST_KV.get(kvKey);
+    if (prevRaw) {
+      try {
+        const parsed = JSON.parse(prevRaw);
+        existing = {
+          tickers: Array.isArray(parsed.tickers) ? parsed.tickers : [],
+          updatedAt: Math.min(Number(parsed.updatedAt) || 0, serverNow),
+        };
+      } catch {}
+    }
+    // Chống ghi đè ngược khi thiết bị cũ đẩy bản chụp có updatedAt nhỏ hơn bản mới trên KV.
+    if (existing.updatedAt > 0 && incomingAt < existing.updatedAt) {
+      return jsonResponse({ ok: true, ...existing, stale: true }, 200, allowOrigin);
+    }
     const payload = {
       tickers: clean,
-      updatedAt: Number(body?.updatedAt) || Date.now(),
+      updatedAt: incomingAt,
     };
     await env.WATCHLIST_KV.put(kvKey, JSON.stringify(payload));
     return jsonResponse({ ok: true, ...payload }, 200, allowOrigin);
@@ -153,14 +188,15 @@ const PREFS_MAX_BYTES = 900 * 1024;   // KV cho tới 25 MB, nhưng giữ nhỏ 
 const PREFS_KEY_RE = /^ptv1\.[A-Za-z0-9_.-]{1,80}$/;
 const PREFS_BLOCKED = new Set(['ptv1.marketSecret', 'ptv1.workerUrl']);
 
-function cleanPrefItems(raw) {
+function cleanPrefItems(raw, maxTs = null) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, e] of Object.entries(raw)) {
     if (!PREFS_KEY_RE.test(k) || PREFS_BLOCKED.has(k)) continue;
     if (!e || typeof e !== 'object') continue;
-    const t = Number(e.t);
+    let t = Number(e.t);
     if (!Number.isFinite(t) || t <= 0) continue;
+    if (maxTs !== null && t > maxTs) t = maxTs;
     out[k] = { v: e.v === undefined ? null : e.v, t };
   }
   return out;
@@ -183,15 +219,14 @@ async function handlePrefs(request, env, allowOrigin) {
   };
 
   if (request.method === 'GET') {
-    return jsonResponse({ ok: true, items: await load() }, 200, allowOrigin);
+    return jsonResponse({ ok: true, now: Date.now(), items: await load() }, 200, allowOrigin);
   }
 
   if (request.method === 'PUT') {
-    let body;
-    try { body = await request.json(); } catch {
-      return jsonResponse({ error: 'JSON không hợp lệ' }, 400, allowOrigin);
-    }
-    const incoming = cleanPrefItems(body?.items);
+    const { body, error } = await readJsonBody(request, PREFS_MAX_BODY, allowOrigin);
+    if (error) return error;
+    const serverNow = Date.now();
+    const incoming = cleanPrefItems(body?.items, serverNow);
     const merged = await load();
     for (const [k, e] of Object.entries(incoming)) {
       if (!merged[k] || e.t >= merged[k].t) merged[k] = e;
@@ -201,7 +236,7 @@ async function handlePrefs(request, env, allowOrigin) {
       return jsonResponse({ error: 'Dữ liệu thiết lập quá lớn (>900 KB)' }, 413, allowOrigin);
     }
     await env.WATCHLIST_KV.put(kvKey, text);
-    return jsonResponse({ ok: true, items: merged }, 200, allowOrigin);
+    return jsonResponse({ ok: true, now: serverNow, items: merged }, 200, allowOrigin);
   }
 
   return jsonResponse({ error: 'Chỉ hỗ trợ GET và PUT' }, 405, allowOrigin);
@@ -260,12 +295,19 @@ async function fetchWithTimeout(url, options, timeoutMs = 15000) {
 // ── Dữ liệu đầu vào tính P/E, P/B theo ngày (BCTC quý từ Vietcap IQ) ──
 const VAL_TTL = CACHE_TTL_PROFILE;
 
-// Gọi Vietcap IQ tuần tự, giãn cách >= 3 giây; trả về phần `data` của phong bì {successful, data}
-async function vciGetData(targetUrl) {
+// Giãn cách >= 3 giây giữa các lần gọi Vietcap IQ trong isolate: mỗi request tự giữ chỗ một mốc giờ rồi chờ.
+// Không dùng chung Promise giữa các request (Workers có thể huỷ I/O của request khác làm hàng đợi treo).
+async function vciThrottle() {
   const now = Date.now();
-  const wait = VCI_MIN_GAP_MS - (now - lastVciUpstreamAt);
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastVciUpstreamAt = Date.now();
+  const slot = Math.max(now, lastVciUpstreamAt + VCI_MIN_GAP_MS);
+  if (slot - now > VCI_MAX_WAIT_MS) throw new Error('Đang quá nhiều yêu cầu Vietcap IQ, thử lại sau');
+  lastVciUpstreamAt = slot;
+  if (slot > now) await new Promise((r) => setTimeout(r, slot - now));
+}
+
+// Trả về phần `data` của phong bì {successful, data}
+async function vciGetData(targetUrl) {
+  await vciThrottle();
   const res = await fetchWithTimeout(targetUrl, {
     headers: {
       'User-Agent': 'P-market-worker/1.0',
@@ -344,7 +386,8 @@ async function handleValuationInputs(url, allowOrigin) {
   if (!ticker) return jsonResponse({ error: 'Mã CK không hợp lệ' }, 400, allowOrigin);
 
   const cache = caches.default;
-  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  // Khoá cache chỉ gồm tham số đã làm sạch: thêm query lạ không né được cache.
+  const cacheKey = new Request(`${url.origin}${url.pathname}?ticker=${ticker}`, { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) {
     return new Response(await cached.text(), {
@@ -436,9 +479,9 @@ async function handleProxy(request, url, allowOrigin) {
     return jsonResponse({ error: 'Endpoint không nằm trong whitelist' }, 404, allowOrigin);
   }
 
-  // Cache API lookup
+  // Cache API lookup — khoá theo URL đích đã làm sạch, không theo query người gọi gửi lên.
   const cache = caches.default;
-  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const cacheKey = new Request(`${url.origin}${url.pathname}?target=${encodeURIComponent(targetUrl)}`, { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) {
     const data = await cached.text();
@@ -455,12 +498,11 @@ async function handleProxy(request, url, allowOrigin) {
   if (isVci) {
     headers['Referer'] = VCI_ORIGIN;
     headers['Origin'] = VCI_ORIGIN;
-    const now = Date.now();
-    const wait = VCI_MIN_GAP_MS - (now - lastVciUpstreamAt);
-    if (wait > 0) {
-      await new Promise((r) => setTimeout(r, wait));
+    try {
+      await vciThrottle();
+    } catch (err) {
+      return jsonResponse({ error: err.message }, 429, allowOrigin);
     }
-    lastVciUpstreamAt = Date.now();
   }
 
   let upstream;

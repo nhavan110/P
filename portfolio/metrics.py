@@ -39,27 +39,54 @@ def xirr(cashflows: list) -> float:
     """cashflows: list các (ngày, số tiền có dấu). Âm = tiền ra khỏi túi NĐT
     (D, hoặc E0 giả định mua vào đầu kỳ). Dương = tiền về túi NĐT
     (W, hoặc E1 giả định bán ra cuối kỳ)."""
+    cashflows = [(d, cf) for d, cf in cashflows if cf and np.isfinite(cf)]   # dòng 0 đ / NaN không phải dòng tiền
     if len(cashflows) < 2:
         return None
     d0 = min(d for d, _ in cashflows)
     if all(d == d0 for d, _ in cashflows):   # mọi dòng tiền cùng 1 ngày -> XIRR không xác định
         return None
 
+    ts = [(d - d0).days / 365.0 for d, _ in cashflows]
+    cfs = [cf for _, cf in cashflows]
+
     def npv(rate):
-        return sum(cf / (1 + rate) ** ((d - d0).days / 365) for d, cf in cashflows)
+        if rate <= -1:
+            return np.nan
+        return sum(cf / (1 + rate) ** t for cf, t in zip(cfs, ts))
+
+    def dnpv(rate):
+        if rate <= -1:
+            return np.nan
+        return sum(-t * cf / (1 + rate) ** (t + 1) for cf, t in zip(cfs, ts))
 
     try:
         with np.errstate(all="ignore"):
-            r = newton(npv, 0.1, maxiter=100)
+            r = newton(npv, 0.1, fprime=dnpv, maxiter=100)
         if not np.isfinite(r) or r <= -1:      # Newton văng ra vùng vô nghĩa -> dùng Brent
             raise RuntimeError("newton không hội tụ vào miền hợp lệ")
         return float(r)
     except (RuntimeError, OverflowError, ZeroDivisionError):
-        try:
-            with np.errstate(all="ignore"):
-                return brentq(npv, -0.9999, 10)
-        except ValueError:
-            return None
+        # Dò khoảng đổi dấu gần 0 nhất và mở rộng trần lên > 1000%/năm (tối đa 1e5%)
+        grid = [-0.9999, -0.9, -0.5, -0.2, 0.0, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 50.0, 100.0, 1000.0]
+        pairs = []
+        with np.errstate(all="ignore"):
+            vals = [npv(x) for x in grid]
+            for i in range(len(grid) - 1):
+                a, b = grid[i], grid[i + 1]
+                fa, fb = vals[i], vals[i + 1]
+                if not (np.isfinite(fa) and np.isfinite(fb)):
+                    continue
+                if fa == 0:
+                    return float(a)
+                if fa * fb < 0:
+                    pairs.append((abs(0.5 * (a + b)), a, b))
+        for _, a, b in sorted(pairs):
+            try:
+                with np.errstate(all="ignore"):
+                    return float(brentq(npv, a, b))
+            except ValueError:
+                continue
+        return None
 
 
 # ── VỐN & DÒNG TIỀN ──────────────────────────────────────────────────────────
@@ -176,7 +203,7 @@ def add_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, stock_codes: list,
     price_rows: toàn bộ giá đã ffill, kể cả trước ngày bắt đầu danh mục."""
     # Chuỗi nội bộ (không xuất ra file): phí, và D/W đã tách phí — chỉ dùng cho DR
     _fee_s = df_pr["date"].map(fee_by_session).fillna(0.0)
-    _net_trade = (df_pr["D"] - df_pr["W"] - _fee_s).round()
+    _net_trade = df_pr["D"] - df_pr["W"] - _fee_s
     _d_trade = _net_trade.clip(lower=0.0)
     _w_trade = (-_net_trade).clip(lower=0.0)
     df_pr["E0"] = df_pr["E1"].shift(-1)
@@ -230,7 +257,7 @@ def _annualized_sharpe(dr: pd.Series, cr1_end: float) -> float:
     if n < MIN_OBS_RISK:
         return np.nan
     std = dr.std(ddof=0)
-    if not std or not (cr1_end > 0):
+    if not std > 1e-12 or not (cr1_end > 0):      # DR không đổi: std chỉ còn nhiễu float -> Sharpe vô nghĩa
         return np.nan
     cagr = cr1_end ** (TRADING_DAYS / n) - 1
     return (cagr - RISK_FREE_RATE) / (std * np.sqrt(TRADING_DAYS))
@@ -254,19 +281,21 @@ def add_sharpe_drawdown(df_pr: pd.DataFrame) -> None:
     df_pr["Year_tmp"] = pd.to_datetime(df_pr["date"], format="%d/%m/%Y").dt.year
     df_pr["YR"] = df_pr.groupby("Year_tmp")["DR+1"].transform(lambda s: s.cumprod().iloc[-1] - 1)
 
+    _dates = pd.to_datetime(df_pr["date"], format="%d/%m/%Y")
     for _, idx in df_pr.groupby("Year_tmp").groups.items():
-        idx = sorted(idx)                         # df_pr giảm dần theo ngày: idx tăng = mới -> cũ
         sl = df_pr.loc[idx]
         act = sl[sl["_active"]]
         df_pr.loc[idx, "Sharpe"] = _annualized_sharpe(act["DR"], (act["DR"] + 1).prod())
-        df_pr.loc[idx, "MaxDrawdown"] = _max_drawdown(sl["DR"].iloc[::-1]) if len(act) else np.nan
+        sl_asc = sl.loc[_dates.loc[idx].sort_values(kind="mergesort").index]
+        df_pr.loc[idx, "MaxDrawdown"] = _max_drawdown(sl_asc["DR"]) if len(act) else np.nan
 
     # ── 7c. SHARPE & MAX DRAWDOWN — BẢN TỔNG LỊCH SỬ (mục 3) ─────────────────────
     # Không group theo năm — chạy trên toàn bộ chuỗi DR/CR+1. Sharpe tổng dùng CAGR
     # (không dùng CR thô) vì CR trải nhiều năm sẽ méo tỷ lệ so với rf (lãi suất/năm).
     _act_all = df_pr[df_pr["_active"]]
     sharpe_total = _annualized_sharpe(_act_all["DR"], (_act_all["DR"] + 1).prod())
-    max_dd_total = _max_drawdown(df_pr["DR"].iloc[::-1]) if len(_act_all) else np.nan
+    _all_asc = df_pr.loc[_dates.sort_values(kind="mergesort").index]
+    max_dd_total = _max_drawdown(_all_asc["DR"]) if len(_act_all) else np.nan
 
     df_pr["Sharpe_Total"]      = sharpe_total
     df_pr["MaxDrawdown_Total"] = max_dd_total
@@ -285,7 +314,7 @@ def _risk_metrics(dr: pd.Series, dr_vni: pd.Series) -> dict:
 
     cov     = ((dr - dr_mean) * (dr_vni - vni_mean)).mean()  # Cov quần thể (ddof=0)
     var_vni = ((dr_vni - vni_mean) ** 2).mean()               # Var quần thể, đồng bộ STDEVP
-    beta    = cov / var_vni if var_vni else np.nan
+    beta    = cov / var_vni if var_vni > 1e-16 else np.nan
 
     alpha_daily = dr_mean - (rf_daily + beta * (vni_mean - rf_daily)) if pd.notna(beta) else np.nan
     alpha       = alpha_daily * TRADING_DAYS if pd.notna(alpha_daily) else np.nan
@@ -344,6 +373,8 @@ def _parsed_cashflows(cashflows_df: pd.DataFrame) -> list:
 def _xirr_if_long_enough(cfs: list):
     """XIRR là lãi suất QUY NĂM: danh mục chỉ tồn tại vài ngày thì kết quả (vd -18%/năm cho
     3 ngày) không có ý nghĩa -> None khi khoảng cách dòng tiền đầu-cuối < MIN_XIRR_DAYS."""
+    # Bỏ dòng 0 đ (vd E0 đầu năm khi danh mục đang trống): nếu giữ, nó kéo dài khoảng thời gian một cách giả.
+    cfs = [(d, amt) for d, amt in cfs if amt]
     if len(cfs) < 2:
         return None
     span = (max(d for d, _ in cfs) - min(d for d, _ in cfs)).days
@@ -360,7 +391,7 @@ def add_xirr(df_pr: pd.DataFrame, cashflows: pd.DataFrame):
     _cf_parsed = _parsed_cashflows(cashflows)
 
     # XIRR tổng: toàn bộ D/W (holdings_history.csv) + 1 dòng cuối = E1 hiện tại (dương), ngày mới nhất
-    _latest_idx  = df_pr.index[0]
+    _latest_idx  = df_pr["date"].idxmax()
     _latest_date = df_pr.loc[_latest_idx, "date"].date()
     _latest_e1   = float(df_pr.loc[_latest_idx, "E1"])
     _cfs_total   = _cf_parsed + [(_latest_date, _latest_e1)]
@@ -379,16 +410,20 @@ def add_xirr(df_pr: pd.DataFrame, cashflows: pd.DataFrame):
     df_pr["XIRR_Year"]   = np.nan
     df_pr["ProfitYear"]  = np.nan
     for year, idx in df_pr.groupby("Year_tmp").groups.items():
-        idx = sorted(idx)
-        start_idx, end_idx = idx[-1], idx[0]  # df_pr giảm dần theo ngày: idx[-1]=sớm nhất, idx[0]=muộn nhất trong năm
+        year_df   = df_pr.loc[idx]
+        start_idx = year_df["date"].idxmin()
+        end_idx   = year_df["date"].idxmax()
+        start_dt  = df_pr.loc[start_idx, "date"]
         # Vốn đầu kỳ = E1 của phiên CUỐI năm trước (= E0 của phiên đầu năm), không phải E1 của phiên
         # đầu năm (E1 đó đã gồm dòng tiền D/W của chính phiên đầu năm -> bị tính 2 lần).
-        _prev_idx = start_idx + 1                  # df_pr giảm dần: dòng kế tiếp = phiên trước đó
-        if _prev_idx in df_pr.index:
-            e0_date  = df_pr.loc[_prev_idx, "date"].date()
-            e0_value = float(df_pr.loc[_prev_idx, "E1"])
+        # Tra theo ngày để không phụ thuộc vào thứ tự sắp xếp/index của df_pr.
+        prev_df = df_pr.loc[df_pr["date"] < start_dt]
+        if not prev_df.empty:
+            _prev_idx = prev_df["date"].idxmax()
+            e0_date   = df_pr.loc[_prev_idx, "date"].date()
+            e0_value  = float(df_pr.loc[_prev_idx, "E1"])
         else:
-            e0_date, e0_value = df_pr.loc[start_idx, "date"].date(), 0.0
+            e0_date, e0_value = start_dt.date(), 0.0
         e1_date  = df_pr.loc[end_idx, "date"].date()
         e1_value = float(df_pr.loc[end_idx, "E1"])
 
@@ -466,6 +501,10 @@ def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: l
     opening = opening_qty                             # SL có sẵn từ trước ngày đầu (nếu có)
     out, tot_check = {}, {"D": 0.0, "W": 0.0, "fee": 0.0}
     net_by_day = pd.Series(0.0, index=dates)           # Σ (D - W) theo ngày của mọi mã — để so với phía danh mục
+    gains_by_sym = {}
+    port_e0 = pd.Series(0.0, index=dates)
+    port_e1 = pd.Series(0.0, index=dates)
+    port_qty_abs = pd.Series(0.0, index=dates)
     for c in codes:
         qty = holdings.loc[idx, c].astype(float).to_numpy()
         px = df_pr.loc[idx, c].astype(float).to_numpy()
@@ -484,7 +523,8 @@ def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: l
             if day in fee.index:
                 fee[day] += v
         base = e0 + d
-        dr = ((e1 + w - base - fee) / base.where(base > 0)).fillna(0.0)
+        gain = e1 + w - base - fee
+        dr = (gain / base.where(base > 0)).fillna(0.0)
         dr[(base <= 0)] = 0.0
         # Cảnh báo: giá rơi mạnh khi đang giữ mà không có SPLIT/DIVIDEND cùng phiên -> ngày không hưởng quyền chưa khớp
         prev_px = pd.Series(px, index=dates).shift(1)
@@ -496,11 +536,38 @@ def compute_symbol_returns(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: l
                       f"cổ phiếu thưởng/cổ tức ghi cùng ngày — kiểm tra ngày không hưởng quyền trong event_manual.csv.")
         tot_check["D"] += float(d.sum()); tot_check["W"] += float(w.sum()); tot_check["fee"] += float(fee.sum())
         net_by_day += (d - w)
+        port_e0 += e0
+        port_e1 += e1
+        port_qty_abs += pd.Series(np.abs(qty), index=dates)
+        gains_by_sym[c] = gain
         cum = (1 + dr).cumprod()
         total = float(cum.iloc[-1] - 1) if (base > 0).any() else None
         in_year = (dates.dt.year == year_last).to_numpy()
         year_r = float((1 + dr[in_year]).prod() - 1) if (base[in_year] > 0).any() else None
-        out[c] = {"year": year_r, "total": total}
+        out[c] = {"year": year_r, "total": total, "contrib_year": None, "contrib_total": None}
+
+    # Đóng góp chính xác vào lợi suất danh mục (liên kết kép theo từng phiên):
+    #   contrib_{c,t} = gain_{c,t} / port_base_t  =>  Σ_c contrib_{c,t} = DR_t
+    #   C_c = Σ_t (Π_{s<t}(1 + DR_s)) * contrib_{c,t}  =>  Σ_c C_c = Π_t(1 + DR_t) - 1 = CR (hoặc YR).
+    # Bao gồm cả các mã đã bán hết (qty = 0 ở ngày cuối).
+    port_d = net_by_day.clip(lower=0.0)
+    port_w = (-net_by_day).clip(lower=0.0)
+    port_base = port_e0 + port_d
+    no_cap = (port_e1 == 0) & (port_w == 0) & ((port_e0 == 0) | (port_qty_abs == 0))
+    active = (port_base > 0) & ~no_cap
+    port_gain = sum(gains_by_sym.values(), pd.Series(0.0, index=dates))
+    dr_port = (port_gain / port_base.where(active)).fillna(0.0)
+    cum_prev_total = (1 + dr_port).cumprod().shift(1).fillna(1.0)
+    in_year = (dates.dt.year == year_last).to_numpy()
+    cum_prev_year = (1 + dr_port[in_year]).cumprod().shift(1).fillna(1.0)
+    base_active = port_base.where(active)
+    for c in codes:
+        if out[c]["total"] is not None:
+            daily_c = (gains_by_sym[c] / base_active).fillna(0.0)
+            out[c]["contrib_total"] = float((cum_prev_total * daily_c).sum())
+        if out[c]["year"] is not None:
+            daily_c_y = (gains_by_sym[c][in_year] / base_active[in_year]).fillna(0.0)
+            out[c]["contrib_year"] = float((cum_prev_year * daily_c_y).sum())
     # Đối chiếu dòng tiền từng mã với D/W toàn danh mục (đã bỏ phí).
     # Phía danh mục bù trừ (net) D - W theo từng ngày (mua và bán cùng ngày chỉ còn phần chênh), còn
     # phía từng mã thì D, W giữ riêng. So tổng D và tổng W thô sẽ luôn lệch khi có mua + bán cùng ngày
@@ -562,10 +629,12 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list, 
         total_value += value
         raw_positions.append({"symbol": sym, "qty": qty, "price": price, "value": value})
 
-    # Bước 2: weight + return_year/return_total + contribution
+    # Bước 2: weight + return_year/return_total + contribution (liên kết kép theo từng phiên từ compute_symbol_returns)
     items = []
+    held_syms = set()
     for p in raw_positions:
         sym, qty, price, value = p["symbol"], p["qty"], p["price"], p["value"]
+        held_syms.add(sym)
         weight = value / total_value if total_value else None
 
         # return_year / return_total: nhân dồn DR riêng của mã (cùng công thức DR toàn danh mục,
@@ -581,8 +650,8 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list, 
         pnl = value - cost if cost is not None else None
         pnl_pct = pnl / cost if (cost and pnl is not None) else None
 
-        contribution_year  = weight * return_year  if (weight is not None and return_year  is not None) else None
-        contribution_total = weight * return_total if (weight is not None and return_total is not None) else None
+        contribution_year  = sr.get("contrib_year")
+        contribution_total = sr.get("contrib_total")
 
         items.append({
             "symbol": sym,
@@ -601,7 +670,26 @@ def compute_positions(df_pr: pd.DataFrame, holdings: pd.DataFrame, codes: list, 
             "contribution_total": safe_num(contribution_total),
         })
 
-    return {"as_of_date": latest_date.strftime("%Y-%m-%d"), "items": items}
+    # Các mã đã bán hết (qty <= 0 tại ngày mới nhất) nhưng có đóng góp trong lịch sử/trong năm.
+    # Tách riêng `closed_items` để không làm lẫn bảng vị thế đang nắm giữ ở frontend,
+    # đồng thời bảo toàn Σ contribution (items + closed_items) == CR / YR.
+    closed_items = []
+    for sym in codes:
+        if sym in held_syms:
+            continue
+        sr = symbol_returns.get(sym, {})
+        if sr.get("contrib_total") is None and sr.get("contrib_year") is None:
+            continue
+        closed_items.append({
+            "symbol": sym,
+            "sector": sector_map.get(sym, sector_default),
+            "return_year":        safe_num(sr.get("year")),
+            "return_total":       safe_num(sr.get("total")),
+            "contribution_year":  safe_num(sr.get("contrib_year")),
+            "contribution_total": safe_num(sr.get("contrib_total")),
+        })
+
+    return {"as_of_date": latest_date.strftime("%Y-%m-%d"), "items": items, "closed_items": closed_items}
 
 
 def add_period_returns(df_pr: pd.DataFrame) -> None:

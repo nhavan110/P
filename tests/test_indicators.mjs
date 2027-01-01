@@ -38,4 +38,35 @@ assert.ok(macd[25] > 0, 'MACD phải dương khi giá tăng đều');
 assert.equal(signal[32], null);
 assert.ok(signal[33] !== null && hist[33] !== null, 'Signal & Hist bắt đầu từ index 33 (25 + 8)');
 
+// 5. Test chịu lỗi khi có null / NaN ở giữa chuỗi (không làm hỏng toàn bộ phần sau)
+const dirty = [10, 20, 30, null, 50, NaN, 70, 80, 90, 100];
+const smaD = calcSMA(dirty, 3);
+assert.equal(smaD[2], 20);
+assert.equal(smaD[3], null);
+assert.equal(smaD[4], null);
+assert.equal(smaD[5], null);
+assert.equal(smaD[6], null);
+assert.equal(smaD[7], null);
+assert.equal(smaD[8], 80);
+assert.equal(smaD[9], 90);
+
+const emaD = calcEMA(dirty, 3);
+assert.equal(emaD[2], 20);
+assert.equal(emaD[3], null);
+assert.ok(Number.isFinite(emaD[4]), 'EMA hồi phục sau null');
+assert.equal(emaD[5], null);
+assert.ok(Number.isFinite(emaD[6]) && Number.isFinite(emaD[9]), 'EMA hồi phục sau NaN');
+
+const rsiDirty = [100, 102, 104, null, 106, 108, NaN, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134];
+const rsiD = calcRSIWilder(rsiDirty, 14);
+assert.equal(rsiD[3], null);
+assert.equal(rsiD[6], null);
+assert.equal(rsiD[rsiD.length - 1], 100);
+
+const macdDirty = Array.from({ length: 45 }, (_, i) => (i === 15 ? null : i === 30 ? NaN : 100 + i * 2));
+const macdD = calcMACD(macdDirty, 12, 26, 9);
+assert.equal(macdD.macd[15], null);
+assert.equal(macdD.macd[30], null);
+assert.ok(Number.isFinite(macdD.macd[44]) && Number.isFinite(macdD.signal[44]) && Number.isFinite(macdD.hist[44]), 'MACD hồi phục sau null/NaN');
+
 console.log('ALL INDICATOR TESTS PASSED');

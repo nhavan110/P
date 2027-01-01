@@ -10,6 +10,7 @@ from googleapiclient.http import MediaFileUpload
 
 
 SCOPES = ["https://www.googleapis.com/auth/drive"]
+API_RETRIES = 3   # googleapiclient tự thử lại (backoff luỹ thừa) khi 429/5xx/lỗi mạng
 FILE_NAME = "MyPortfolio.xlsx"
 FILE_PATH = Path(__file__).resolve().parent.parent / "data" / FILE_NAME
 
@@ -73,7 +74,7 @@ def main():
             pageSize=10,
             supportsAllDrives=True,
             includeItemsFromAllDrives=True,
-        ).execute()
+        ).execute(num_retries=API_RETRIES)
     except HttpError as e:
         print(f"❌ Lỗi khi tìm file trong Drive (folder_id={folder_id}):", file=sys.stderr)
         print(e.error_details if hasattr(e, "error_details") else e, file=sys.stderr)
@@ -99,7 +100,7 @@ def main():
                 fileId=file_id,
                 media_body=media,
                 supportsAllDrives=True,
-            ).execute()
+            ).execute(num_retries=API_RETRIES)
             print(f"✅ Updated Google Drive file: {FILE_NAME} ({file_id})")
         else:
             metadata = {
@@ -111,7 +112,7 @@ def main():
                 media_body=media,
                 fields="id, name",
                 supportsAllDrives=True,
-            ).execute()
+            ).execute(num_retries=API_RETRIES)
             print(f"✅ Created Google Drive file: {created['name']} ({created['id']})")
     except HttpError as e:
         print("❌ Lỗi khi upload file lên Drive:", file=sys.stderr)

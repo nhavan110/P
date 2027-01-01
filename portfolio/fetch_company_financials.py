@@ -36,7 +36,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, date, timezone
+from datetime import datetime, date, time, timedelta, timezone
 from pathlib import Path
 
 import openpyxl
@@ -68,7 +68,7 @@ def list_children(drive, folder_id):
             pageToken=page_token,
             supportsAllDrives=True,
             includeItemsFromAllDrives=True,
-        ).execute()
+        ).execute(num_retries=3)
         items.extend(resp.get("files", []))
         page_token = resp.get("nextPageToken")
         if not page_token:
@@ -88,15 +88,17 @@ def download_xlsx_bytes(drive, file_meta):
     downloader = MediaIoBaseDownload(buf, request)
     done = False
     while not done:
-        _, done = downloader.next_chunk()
+        _, done = downloader.next_chunk(num_retries=3)
     buf.seek(0)
     return buf.read()
 
 
 def cell_to_json(value):
     """Chuẩn hoá giá trị cell về kiểu JSON-serializable, giữ nguyên number/text."""
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, (datetime, date, time)):
         return value.isoformat()
+    if isinstance(value, timedelta):
+        return str(value)
     return value
 
 
@@ -168,6 +170,14 @@ def _is_error_value(v):
     return isinstance(v, str) and v.startswith("#") and v.endswith(("!", "?", "A"))
 
 
+class IncompleteWorkbook(Exception):
+    """Còn ô công thức chưa tính được (thiếu/lỗi LibreOffice). `sheets` = dữ liệu đọc được."""
+
+    def __init__(self, sheets, missing):
+        super().__init__(f"{missing} ô công thức chưa tính được")
+        self.sheets = sheets
+
+
 def read_workbook_sheets(xlsx_bytes, label=""):
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
 
@@ -205,6 +215,8 @@ def read_workbook_sheets(xlsx_bytes, label=""):
         while rows and all(v is None for v in rows[-1]):
             rows.pop()
         sheets.append({"name": name, "rows": rows})
+    if missing and wb_re is None:
+        raise IncompleteWorkbook(sheets, missing)
     return sheets
 
 
@@ -277,6 +289,14 @@ def main():
             target_name = target["name"]
             xlsx_bytes = download_xlsx_bytes(drive, target)
             sheets = read_workbook_sheets(xlsx_bytes, label=ticker)
+        except IncompleteWorkbook as e:
+            if ticker in previous:                    # không ghi đè số cũ bằng ô trống
+                companies[ticker] = previous[ticker]
+                kept_old.append(ticker)
+                print(f"↩️  {ticker}: {e} — giữ nguyên bản cũ trong companies.json.")
+                continue
+            print(f"⚠️  {ticker}: {e} — mã mới, ghi phần đọc được.")
+            sheets = e.sheets
         except Exception as e:  # noqa: BLE001 - báo lỗi nhưng vẫn xử lý các mã khác
             print(f"❌ {ticker}: lỗi khi tải/đọc file '{target_name}': {e}", file=sys.stderr)
             if ticker in previous:                    # lỗi tạm thời (mạng, quota Drive) KHÔNG được làm mã biến mất khỏi web
@@ -302,10 +322,12 @@ def main():
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + "Z",
         "companies": companies,
     }
-    OUTPUT_PATH.write_text(
+    tmp_path = OUTPUT_PATH.with_suffix(OUTPUT_PATH.suffix + ".tmp")
+    tmp_path.write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
+    os.replace(tmp_path, OUTPUT_PATH)
     print(f"✅ Đã ghi {OUTPUT_PATH} ({len(companies)} doanh nghiệp)")
 
 

@@ -8,7 +8,8 @@ Nguyên tắc giống data/stocks/: dữ liệu cũ KHÔNG bị ghi đè cả fi
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+import math
+from datetime import datetime, timedelta, timezone
 
 FRED_START = "2010-01-01"
 FRED_LOOKBACK_DAYS = 730
@@ -33,7 +34,8 @@ def merge_fred_points(old_points: list | None, new_points: list, window_start: s
     """Nối `new_points` (tải từ window_start trở đi) vào `old_points`.
 
     - Điểm cũ có ngày < window_start: giữ nguyên.
-    - Từ window_start trở đi: thay bằng bản mới (nguồn có thể đã hiệu chỉnh).
+    - Từ window_start trở đi: thay bằng bản mới (nguồn có thể đã hiệu chỉnh), trừ điểm cũ nằm NGOÀI khoảng ngày
+      [đầu, cuối] của bản mới (nguồn trả thiếu đầu/đuôi) → giữ lại.
     - new_points rỗng mà đã có dữ liệu cũ → giữ nguyên cũ (không xoá vì nguồn trả rỗng).
     """
     old_points = [p for p in (old_points or []) if p and p[0]]
@@ -54,6 +56,8 @@ def merge_fred_points(old_points: list | None, new_points: list, window_start: s
         elif d in old_win and old_win[d] != v:
             info["revised"] += 1
         new_win[d] = v
+    first_new, last_new = min(p[0] for p in new_points), max(p[0] for p in new_points)
+    kept_map.update({d: v for d, v in old_win.items() if d < first_new or d > last_new})
     info["kept"] = len(kept_map)
     merged_map = {**kept_map, **new_win}
     merged = [[d, merged_map[d]] for d in sorted(merged_map)]
@@ -77,27 +81,56 @@ def basket_day_snapshot(baskets: dict) -> dict:
     return {"px": px, "members": members}
 
 
-def merge_basket_history(hist: dict | None, today: str, baskets: dict) -> tuple[dict, str]:
+FIXED_HOLIDAYS = {"01-01", "04-30", "05-01", "09-02"}   # lễ Âm lịch / nghỉ bù: dựa vào bước bỏ qua khi giá y hệt
+
+
+def session_date(now: datetime) -> str | None:
+    """Ngày PHIÊN mà ảnh chụp SSI lấy lúc `now` (giờ VN) đang phản ánh; None = đang trong phiên (số chưa chốt).
+    Trước 08:45, cuối tuần, ngày lễ cố định → phiên liền trước; từ 15:15 ngày giao dịch → hôm nay."""
+    def trading(d):
+        return d.weekday() < 5 and d.strftime("%m-%d") not in FIXED_HOLIDAYS
+
+    d, hm = now.date(), (now.hour, now.minute)
+    if trading(d):
+        if hm >= (15, 15):
+            return d.isoformat()
+        if hm >= (8, 45):
+            return None
+    d -= timedelta(days=1)
+    while not trading(d):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def merge_basket_history(hist: dict | None, today: str, baskets: dict, stale: tuple = ()) -> tuple[dict, str]:
     """Nối ảnh chụp hôm nay vào lịch sử. Trả về (hist_mới, kết quả: 'added' | 'updated' | 'skipped').
 
+    - `today` = ngày phiên (session_date). `stale` = tên rổ tải lỗi: không ghi giá cũ của rổ đó, thành phần giữ như lần trước.
     - Giá giống hệt phiên đã lưu gần nhất (cuối tuần/ngày lễ SSI trả lại số cũ) → bỏ qua, không thêm dòng trùng.
     - Cùng ngày chạy lại → ghi đè dòng của ngày đó.
     - Thành phần rổ chỉ ghi khi KHÁC dòng trước ("members" vắng = giữ nguyên như lần trước), để file nhỏ.
     """
     hist = hist if isinstance(hist, dict) and isinstance(hist.get("days"), dict) else {"days": {}}
     days = hist["days"]
-    snap = basket_day_snapshot(baskets)
+    snap = basket_day_snapshot({k: v for k, v in baskets.items() if k not in stale})
     if not snap["px"]:
         return hist, "skipped"
     prev_dates = sorted(d for d in days if d < today)
     prev = days[prev_dates[-1]] if prev_dates else None
-    if prev is not None and prev.get("px") == snap["px"]:
+    old_px = (prev or {}).get("px") or {}
+    same = all(old_px.get(s) == v for s, v in snap["px"].items()) if stale else old_px == snap["px"]
+    if prev is not None and same:
         return hist, "skipped"
     last_members = None
     for d in reversed(prev_dates):
         if "members" in days[d]:
             last_members = days[d]["members"]
             break
+    if stale:
+        known = days.get(today, {}).get("members") or last_members or {}
+        snap["members"].update({k: known[k] for k in stale if k in known})
+        snap["members"] = {k: snap["members"][k] for k in baskets if k in snap["members"]}
+        snap["px"] = {**days.get(today, {}).get("px", {}), **snap["px"]}   # chạy lại cùng phiên: không mất mã đã ghi
     entry = {"px": snap["px"]}
     if snap["members"] != last_members:
         entry["members"] = snap["members"]
@@ -114,7 +147,7 @@ VN_UTC_OFFSET_HOURS = 7
 def epoch_ms_to_vn_date(ms) -> str | None:
     """epoch mili-giây -> 'YYYY-MM-DD' theo giờ Việt Nam (giống mktEpochToVnDate trong index.html)."""
     try:
-        t = datetime.utcfromtimestamp(float(ms) / 1000.0) + timedelta(hours=VN_UTC_OFFSET_HOURS)
+        t = datetime.fromtimestamp(float(ms) / 1000.0, tz=timezone.utc) + timedelta(hours=VN_UTC_OFFSET_HOURS)
     except (TypeError, ValueError, OverflowError, OSError):
         return None
     return t.strftime("%Y-%m-%d")
@@ -130,9 +163,11 @@ def wichart_points(raw_series: dict | None) -> list:
         d = epoch_ms_to_vn_date(pt[0])
         if d:
             try:
-                by_date[d] = float(pt[1])
+                v = float(pt[1])
             except (TypeError, ValueError):
                 continue
+            if math.isfinite(v):
+                by_date[d] = v
     return sorted(([d, v] for d, v in by_date.items()), key=lambda p: p[0])
 
 

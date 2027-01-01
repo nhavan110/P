@@ -33,7 +33,7 @@ Tất cả workflow deploy đều tách `build-site` → `deploy` và xếp hàn
 
 | File | Vai trò |
 | --- | --- |
-| `update_portfolio.py` | Điểm chạy duy nhất: cấu hình, lấy giá (VNDirect, dự phòng Simplize/vnstock), cập nhật `data/price_history.csv`, kiểm tra thiếu giá, gọi các module, ghi `data/portfolio_history.csv` và `data/data.json` |
+| `update_portfolio.py` | Điểm chạy duy nhất: cấu hình, lấy giá (cổ phiếu: VNDirect; VNINDEX: VNDirect, dự phòng vnstock), cập nhật `data/price_history.csv`, kiểm tra thiếu giá, gọi các module, ghi `data/portfolio_history.csv` và `data/data.json` |
 | `dnse_loader.py` | Đọc & chuẩn hoá `holdings_history.csv`, `positions.csv`, `event_manual.csv`; gán D/W, phí `FEE` vào phiên giao dịch |
 | `metrics.py` | E1, vốn có sẵn, DR/CR/MR/YR, Sharpe, MaxDrawdown, Beta/Alpha/Volatility/Correlation, XIRR, lợi suất & đóng góp theo mã/ngành |
 | `excel_export.py` | Ghi và định dạng `data/MyPortfolio.xlsx` |
@@ -50,7 +50,7 @@ Cấu hình trong `worker/wrangler.toml`: bind KV `WATCHLIST_KV`, `ALLOWED_ORIGI
    - Giới hạn thô `80 request/phút/IP` trong isolate memory.
    - `GET /api/health` trả `{ ok: true, time }`.
 2. **Đồng bộ dữ liệu cá nhân qua Cloudflare KV (`WATCHLIST_KV`)**:
-   - Xác thực bằng header `Authorization` (mã bí mật dài ≥ `MIN_SECRET_LEN = 4`, băm SHA-256 làm key KV).
+   - Xác thực bằng header `Authorization` (mã bí mật dài ≥ `MIN_SECRET_LEN = 8`, băm SHA-256 làm key KV).
    - `GET/PUT /api/watchlist` (`wl:<sha256>`): lưu tối đa 200 mã CK.
    - `GET/PUT /api/prefs` (`pf:<sha256>`): hợp nhất các khóa `ptv1.*` (trừ `ptv1.marketSecret`, `ptv1.workerUrl`) theo timestamp `t` mới hơn thắng, giới hạn 900 KB.
 3. **Proxy GET theo whitelist + Cache API**:

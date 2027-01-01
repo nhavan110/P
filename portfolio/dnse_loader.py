@@ -11,6 +11,23 @@ NON_SYMBOL_COLS = {"date", "D", "W"}   # các cột còn lại của holdings_hi
 EV_BUY, EV_SELL, EV_DIV, EV_SPLIT = "BUY", "SELL", "DIVIDEND", "SPLIT"
 
 
+def _parse_event_dates(series: pd.Series) -> pd.Series:
+    """Parse ngày trong event_manual.csv rõ ràng: chấp nhận YYYY-MM-DD hoặc DD/MM/YYYY (kèm giờ tuỳ ý), không suy đoán mm/dd/yyyy."""
+    s = series.astype(str).str.strip().str.split().str[0].str[:10]
+    iso = pd.to_datetime(s, format="%Y-%m-%d", errors="coerce")
+    dmy = pd.to_datetime(s, format="%d/%m/%Y", errors="coerce")
+    out = iso.fillna(dmy)
+    bad = series[out.isna() & series.notna()].astype(str).str.strip()
+    bad = bad[bad != ""]
+    if len(bad):
+        print(f"⚠️  event_manual.csv: không đọc được ngày {bad.unique()[:3].tolist()} — các dòng này bị bỏ qua.")
+    return out
+
+
+def _parse_event_date(val):
+    return _parse_event_dates(pd.Series([val])).iloc[0]
+
+
 # ── 0. ĐỌC holdings_history.csv (DNSE) — danh sách mã + số lượng + D/W ──────
 def load_holdings_history(path: Path):
     """Đọc data/dnse/holdings_history.csv (ngày dd/mm/yyyy). Trả về (df tăng dần theo
@@ -24,8 +41,13 @@ def load_holdings_history(path: Path):
     codes = [c for c in df.columns if c not in NON_SYMBOL_COLS]
     for c in codes + ["D", "W"]:
         df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0.0) if c in df.columns else 0.0
-    df = (df.drop_duplicates(subset="date", keep="last")
-            .sort_values("date").reset_index(drop=True))
+    df = df.drop_duplicates()          # dòng lặp y hệt: vô hại
+    _dup = df.loc[df["date"].duplicated(), "date"]
+    if len(_dup):                      # cùng ngày khác số: không đoán được dòng đúng -> dừng, giữ dữ liệu cũ
+        print(f"❌ holdings_history.csv có nhiều dòng KHÁC NHAU cùng ngày {sorted({f'{d:%d/%m/%Y}' for d in _dup})} — "
+              "sửa ở máy DNSE rồi đẩy lại.")
+        sys.exit(1)
+    df = df.sort_values("date").reset_index(drop=True)
     return df, codes
 
 
@@ -90,7 +112,7 @@ def load_fee_by_session(path: Path, trading_days) -> dict:
     out = {}
     for _, r in ev.iterrows():
         amt = pd.to_numeric(r["deposit"], errors="coerce")
-        dt = pd.to_datetime(str(r["date"]).strip()[:10], errors="coerce")
+        dt = _parse_event_date(r["date"])
         if pd.isna(amt) or pd.isna(dt) or not amt:
             continue
         day = next_trading_day(dt, trading_days)
@@ -118,7 +140,7 @@ def first_day_qty_delta(path: Path, codes: list, first_day, trading_days):
         ev.columns = [str(c).strip() for c in ev.columns]
         if not {"date", "object", "quantity"}.issubset(ev.columns):
             return None
-        ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip(), errors="coerce")
+        ev["date"] = _parse_event_dates(ev["date"])
         ev["quantity"] = pd.to_numeric(ev["quantity"], errors="coerce").fillna(0.0)
     except Exception:
         return None
@@ -179,7 +201,7 @@ def load_symbol_cashflows(path: Path, codes: list, trading_days):
     if not need <= set(ev.columns):
         print("⚠️  event_manual.csv thiếu cột — bỏ qua tính lợi suất từng mã theo dòng tiền.")
         return None, None, None
-    ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip().str[:10], errors="coerce")
+    ev["date"] = _parse_event_dates(ev["date"])
     for c in ("quantity", "deposit", "withdraw"):
         ev[c] = pd.to_numeric(ev[c], errors="coerce").fillna(0.0)
     flows = {c: {} for c in codes}
@@ -221,7 +243,7 @@ def load_trades(path: Path) -> list:
     need = {"date", "object", "event", "quantity", "price/amount"}
     if not need <= set(ev.columns):
         return []
-    ev["date"] = pd.to_datetime(ev["date"].astype(str).str.strip().str[:10], errors="coerce")
+    ev["date"] = _parse_event_dates(ev["date"])
     ev["quantity"] = pd.to_numeric(ev["quantity"], errors="coerce")
     ev["price/amount"] = pd.to_numeric(ev["price/amount"], errors="coerce")
     out = []

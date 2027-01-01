@@ -276,4 +276,39 @@ got, _ = merge_events([], [
 assert {e["id"]: e["dup_of"] for e in got if "dup_of" in e} == {"bonus60": "div50", "esopA": "esopB"}, got
 again, info = merge_events(got, [_iss("bonus60", "Cổ phiếu thưởng", 0.6, "2026-05-14")])
 assert info == {"added": 0, "changed": 0} and again == got, (info, again)
+
+# 9. merge_prices: bỏ qua nhiễu 1 phiên đầu cửa sổ overlap, dừng trước bước nhảy quyền trong overlap
+old_n = empty_px()
+for d, c in [("2026-01-02", 100), ("2026-01-05", 100), ("2026-01-06", 100), ("2026-01-07", 100)]:
+    for k in "ohlc": old_n[k].append(float(c))
+    old_n["d"].append(d); old_n["r"].append(float(c)); old_n["v"].append(1.0)
+new_n = [["2026-01-05", 80, 80, 80, 80, 100, 1], ["2026-01-06", 50, 50, 50, 50, 100, 1], ["2026-01-07", 50, 50, 50, 50, 100, 1]]
+px_n, info_n = merge_prices(old_n, new_n)
+assert abs(info_n["k"] - 0.5) < 1e-9 and px_n["c"][0] == 50.0, (info_n, px_n)
+
+old_e = empty_px()
+for d, c in [("2026-01-02", 100), ("2026-01-05", 100), ("2026-01-06", 100), ("2026-01-07", 100), ("2026-01-08", 100)]:
+    for k in "ohlc": old_e[k].append(float(c))
+    old_e["d"].append(d); old_e["r"].append(float(c)); old_e["v"].append(1.0)
+new_e = [["2026-01-05", 90, 90, 90, 90, 100, 1], ["2026-01-06", 90, 90, 90, 90, 100, 1], ["2026-01-07", 100, 100, 100, 100, 100, 1], ["2026-01-08", 100, 100, 100, 100, 100, 1]]
+px_e, info_e = merge_prices(old_e, new_e)
+assert abs(info_e["k"] - 0.9) < 1e-9 and px_e["c"][0] == 90.0, (info_e, px_e)
+
+# 10. share_schedule: hỗ trợ >= 3 đợt phát hành giữa 2 quý, không dời ngày khi trùng end_b, ưu tiên trường `sh` nếu có
+rows3 = [(f"2026-11-{d_:02d}", 100.0, 100.0 / 1.331) for d_ in (10, 11, 12, 13, 16, 17)] + [("2026-12-31", 100.0 / 1.331, 100.0 / 1.331)]
+px3 = mkpx(rows3)
+three = [
+    parse_event({"id": "e1", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Cổ phiếu thưởng", "exrightDate": "2026-11-11T00:00:00", "exerciseRatio": 0.1}),
+    parse_event({"id": "e2", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Cổ phiếu thưởng", "exrightDate": "2026-11-13T00:00:00", "exerciseRatio": 0.1}),
+    parse_event({"id": "e3", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Cổ phiếu thưởng", "exrightDate": "2026-11-16T00:00:00", "exerciseRatio": 0.1}),
+]
+s3 = share_schedule(px3, [mkfin(2026, 3, 1e6 * 10000, 0, "2026-08-01"), mkfin(2026, 4, 1.331e6 * 10000, 0, "2026-11-01")], events=three)
+assert [x["d"] for x in s3][1:] == ["2026-11-11", "2026-11-13", "2026-11-16"] and abs(shares_at(s3, "2026-11-16") - 1.331e6) < 1e-3, s3
+# sự kiện đúng ngày end_b (2026-12-31) + ESOP lệch nhẹ: gộp tại chỗ vào 2026-12-31, không dời sang 2027-01-01
+ev_end = [parse_event({"id": "ee", "ticker": "AAA", "eventCode": "ISS", "eventTitleVi": "Cổ phiếu thưởng", "exrightDate": "2026-12-31T00:00:00", "exerciseRatio": 0.1})]
+s_end = share_schedule(px3, [mkfin(2026, 3, 1e6 * 10000, 0, "2026-08-01"), mkfin(2026, 4, 1.11e6 * 10000, 0, "2026-11-01")], events=ev_end)
+assert [x["d"] for x in s_end] == ["2026-09-30", "2026-12-31"] and abs(shares_at(s_end, "2026-12-31") - 1.11e6) < 1e-3, s_end
+# ưu tiên trường `sh` thực tế (có trừ cổ phiếu quỹ) thay vì cap / PAR_VALUE
+f_sh = [{**mkfin(2026, 3, 1e6 * 10000, 0, "2026-08-01"), "sh": 950000}]
+assert shares_at(share_schedule(px3, f_sh), "2026-10-15") == 950000
 print("ALL STOCK STORE TESTS PASSED")
