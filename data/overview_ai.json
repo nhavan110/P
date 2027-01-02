@@ -1,36 +1,35 @@
 {
- "generated_at": "2026-12-31T20:42+07:00",
+ "generated_at": "2027-01-02T17:43+07:00",
  "as_of_date": "2026-12-31",
  "model": "gemini-helium",
- "hash": "7256f3caca805dc4",
+ "hash": "c8da764a832d99f7",
  "tone": "Ổn",
- "headline": "Danh mục đứng ngoài thị trường, tích lũy -0,16% so với VNINDEX -4,40%.",
- "summary": "Tính đến phiên 31/12/2026, danh mục không nắm giữ cổ phiếu nào (giá trị 0đ) sau khi đóng toàn bộ vị thế DL1 ngày 04/12/2026, ghi nhận mức lỗ -634đ (-0,16%). Nhờ đứng ngoài trong giai đoạn thị trường điều chỉnh, danh mục ít giảm hơn VNINDEX (-4,40%) khoảng 4,24 điểm %. Tuy nhiên, do mới chỉ có 23 phiên dữ liệu, các chỉ số rủi ro chính đều chưa đủ cơ sở để kết luận.",
+ "headline": "Danh mục đứng ngoài thị trường, lỗ nhẹ -0,16% (-634đ) nhưng vượt VNINDEX 4,24 điểm %.",
+ "summary": "Tính đến 31/12/2026, danh mục không còn nắm giữ cổ phiếu nào sau khi bán hết 100 cổ phiếu DL1 vào ngày 04/12/2026. Nhờ đứng ngoài phần lớn thời gian khi thị trường giảm, danh mục chỉ lỗ -0,16% (-634đ) so với mức giảm -4,40% của VNINDEX. Tuy nhiên, lịch sử dữ liệu mới có 23 phiên nên chưa đủ cơ sở đánh giá các chỉ số rủi ro dài hạn.",
  "points": [
   {
    "label": "Hiệu suất vs VNINDEX",
    "tone": "Tốt",
-   "text": "Từ đầu kỳ (2026-11-30) và trong năm 2026, danh mục đạt -0,16%, tốt hơn mức giảm -4,40% của VNINDEX là 4,24 điểm %. Trong 19 phiên gần nhất (từ 07/12 đến 31/12), danh mục đi ngang ở mức 0,00% do toàn tiền mặt trong khi VNINDEX biến động mạnh và giảm sâu."
+   "text": "Từ 30/11 đến 31/12/2026, danh mục đạt -0,16%, cao hơn VNINDEX (-4,40%) tới 4,24 điểm %. Trong 19 phiên cuối (từ 07/12 đến 31/12), danh mục đi ngang 0,00% trong khi VNINDEX biến động mạnh và giảm sâu xuống -5,79% trước khi hồi phục về -4,40%."
   },
   {
    "label": "Rủi ro",
    "tone": "Ổn",
-   "text": "Max drawdown ở mức -2,59% khi còn nắm giữ cổ phiếu, thấp hơn mức giảm tối đa của thị trường. Tuy nhiên, với 23 phiên dữ liệu, các chỉ số Sharpe, Beta, Alpha, Volatility và Correlation đều là n/a nên chưa đủ dữ liệu để đánh giá rủi ro."
+   "text": "Max drawdown ghi nhận ở mức thấp -2,59%. Tuy nhiên, do mới có 23 phiên giao dịch, các chỉ số Sharpe, Beta, Alpha, Volatility, Correlation và XIRR đều ở trạng thái n/a nên CHƯA ĐỦ DỮ LIỆU để kết luận về rủi ro."
   },
   {
    "label": "Cơ cấu danh mục",
    "tone": "Ổn",
-   "text": "Hiện tại danh mục đang ở trạng thái 100% tiền mặt (không nắm giữ cổ phiếu nào), giá trị cổ phiếu là 0đ. Nhà đầu tư đã hoàn toàn đứng ngoài thị trường kể từ sau phiên giao dịch ngày 04/12/2026."
+   "text": "Hiện tại giá trị cổ phiếu bằng 0đ, danh mục đang đứng ngoài thị trường (100% tiền mặt). Toàn bộ kết quả đến từ một giao dịch duy nhất đã đóng là mã DL1."
   },
   {
    "label": "Chi phí & giao dịch",
    "tone": "Ổn",
-   "text": "Toàn bộ kết quả đến từ một giao dịch khép kín duy nhất: mua 100 cổ phiếu DL1 (390.105đ) ngày 01/12 và bán ra (389.475đ) ngày 04/12, gây lỗ ròng -634đ (XIRR -17,95% do thời gian nắm giữ rất ngắn). Tổng phí đã trả là 4đ, chiếm tỷ lệ rất nhỏ so với quy mô giao dịch."
+   "text": "Giao dịch mua 100 DL1 ngày 01/12 (390.105đ) và bán ngày 04/12 (389.475đ) mang lại mức lỗ gộp 630đ. Tổng phí đã trả là 4đ (chiếm khoảng 0,6% tổng lỗ ròng -634đ)."
   }
  ],
  "watch": [
-  "Lịch sử dữ liệu: Cần tích lũy thêm tối thiểu 30-60 phiên có nắm giữ vị thế để các chỉ số rủi ro như Sharpe, Beta, Alpha và Volatility hết trạng thái n/a.",
-  "Max drawdown: Khi quay lại nắm giữ cổ phiếu, cần theo dõi sát nếu mức sụt giảm vượt ngưỡng -2,59% đã ghi nhận trước đó.",
-  "Hiệu suất tương đối: Theo dõi chênh lệch tích lũy so với VNINDEX (hiện đang hơn 4,24 điểm %) để đánh giá chi phí cơ hội khi đứng ngoài lúc thị trường hồi phục."
+  "Dữ liệu lịch sử: cần tích lũy thêm thời gian giao dịch để các chỉ số rủi ro (Sharpe, Beta, Volatility) thoát trạng thái n/a.",
+  "Max drawdown: nếu quay lại thị trường, cần theo dõi ngưỡng sụt giảm sâu hơn mức -2,59% hiện tại."
  ]
 }
